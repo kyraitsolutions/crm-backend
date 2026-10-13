@@ -25,12 +25,16 @@ export class UserAggregateService {
     let organization = null;
     let perms: string[] = [];
     let subscription = null;
+    let membershipActive = true;
 
     if (includes.includes("organization")) {
       const orgDetails =
         await this.organizationService.getOrganizationMembersByUserId(userId);
 
       if (orgDetails) organization = orgDetails?.organizationId;
+      if (orgDetails && typeof orgDetails.isActive === "boolean") {
+        membershipActive = orgDetails.isActive;
+      }
     }
     if (includes.includes("permissions") && role && role.id) {
       if (role?.name === ROLES.OWNER) {
@@ -68,6 +72,7 @@ export class UserAggregateService {
         }),
         ...(perms && perms.length && { permissions: perms }),
         ...(subscription && { subscription: subscription }),
+        membershipActive,
       },
     };
   }

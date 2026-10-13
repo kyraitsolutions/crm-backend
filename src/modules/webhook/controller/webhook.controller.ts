@@ -20,6 +20,8 @@ export class WebhookController {
         accountId,
         organizationId: String(req.user?.organizationId || ""),
         createdBy: req.user?.id || "",
+        name: req.body?.name,
+        description: req.body?.description,
       });
       httpResponse(req, res, 201, msg, {
         doc: response,
@@ -33,16 +35,33 @@ export class WebhookController {
   getToken = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const accountId = routeParam(req.params.accountId);
+      const page = Math.max(Number(req.query.page) || 1, 1);
+      const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 100);
 
-      const response = await this.webhookService.getToken({
+      const response = await this.webhookService.listTokens({
+        accountId,
+        organizationId: String(req.user?.organizationId || ""),
+        page,
+        limit,
+      });
+      httpResponse(req, res, 200, "Token details fetched successfully", response);
+    } catch (error) {
+      console.log(error);
+      next(error);
+    }
+  };
+
+  deleteToken = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const accountId = routeParam(req.params.accountId);
+      const tokenId = routeParam(req.params.tokenId);
+      await this.webhookService.deleteToken({
+        tokenId,
         accountId,
         organizationId: String(req.user?.organizationId || ""),
       });
-      httpResponse(req, res, 201, "Token details fetched successfully", {
-        doc: response,
-      });
+      httpResponse(req, res, 200, "Webhook token deleted", { doc: { id: tokenId } });
     } catch (error) {
-      console.log(error);
       next(error);
     }
   };

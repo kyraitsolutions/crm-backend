@@ -219,11 +219,13 @@ export class TeamService {
       email?: string;
       phone?: string;
       roleId?: string;
+      status?: boolean;
       accounts?: {
         accountId: string;
         roleId: string;
       }[];
     },
+    actorId?: string,
   ): Promise<any> {
     const session = await mongoose.startSession();
 
@@ -277,6 +279,23 @@ export class TeamService {
       }
       if (teamMember.phone !== undefined) {
         track("phone", profile?.phone, teamMember.phone);
+      }
+
+      if (typeof teamMember.status === "boolean") {
+        const roleName = String(
+          existingMember.roleId?.name || "",
+        ).toUpperCase();
+        if (roleName === ROLES.OWNER) {
+          throw HttpError.badRequest("The owner account cannot be deactivated");
+        }
+        if (actorId && String(actorId) === userId) {
+          throw HttpError.badRequest("You cannot change your own status");
+        }
+        const currentlyActive = existingMember.isActive !== false;
+        if (currentlyActive !== teamMember.status) {
+          oldSnap.status = currentlyActive ? "Active" : "Inactive";
+          newSnap.status = teamMember.status ? "Active" : "Inactive";
+        }
       }
 
       if (teamMember.roleId !== undefined) {
@@ -349,13 +368,14 @@ export class TeamService {
         );
       }
 
-      // 4️⃣ Update ORGANIZATION MEMBER (role)
-      if (teamMember.roleId) {
-        await this.teamRepository.updateTeamMember(
-          id,
-          { roleId: teamMember.roleId },
-          session,
-        );
+      // 4️⃣ Update ORGANIZATION MEMBER (role / active status)
+      const memberPatch: { roleId?: string; isActive?: boolean } = {};
+      if (teamMember.roleId) memberPatch.roleId = teamMember.roleId;
+      if (typeof teamMember.status === "boolean") {
+        memberPatch.isActive = teamMember.status;
+      }
+      if (Object.keys(memberPatch).length) {
+        await this.teamRepository.updateTeamMember(id, memberPatch, session);
       }
 
       // 5️⃣ Update USER ACCOUNTS

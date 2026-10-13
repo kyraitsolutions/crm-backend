@@ -21,9 +21,6 @@ export class WebhookMiddleware {
             isActive: true,
         });
 
-        console.log("jkhjg",hash,token,webhook)
-
-
         if (!webhook) {
             return res.status(401).json({
                 message: "Invalid webhook token",

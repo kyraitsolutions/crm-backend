@@ -110,6 +110,7 @@ export class TeamController {
       const teamMember = await this.teamService.updateTeamMember(
         routeParam(req.params.id),
         req.body,
+        req.user?.id,
       );
       httpResponse(req, res, 200, "Team member updated successfully", {
         docs: teamMember,

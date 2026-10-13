@@ -19,6 +19,11 @@ class MessageParser {
       platform: "whatsapp" as const,
       status: "sent",
       searchText: message.text?.body ?? "",
+      ...(message.context?.id && {
+        context: {
+          messageId: message.context.id,
+        },
+      }),
     };
 
     switch (message.type) {
@@ -141,7 +146,9 @@ class MessageParser {
         return {
           ...base,
           type: "reaction",
-          interactive: message.reaction,
+          searchText: "",
+          body: { text: message.reaction?.emoji ?? "" },
+          context: { messageId: message.reaction?.message_id },
         };
 
       default:

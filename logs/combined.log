@@ -41088,3 +41088,841 @@
 {"level":"info","message":"Shutting down queues...","timestamp":"2026-09-27 22:53:02"}
 {"level":"info","message":"All queues closed","timestamp":"2026-09-27 22:53:02"}
 >>>>>>> 2aa7bf888fd58de9f021a49d2b2044934a76cbcf
+{"level":"info","message":"Redis client connected","timestamp":"2026-10-10 11:15:50"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-10-10 11:15:50"}
+{"count":18,"level":"info","message":"Notification event types synced","timestamp":"2026-10-10 11:15:57"}
+{"level":"info","message":"Database connected successfully","timestamp":"2026-10-10 11:15:57"}
+{"level":"info","message":"Server is running on port 3000","timestamp":"2026-10-10 11:15:59"}
+{"level":"http","message":"GET /api/auth/me?includes=organization,permissions 200 7513ms","timestamp":"2026-10-10 11:17:29"}
+{"level":"http","message":"GET /api/account/6a8c7218bccbe3ce030ecd1c/access 200 542ms","timestamp":"2026-10-10 11:17:30"}
+{"level":"http","message":"GET /api/notification/6a8c7216bccbe3ce030eccdd 200 653ms","timestamp":"2026-10-10 11:17:30"}
+{"level":"http","message":"GET /api/account 200 695ms","timestamp":"2026-10-10 11:17:30"}
+{"level":"http","message":"GET /api/account/6a8c7218bccbe3ce030ecd1c/overview?module=overview&range=7days 200 728ms","timestamp":"2026-10-10 11:17:30"}
+{"level":"http","message":"GET /api/activity-logs/6a8c7218bccbe3ce030ecd1c?limit=8&page=1 200 748ms","timestamp":"2026-10-10 11:17:30"}
+{"level":"http","message":"GET /api/activity-logs/6a8c7218bccbe3ce030ecd1c?limit=8&page=1 304 687ms","timestamp":"2026-10-10 11:17:31"}
+{"level":"http","message":"GET /api/subscription 200 4056ms","timestamp":"2026-10-10 11:17:33"}
+{"level":"http","message":"GET /api/roles 304 771ms","timestamp":"2026-10-10 11:17:36"}
+{"level":"http","message":"GET /api/team 304 866ms","timestamp":"2026-10-10 11:17:36"}
+{"level":"http","message":"GET /api/conversation/6a8c7218bccbe3ce030ecd1c?page=1&limit=50 200 243ms","timestamp":"2026-10-10 11:17:40"}
+{"level":"http","message":"GET /api/activity-logs/6a8c7218bccbe3ce030ecd1c?limit=8&page=1 304 998ms","timestamp":"2026-10-10 11:17:40"}
+{"level":"http","message":"GET /api/account/6a8c7218bccbe3ce030ecd1c/overview?module=overview&range=7days 304 997ms","timestamp":"2026-10-10 11:17:40"}
+{"level":"http","message":"GET /api/roles 304 773ms","timestamp":"2026-10-10 11:17:47"}
+{"level":"http","message":"GET /api/team 304 874ms","timestamp":"2026-10-10 11:17:48"}
+{"level":"http","message":"GET /api/auth/me?includes=organization,permissions 200 6052ms","timestamp":"2026-10-10 11:17:59"}
+{"level":"http","message":"GET /api/account/6a8c7218bccbe3ce030ecd1c/access 304 612ms","timestamp":"2026-10-10 11:18:00"}
+{"level":"http","message":"GET /api/notification/6a8c7216bccbe3ce030eccdd 304 641ms","timestamp":"2026-10-10 11:18:00"}
+{"level":"http","message":"GET /api/account 304 745ms","timestamp":"2026-10-10 11:18:00"}
+{"level":"http","message":"GET /api/roles 304 415ms","timestamp":"2026-10-10 11:18:00"}
+{"level":"http","message":"GET /api/team 304 552ms","timestamp":"2026-10-10 11:18:00"}
+{"level":"http","message":"GET /api/subscription 304 4722ms","timestamp":"2026-10-10 11:18:04"}
+{"level":"http","message":"GET /api/auth/me?includes=organization,permissions 401 86ms","timestamp":"2026-10-10 11:19:33"}
+{"level":"info","message":"Shutting down queues...","timestamp":"2026-10-10 11:20:17"}
+{"level":"info","message":"All queues closed","timestamp":"2026-10-10 11:20:17"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-10-10 11:20:38"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-10-10 11:20:39"}
+{"count":18,"level":"info","message":"Notification event types synced","timestamp":"2026-10-10 11:20:44"}
+{"level":"info","message":"Database connected successfully","timestamp":"2026-10-10 11:20:44"}
+{"level":"info","message":"Server is running on port 3000","timestamp":"2026-10-10 11:20:49"}
+{"level":"http","message":"GET /api/auth/me?includes=organization,permissions 401 164ms","timestamp":"2026-10-10 11:20:55"}
+{"level":"http","message":"POST /api/auth/login 200 296ms","timestamp":"2026-10-10 11:21:07"}
+{"level":"http","message":"GET /api/auth/me?includes=organization,permissions 200 5622ms","timestamp":"2026-10-10 11:21:12"}
+{"level":"http","message":"GET /api/notification/6a7c854042116e6531df0b8c 200 970ms","timestamp":"2026-10-10 11:21:13"}
+{"level":"http","message":"GET /api/account 200 969ms","timestamp":"2026-10-10 11:21:13"}
+{"level":"http","message":"GET /api/subscription 200 4865ms","timestamp":"2026-10-10 11:21:17"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 304 424ms","timestamp":"2026-10-10 11:21:18"}
+{"level":"http","message":"GET /api/activity-logs/6a7c854242116e6531df0bcb?limit=8&page=1 200 587ms","timestamp":"2026-10-10 11:21:18"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/overview?module=overview&range=7days 200 625ms","timestamp":"2026-10-10 11:21:18"}
+{"level":"http","message":"GET /api/activity-logs/6a7c854242116e6531df0bcb?limit=8&page=1 304 571ms","timestamp":"2026-10-10 11:21:19"}
+{"level":"http","message":"POST /api/notification/read-all 200 792ms","timestamp":"2026-10-10 11:21:24"}
+{"level":"http","message":"GET /api/roles 200 735ms","timestamp":"2026-10-10 11:21:26"}
+{"level":"http","message":"GET /api/team 200 839ms","timestamp":"2026-10-10 11:21:27"}
+{"level":"http","message":"GET /api/roles 304 542ms","timestamp":"2026-10-10 11:24:15"}
+{"level":"http","message":"GET /api/team 304 707ms","timestamp":"2026-10-10 11:24:15"}
+{"level":"http","message":"POST /api/contacts 200 569ms","timestamp":"2026-10-10 11:26:07"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 660ms","timestamp":"2026-10-10 11:26:07"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 742ms","timestamp":"2026-10-10 11:26:07"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 200 763ms","timestamp":"2026-10-10 11:26:07"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/contacts/imports?limit=20 200 893ms","timestamp":"2026-10-10 11:26:07"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 797ms","timestamp":"2026-10-10 11:26:07"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token 201 812ms","timestamp":"2026-10-10 11:26:22"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-10-10 11:26:51"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-10-10 11:26:51"}
+{"count":18,"level":"info","message":"Notification event types synced","timestamp":"2026-10-10 11:26:56"}
+{"level":"info","message":"Database connected successfully","timestamp":"2026-10-10 11:26:56"}
+{"level":"info","message":"Server is running on port 3000","timestamp":"2026-10-10 11:27:00"}
+{"level":"http","message":"GET /api/auth/google 302 60ms","timestamp":"2026-10-10 11:29:53"}
+{"level":"http","message":"GET /api/auth/google/callback?state=web&iss=https://accounts.google.com&code=4/0AXlqoi4_GSzYqo24Cz-ZHZWxY7Bq70DGDZTZucgcYqGBsFxeX-RfxTK7yEAUhmZaUqmwNw&scope=email+profile+https://www.googleapis.com/auth/userinfo.profile+openid+https://www.googleapis.com/auth/userinfo.email&authuser=1&prompt=none 302 951ms","timestamp":"2026-10-10 11:30:00"}
+{"level":"info","message":"Shutting down queues...","timestamp":"2026-10-10 11:30:37"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-10-10 11:30:55"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-10-10 11:30:56"}
+{"count":18,"level":"info","message":"Notification event types synced","timestamp":"2026-10-10 11:31:01"}
+{"level":"info","message":"Database connected successfully","timestamp":"2026-10-10 11:31:01"}
+{"level":"info","message":"Server is running on port 3000","timestamp":"2026-10-10 11:31:04"}
+{"level":"http","message":"GET /api/auth/me?includes=organization,permissions 200 4341ms","timestamp":"2026-10-10 11:31:33"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 304 396ms","timestamp":"2026-10-10 11:31:33"}
+{"level":"http","message":"GET /api/account 304 534ms","timestamp":"2026-10-10 11:31:33"}
+{"level":"http","message":"GET /api/notification/6a7c854042116e6531df0b8c 200 653ms","timestamp":"2026-10-10 11:31:33"}
+{"level":"http","message":"GET /api/roles 304 422ms","timestamp":"2026-10-10 11:31:34"}
+{"level":"http","message":"GET /api/team 200 494ms","timestamp":"2026-10-10 11:31:34"}
+{"level":"http","message":"GET /api/subscription 304 3913ms","timestamp":"2026-10-10 11:31:37"}
+{"level":"http","message":"GET /api/auth/me?includes=organization,permissions 200 4559ms","timestamp":"2026-10-10 11:33:38"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 304 433ms","timestamp":"2026-10-10 11:33:39"}
+{"level":"http","message":"GET /api/notification/6a7c854042116e6531df0b8c 304 631ms","timestamp":"2026-10-10 11:33:39"}
+{"level":"http","message":"GET /api/account 304 633ms","timestamp":"2026-10-10 11:33:39"}
+{"level":"http","message":"GET /api/roles 304 491ms","timestamp":"2026-10-10 11:33:39"}
+{"level":"http","message":"GET /api/team 304 535ms","timestamp":"2026-10-10 11:33:39"}
+{"level":"http","message":"GET /api/subscription 304 4110ms","timestamp":"2026-10-10 11:33:42"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 304 927ms","timestamp":"2026-10-10 11:34:02"}
+{"level":"http","message":"GET /api/account 304 1197ms","timestamp":"2026-10-10 11:34:02"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 304 402ms","timestamp":"2026-10-10 11:34:10"}
+{"level":"http","message":"GET /api/account 304 578ms","timestamp":"2026-10-10 11:34:10"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 304 397ms","timestamp":"2026-10-10 11:34:17"}
+{"level":"http","message":"GET /api/account 304 516ms","timestamp":"2026-10-10 11:34:17"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 304 408ms","timestamp":"2026-10-10 11:34:23"}
+{"level":"http","message":"GET /api/account 304 529ms","timestamp":"2026-10-10 11:34:23"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 304 388ms","timestamp":"2026-10-10 11:34:25"}
+{"level":"http","message":"GET /api/account 304 508ms","timestamp":"2026-10-10 11:34:25"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 304 513ms","timestamp":"2026-10-10 11:34:37"}
+{"level":"http","message":"GET /api/account 304 644ms","timestamp":"2026-10-10 11:34:37"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 304 761ms","timestamp":"2026-10-10 11:34:45"}
+{"level":"http","message":"GET /api/account 304 971ms","timestamp":"2026-10-10 11:34:45"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 304 422ms","timestamp":"2026-10-10 11:34:50"}
+{"level":"http","message":"GET /api/account 304 532ms","timestamp":"2026-10-10 11:34:51"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 304 424ms","timestamp":"2026-10-10 11:34:53"}
+{"level":"http","message":"GET /api/account 304 533ms","timestamp":"2026-10-10 11:34:53"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 304 405ms","timestamp":"2026-10-10 11:34:56"}
+{"level":"http","message":"GET /api/account 304 538ms","timestamp":"2026-10-10 11:34:56"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 304 421ms","timestamp":"2026-10-10 11:34:59"}
+{"level":"http","message":"GET /api/account 304 545ms","timestamp":"2026-10-10 11:34:59"}
+{"level":"http","message":"GET /api/roles 304 725ms","timestamp":"2026-10-10 11:36:45"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 304 736ms","timestamp":"2026-10-10 11:36:45"}
+{"level":"http","message":"GET /api/team 304 831ms","timestamp":"2026-10-10 11:36:45"}
+{"level":"http","message":"GET /api/notification/6a7c854042116e6531df0b8c 304 994ms","timestamp":"2026-10-10 11:36:46"}
+{"level":"http","message":"GET /api/account 304 968ms","timestamp":"2026-10-10 11:36:46"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 304 417ms","timestamp":"2026-10-10 11:37:21"}
+{"level":"http","message":"GET /api/team 304 516ms","timestamp":"2026-10-10 11:37:21"}
+{"level":"http","message":"GET /api/roles 304 517ms","timestamp":"2026-10-10 11:37:21"}
+{"level":"http","message":"GET /api/notification/6a7c854042116e6531df0b8c 304 567ms","timestamp":"2026-10-10 11:37:21"}
+{"level":"http","message":"GET /api/account 304 789ms","timestamp":"2026-10-10 11:37:21"}
+{"level":"http","message":"GET /api/auth/google 302 47ms","timestamp":"2026-10-10 11:38:59"}
+{"level":"http","message":"GET /api/auth/google/callback?state=web&iss=https%3A%2F%2Faccounts.google.com&code=4%2F0AXlqoi4YfsmPQpRwqB2d3CqIU8RB-o_F0ZkdgYs6Bf0NwdOLafGuKuq_60UBzhEEtkQ0ig&scope=email+profile+https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fuserinfo.profile+https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fuserinfo.email+openid&authuser=0&hd=kyraitsolutions.com&prompt=none 302 980ms","timestamp":"2026-10-10 11:39:01"}
+{"level":"http","message":"GET /api/auth/me?includes=organization,permissions 200 6153ms","timestamp":"2026-10-10 11:39:11"}
+{"level":"http","message":"GET /api/notification/6a7c854042116e6531df0b8c 304 657ms","timestamp":"2026-10-10 11:39:12"}
+{"level":"http","message":"GET /api/account 304 734ms","timestamp":"2026-10-10 11:39:12"}
+{"level":"http","message":"GET /api/subscription 304 4182ms","timestamp":"2026-10-10 11:39:15"}
+{"level":"http","message":"GET /api/auth/google 302 1ms","timestamp":"2026-10-10 11:39:45"}
+{"level":"http","message":"GET /api/auth/google/callback?state=web&iss=https://accounts.google.com&code=4/0AXlqoi4CIRCk0W-675BdHukk7vBaFi1vbJ-qNdXqFvkXSgOj1pJNCxEvWXhDUd-vlvBHGA&scope=email+profile+https://www.googleapis.com/auth/userinfo.profile+https://www.googleapis.com/auth/userinfo.email+openid&authuser=1&prompt=none 302 565ms","timestamp":"2026-10-10 11:39:52"}
+{"level":"http","message":"GET /api/auth/me?includes=organization,permissions 200 5169ms","timestamp":"2026-10-10 11:40:02"}
+{"level":"http","message":"GET /api/notification/6a7c854042116e6531df0b8c 200 589ms","timestamp":"2026-10-10 11:40:02"}
+{"level":"http","message":"GET /api/account 304 968ms","timestamp":"2026-10-10 11:40:03"}
+{"level":"http","message":"GET /api/subscription 200 5783ms","timestamp":"2026-10-10 11:40:08"}
+{"level":"http","message":"GET /api/auth/me?includes=organization,permissions 200 5207ms","timestamp":"2026-10-10 11:40:24"}
+{"level":"http","message":"GET /api/notification/6a7c854042116e6531df0b8c 200 585ms","timestamp":"2026-10-10 11:40:25"}
+{"level":"http","message":"GET /api/account 200 810ms","timestamp":"2026-10-10 11:40:25"}
+{"level":"http","message":"GET /api/subscription 200 4959ms","timestamp":"2026-10-10 11:40:29"}
+{"level":"http","message":"GET /api/account 200 1327ms","timestamp":"2026-10-10 11:40:41"}
+{"level":"http","message":"GET /api/auth/google 302 17ms","timestamp":"2026-10-10 11:41:24"}
+{"level":"http","message":"GET /api/auth/google/callback?state=web&iss=https%3A%2F%2Faccounts.google.com&code=4%2F0AXlqoi6rFZ6d4vxhsq-vh7DRHO2IJmKez7mDPT9CPd35itfeNS971Mc0S3rOFXw5xGWybA&scope=email+profile+https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fuserinfo.profile+https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fuserinfo.email+openid&authuser=0&hd=kyraitsolutions.com&prompt=none 302 752ms","timestamp":"2026-10-10 11:41:25"}
+{"level":"http","message":"GET /api/auth/me?includes=organization,permissions 200 7329ms","timestamp":"2026-10-10 11:41:36"}
+{"level":"http","message":"GET /api/notification/6a7c854042116e6531df0b8c 304 941ms","timestamp":"2026-10-10 11:41:37"}
+{"level":"http","message":"GET /api/account 304 940ms","timestamp":"2026-10-10 11:41:37"}
+{"level":"http","message":"GET /api/subscription 304 5662ms","timestamp":"2026-10-10 11:41:42"}
+{"level":"http","message":"GET /api/auth/me?includes=organization,permissions 200 7549ms","timestamp":"2026-10-10 11:44:46"}
+{"level":"http","message":"GET /api/notification/6a7c854042116e6531df0b8c 304 1052ms","timestamp":"2026-10-10 11:44:47"}
+{"level":"http","message":"GET /api/account 304 1051ms","timestamp":"2026-10-10 11:44:47"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 304 718ms","timestamp":"2026-10-10 11:44:50"}
+{"level":"http","message":"GET /api/activity-logs/6a7c854242116e6531df0bcb?limit=8&page=1 304 1074ms","timestamp":"2026-10-10 11:44:50"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/overview?module=overview&range=7days 304 1250ms","timestamp":"2026-10-10 11:44:51"}
+{"level":"http","message":"GET /api/activity-logs/6a7c854242116e6531df0bcb?limit=8&page=1 304 800ms","timestamp":"2026-10-10 11:44:52"}
+{"level":"http","message":"GET /api/subscription 304 6098ms","timestamp":"2026-10-10 11:44:52"}
+{"level":"http","message":"GET /api/roles 304 559ms","timestamp":"2026-10-10 11:44:55"}
+{"level":"http","message":"GET /api/team 200 635ms","timestamp":"2026-10-10 11:44:55"}
+{"level":"http","message":"PUT /api/team/6abfd77fce9199fa761136d8 200 1841ms","timestamp":"2026-10-10 11:51:45"}
+{"level":"http","message":"GET /api/auth/me?includes=organization,permissions 200 5893ms","timestamp":"2026-10-10 11:52:57"}
+{"level":"http","message":"GET /api/notification/6a7c854042116e6531df0b8c 304 676ms","timestamp":"2026-10-10 11:52:57"}
+{"level":"http","message":"GET /api/account 304 801ms","timestamp":"2026-10-10 11:52:58"}
+{"level":"http","message":"GET /api/subscription 304 4815ms","timestamp":"2026-10-10 11:53:02"}
+{"level":"http","message":"PUT /api/team/6abfd77fce9199fa761136d8 200 1846ms","timestamp":"2026-10-10 11:55:05"}
+{"level":"http","message":"GET /api/auth/google 302 11ms","timestamp":"2026-10-10 11:55:12"}
+{"level":"http","message":"GET /api/auth/google/callback?state=web&iss=https://accounts.google.com&code=4/0AXlqoi4HKF9LjxKG-LfEnIxGEKT8kMGBlKlGdtxbr6mVsDpNDyJPjRv3LebKKI-_-winvA&scope=email+profile+https://www.googleapis.com/auth/userinfo.profile+openid+https://www.googleapis.com/auth/userinfo.email&authuser=1&prompt=none 302 1110ms","timestamp":"2026-10-10 11:55:25"}
+{"level":"http","message":"GET /api/auth/me?includes=organization,permissions 200 7382ms","timestamp":"2026-10-10 11:55:36"}
+{"level":"http","message":"GET /api/notification/6a7c854042116e6531df0b8c 304 751ms","timestamp":"2026-10-10 11:55:37"}
+{"level":"http","message":"GET /api/account 304 888ms","timestamp":"2026-10-10 11:55:37"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/overview?module=overview&range=7days 200 833ms","timestamp":"2026-10-10 11:55:39"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 200 1028ms","timestamp":"2026-10-10 11:55:39"}
+{"level":"http","message":"GET /api/activity-logs/6a7c854242116e6531df0bcb?limit=8&page=1 200 1051ms","timestamp":"2026-10-10 11:55:39"}
+{"level":"http","message":"GET /api/activity-logs/6a7c854242116e6531df0bcb?limit=8&page=1 304 977ms","timestamp":"2026-10-10 11:55:40"}
+{"level":"http","message":"GET /api/conversation/6a7c854242116e6531df0bcb?page=1&limit=50 200 287ms","timestamp":"2026-10-10 11:55:40"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 304 743ms","timestamp":"2026-10-10 11:55:41"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 803ms","timestamp":"2026-10-10 11:55:41"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 917ms","timestamp":"2026-10-10 11:55:41"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 972ms","timestamp":"2026-10-10 11:55:41"}
+{"level":"http","message":"GET /api/subscription 304 5292ms","timestamp":"2026-10-10 11:55:41"}
+{"level":"http","message":"GET /api/email-marketing/6a7c854242116e6531df0bcb/overview 200 1134ms","timestamp":"2026-10-10 11:55:42"}
+{"level":"http","message":"PUT /api/team/6abfd77fce9199fa761136d8 200 1862ms","timestamp":"2026-10-10 11:59:10"}
+{"level":"http","message":"GET /api/conversation/6a7c854242116e6531df0bcb?page=1&limit=50 200 524ms","timestamp":"2026-10-10 11:59:24"}
+{"level":"http","message":"GET /api/message/6aba4bf0e3287fae9fcadd40? 200 328ms","timestamp":"2026-10-10 11:59:25"}
+{"level":"http","message":"GET /api/configuration?module=conversation&configType=status 200 592ms","timestamp":"2026-10-10 11:59:26"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/templates?page=1&limit=10 304 676ms","timestamp":"2026-10-10 11:59:26"}
+{"level":"http","message":"GET /api/message/6ac994abb851e4595a24d1fa? 200 327ms","timestamp":"2026-10-10 11:59:39"}
+{"level":"http","message":"GET /api/message/6ac8d3bbb851e4595a24b978? 200 301ms","timestamp":"2026-10-10 11:59:40"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/templates?page=1&limit=10 304 1146ms","timestamp":"2026-10-10 11:59:50"}
+{"level":"http","message":"GET /api/message/6ac994abb851e4595a24d1fa? 304 408ms","timestamp":"2026-10-10 11:59:57"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/templates?page=1&limit=10 304 1029ms","timestamp":"2026-10-10 11:59:58"}
+{"level":"http","message":"GET /api/message/6ac8d3bbb851e4595a24b978? 304 395ms","timestamp":"2026-10-10 11:59:59"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token 201 999ms","timestamp":"2026-10-10 12:01:40"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/lead 404 4ms","timestamp":"2026-10-10 12:02:45"}
+{"level":"http","message":"POST /api/webhook/6a7c854242116e6531df0bcb/lead 401 3ms","timestamp":"2026-10-10 12:02:55"}
+{"level":"http","message":"POST /api/webhook/6a7c854242116e6531df0bcb/token 201 1078ms","timestamp":"2026-10-10 12:03:16"}
+{"level":"http","message":"POST /api/webhook/6a7c854242116e6531df0bcb/lead 401 73ms","timestamp":"2026-10-10 12:03:29"}
+{"accountId":"6a7c854242116e6531df0bcb","level":"info","message":"Creating lead","organizationId":"6a7c854042116e6531df0b8c","timestamp":"2026-10-10 12:03:48"}
+{"accountId":"6a7c854242116e6531df0bcb","hasEmail":false,"hasPhone":false,"level":"warn","message":"Contact upsert skipped: missing accountId or identity","timestamp":"2026-10-10 12:03:49"}
+{"accountId":"6a7c854242116e6531df0bcb","hasEmail":false,"hasPhone":false,"level":"warn","message":"Lead contact not created","source":"webhook","timestamp":"2026-10-10 12:03:49"}
+{"accountId":"6a7c854242116e6531df0bcb","leadId":"6ac9dc4d7d4f539b417f0800","level":"debug","message":"Lead created, running automations","timestamp":"2026-10-10 12:03:49"}
+{"level":"info","message":"Lead Notification email queued for support@kyraitsolutions.com","timestamp":"2026-10-10 12:03:50"}
+{"level":"info","message":"Lead Notification email queued for support@kyraitsolutions.com","timestamp":"2026-10-10 12:03:51"}
+{"level":"http","message":"POST /api/webhook/6a7c854242116e6531df0bcb/lead 200 6092ms","timestamp":"2026-10-10 12:03:53"}
+{"level":"http","message":"PATCH /api/notification/6ac9dc50253a1c45be621989/read 200 842ms","timestamp":"2026-10-10 12:04:43"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/overview?module=overview&range=7days 200 975ms","timestamp":"2026-10-10 12:04:44"}
+{"level":"http","message":"GET /api/activity-logs/6a7c854242116e6531df0bcb?limit=8&page=1 200 1076ms","timestamp":"2026-10-10 12:04:44"}
+{"level":"http","message":"GET /api/activity-logs/6a7c854242116e6531df0bcb?limit=8&page=1 304 1019ms","timestamp":"2026-10-10 12:04:45"}
+{"level":"http","message":"GET /api/conversation/6a7c854242116e6531df0bcb?page=1&limit=50 200 447ms","timestamp":"2026-10-10 12:04:45"}
+{"level":"http","message":"GET /api/message/6ac8d3bbb851e4595a24b978? 304 450ms","timestamp":"2026-10-10 12:04:45"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 304 892ms","timestamp":"2026-10-10 12:04:45"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 909ms","timestamp":"2026-10-10 12:04:46"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 926ms","timestamp":"2026-10-10 12:04:46"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 937ms","timestamp":"2026-10-10 12:04:46"}
+{"level":"http","message":"GET /api/conversation/6a7c854242116e6531df0bcb?page=1&limit=50 200 163ms","timestamp":"2026-10-10 12:04:46"}
+{"level":"http","message":"GET /api/configuration?module=conversation&configType=status 304 657ms","timestamp":"2026-10-10 12:04:46"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 304 642ms","timestamp":"2026-10-10 12:04:47"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 677ms","timestamp":"2026-10-10 12:04:47"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 740ms","timestamp":"2026-10-10 12:04:47"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 778ms","timestamp":"2026-10-10 12:04:47"}
+{"level":"http","message":"GET /api/configuration?module=conversation&configType=status 304 672ms","timestamp":"2026-10-10 12:04:47"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 551ms","timestamp":"2026-10-10 12:04:48"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 304 604ms","timestamp":"2026-10-10 12:04:48"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 671ms","timestamp":"2026-10-10 12:04:48"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 676ms","timestamp":"2026-10-10 12:04:48"}
+{"level":"http","message":"GET /api/team 200 481ms","timestamp":"2026-10-10 12:04:51"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 304 659ms","timestamp":"2026-10-10 12:04:51"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/lead/6ac9dc4d7d4f539b417f0800/details 200 664ms","timestamp":"2026-10-10 12:04:51"}
+{"level":"http","message":"GET /api/message/6ac8d3bbb851e4595a24b978? 304 327ms","timestamp":"2026-10-10 12:05:02"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 998ms","timestamp":"2026-10-10 12:05:02"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 985ms","timestamp":"2026-10-10 12:05:02"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 1024ms","timestamp":"2026-10-10 12:05:02"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 304 1018ms","timestamp":"2026-10-10 12:05:02"}
+{"level":"http","message":"GET /api/configuration?module=conversation&configType=status 304 932ms","timestamp":"2026-10-10 12:05:03"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 304 608ms","timestamp":"2026-10-10 12:05:04"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 622ms","timestamp":"2026-10-10 12:05:04"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 645ms","timestamp":"2026-10-10 12:05:04"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 717ms","timestamp":"2026-10-10 12:05:04"}
+{"level":"http","message":"GET /api/team 304 849ms","timestamp":"2026-10-10 12:05:10"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 304 958ms","timestamp":"2026-10-10 12:05:10"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/lead/6ac9dc4d7d4f539b417f0800/details 304 962ms","timestamp":"2026-10-10 12:05:10"}
+{"level":"http","message":"GET /api/configuration?module=conversation&configType=status 304 779ms","timestamp":"2026-10-10 12:05:12"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 535ms","timestamp":"2026-10-10 12:05:13"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 602ms","timestamp":"2026-10-10 12:05:13"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 653ms","timestamp":"2026-10-10 12:05:13"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 304 664ms","timestamp":"2026-10-10 12:05:13"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 304 1003ms","timestamp":"2026-10-10 12:05:31"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 563ms","timestamp":"2026-10-10 12:05:33"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 578ms","timestamp":"2026-10-10 12:05:33"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 304 654ms","timestamp":"2026-10-10 12:05:33"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 667ms","timestamp":"2026-10-10 12:05:33"}
+{"level":"http","message":"GET /api/conversation/6a7c854242116e6531df0bcb?page=1&limit=50 200 429ms","timestamp":"2026-10-10 12:05:38"}
+{"level":"http","message":"GET /api/message/6ac8d3bbb851e4595a24b978? 304 438ms","timestamp":"2026-10-10 12:05:38"}
+{"level":"http","message":"GET /api/conversation/6a7c854242116e6531df0bcb?page=1&limit=50 200 375ms","timestamp":"2026-10-10 12:05:38"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 304 1140ms","timestamp":"2026-10-10 12:05:38"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 1147ms","timestamp":"2026-10-10 12:05:38"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 1248ms","timestamp":"2026-10-10 12:05:38"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 1244ms","timestamp":"2026-10-10 12:05:38"}
+{"level":"http","message":"GET /api/configuration?module=conversation&configType=status 304 1007ms","timestamp":"2026-10-10 12:05:39"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 944ms","timestamp":"2026-10-10 12:05:39"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 947ms","timestamp":"2026-10-10 12:05:39"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 953ms","timestamp":"2026-10-10 12:05:39"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 304 958ms","timestamp":"2026-10-10 12:05:39"}
+{"level":"http","message":"GET /api/team 304 539ms","timestamp":"2026-10-10 12:05:41"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/lead/6ac9dc4d7d4f539b417f0800/details 304 638ms","timestamp":"2026-10-10 12:05:41"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 304 668ms","timestamp":"2026-10-10 12:05:41"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 875ms","timestamp":"2026-10-10 12:06:04"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 882ms","timestamp":"2026-10-10 12:06:04"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 896ms","timestamp":"2026-10-10 12:06:04"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 304 898ms","timestamp":"2026-10-10 12:06:04"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token 201 1019ms","timestamp":"2026-10-10 12:06:18"}
+{"level":"http","message":"POST /api/webhook/6a7c854242116e6531df0bcb/token 201 1215ms","timestamp":"2026-10-10 12:06:25"}
+{"level":"http","message":"POST /api/webhook/6a7c854242116e6531df0bcb/lead 401 135ms","timestamp":"2026-10-10 12:06:30"}
+{"level":"http","message":"GET /api/auth/me?includes=organization,permissions 200 6367ms","timestamp":"2026-10-10 12:07:06"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 304 476ms","timestamp":"2026-10-10 12:07:06"}
+{"level":"http","message":"GET /api/account 304 587ms","timestamp":"2026-10-10 12:07:06"}
+{"level":"http","message":"GET /api/notification/6a7c854042116e6531df0b8c 200 708ms","timestamp":"2026-10-10 12:07:06"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token 201 599ms","timestamp":"2026-10-10 12:07:07"}
+{"level":"http","message":"GET /api/subscription 200 4925ms","timestamp":"2026-10-10 12:07:11"}
+{"level":"http","message":"GET /api/activity-logs/6a7c854242116e6531df0bcb?page=1&limit=20 200 1926ms","timestamp":"2026-10-10 12:07:21"}
+{"level":"http","message":"GET /api/activity-logs/6a7c854242116e6531df0bcb?page=1&limit=20 304 1048ms","timestamp":"2026-10-10 12:07:55"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token 201 971ms","timestamp":"2026-10-10 12:08:15"}
+{"level":"http","message":"POST /api/webhook/6a7c854242116e6531df0bcb/token 201 1093ms","timestamp":"2026-10-10 12:09:03"}
+{"level":"http","message":"GET /api/notification/staff-alerts?accountId=6a7c854242116e6531df0bcb 200 646ms","timestamp":"2026-10-10 12:11:21"}
+{"level":"http","message":"GET /api/team 304 685ms","timestamp":"2026-10-10 12:11:21"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/templates?page=1&limit=100&status=APPROVED 304 780ms","timestamp":"2026-10-10 12:11:21"}
+{"level":"http","message":"GET /api/notification/staff-alerts?accountId=6a7c854242116e6531df0bcb 304 965ms","timestamp":"2026-10-10 12:14:30"}
+{"level":"http","message":"GET /api/team 304 982ms","timestamp":"2026-10-10 12:14:30"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/templates?page=1&limit=100&status=APPROVED 304 1080ms","timestamp":"2026-10-10 12:14:30"}
+{"level":"http","message":"PUT /api/notification/staff-alerts 200 907ms","timestamp":"2026-10-10 12:14:39"}
+{"level":"http","message":"PUT /api/notification/staff-alerts 200 808ms","timestamp":"2026-10-10 12:14:46"}
+{"level":"http","message":"PUT /api/notification/staff-alerts 200 890ms","timestamp":"2026-10-10 12:15:00"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 304 943ms","timestamp":"2026-10-10 12:15:11"}
+{"level":"http","message":"GET /api/automation/6a7c854242116e6531df0bcb 304 917ms","timestamp":"2026-10-10 12:15:12"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 304 624ms","timestamp":"2026-10-10 12:15:26"}
+{"level":"http","message":"GET /api/notification/6a7c854042116e6531df0b8c 304 887ms","timestamp":"2026-10-10 12:15:26"}
+{"level":"http","message":"GET /api/account 304 1015ms","timestamp":"2026-10-10 12:15:26"}
+{"level":"http","message":"POST /api/webhook/6a7c854242116e6531df0bcb/lead 401 79ms","timestamp":"2026-10-10 12:15:38"}
+{"accountId":"6a7c854242116e6531df0bcb","level":"info","message":"Creating lead","organizationId":"6a7c854042116e6531df0b8c","timestamp":"2026-10-10 12:15:47"}
+{"accountId":"6a7c854242116e6531df0bcb","hasEmail":false,"hasPhone":false,"level":"warn","message":"Contact upsert skipped: missing accountId or identity","timestamp":"2026-10-10 12:15:50"}
+{"accountId":"6a7c854242116e6531df0bcb","hasEmail":false,"hasPhone":false,"level":"warn","message":"Lead contact not created","source":"webhook","timestamp":"2026-10-10 12:15:50"}
+{"accountId":"6a7c854242116e6531df0bcb","leadId":"6ac9df1e7d4f539b417f0c83","level":"debug","message":"Lead created, running automations","timestamp":"2026-10-10 12:15:50"}
+{"level":"info","message":"Lead Notification email queued for support@kyraitsolutions.com","timestamp":"2026-10-10 12:15:51"}
+{"level":"info","message":"Lead Notification email queued for support@kyraitsolutions.com","timestamp":"2026-10-10 12:15:52"}
+{"level":"http","message":"POST /api/webhook/6a7c854242116e6531df0bcb/lead 200 6920ms","timestamp":"2026-10-10 12:15:53"}
+{"level":"http","message":"GET /api/conversation/6a7c854242116e6531df0bcb?page=1&limit=50 304 401ms","timestamp":"2026-10-10 12:16:34"}
+{"level":"http","message":"GET /api/message/6ab4bdcb3417dd48fae7f2dd? 200 259ms","timestamp":"2026-10-10 12:16:36"}
+{"level":"http","message":"GET /api/configuration?module=conversation&configType=status 304 563ms","timestamp":"2026-10-10 12:16:37"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/templates?page=1&limit=10 304 681ms","timestamp":"2026-10-10 12:16:37"}
+{"level":"http","message":"GET /api/message/6ac8d3bbb851e4595a24b978? 304 342ms","timestamp":"2026-10-10 12:17:25"}
+{"level":"http","message":"POST /api/notification/read-all 200 841ms","timestamp":"2026-10-10 12:17:49"}
+{"level":"http","message":"GET /api/roles 304 760ms","timestamp":"2026-10-10 12:18:10"}
+{"level":"http","message":"GET /api/team 304 862ms","timestamp":"2026-10-10 12:18:10"}
+{"level":"http","message":"GET /api/notification/staff-alerts?accountId=6a7c854242116e6531df0bcb 200 770ms","timestamp":"2026-10-10 12:18:26"}
+{"level":"http","message":"GET /api/team 304 866ms","timestamp":"2026-10-10 12:18:26"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/templates?page=1&limit=100&status=APPROVED 304 974ms","timestamp":"2026-10-10 12:18:26"}
+{"level":"http","message":"PUT /api/notification/staff-alerts 200 842ms","timestamp":"2026-10-10 12:18:40"}
+{"accountId":"6a7c854242116e6531df0bcb","level":"info","message":"Creating lead","organizationId":"6a7c854042116e6531df0b8c","timestamp":"2026-10-10 12:19:27"}
+{"accountId":"6a7c854242116e6531df0bcb","hasEmail":false,"hasPhone":false,"level":"warn","message":"Contact upsert skipped: missing accountId or identity","timestamp":"2026-10-10 12:19:29"}
+{"accountId":"6a7c854242116e6531df0bcb","hasEmail":false,"hasPhone":false,"level":"warn","message":"Lead contact not created","source":"webhook","timestamp":"2026-10-10 12:19:29"}
+{"accountId":"6a7c854242116e6531df0bcb","leadId":"6ac9dff97d4f539b417f0d15","level":"debug","message":"Lead created, running automations","timestamp":"2026-10-10 12:19:29"}
+{"level":"info","message":"Lead Notification email queued for support@kyraitsolutions.com","timestamp":"2026-10-10 12:19:30"}
+{"level":"info","message":"Lead Notification email queued for support@kyraitsolutions.com","timestamp":"2026-10-10 12:19:31"}
+{"level":"http","message":"POST /api/webhook/6a7c854242116e6531df0bcb/lead 200 5757ms","timestamp":"2026-10-10 12:19:32"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 304 740ms","timestamp":"2026-10-10 12:19:56"}
+{"level":"http","message":"GET /api/notification/6a7c854042116e6531df0b8c 200 969ms","timestamp":"2026-10-10 12:19:56"}
+{"level":"http","message":"GET /api/account 304 969ms","timestamp":"2026-10-10 12:19:56"}
+{"level":"http","message":"GET /api/auth/me?includes=organization,permissions 200 6365ms","timestamp":"2026-10-10 12:20:08"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 304 733ms","timestamp":"2026-10-10 12:20:08"}
+{"level":"http","message":"GET /api/notification/6a7c854042116e6531df0b8c 304 998ms","timestamp":"2026-10-10 12:20:09"}
+{"level":"http","message":"GET /api/account 304 999ms","timestamp":"2026-10-10 12:20:09"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 304 773ms","timestamp":"2026-10-10 12:20:09"}
+{"level":"http","message":"GET /api/subscription 200 4670ms","timestamp":"2026-10-10 12:20:12"}
+{"error":"read ECONNRESET","level":"error","message":"Redis error","timestamp":"2026-10-10 14:16:34"}
+{"error":"read ECONNRESET","level":"error","message":"Redis client error","timestamp":"2026-10-10 14:16:35"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-10-10 14:16:36"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-10-10 14:16:36"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-10-10 17:23:31"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-10-10 17:23:31"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-10-10 17:23:31"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-10-10 17:23:31"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-10-10 17:23:36"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-10-10 17:23:36"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-10-10 17:23:36"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-10-10 17:23:36"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-10-10 17:23:41"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-10-10 17:23:41"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-10-10 17:23:41"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-10-10 17:23:41"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-10-10 17:23:46"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-10-10 17:23:46"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-10-10 17:23:46"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-10-10 17:23:46"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-10-10 17:23:51"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-10-10 17:23:51"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-10-10 17:23:51"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-10-10 17:23:51"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-10-10 17:23:56"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-10-10 17:23:56"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-10-10 17:23:56"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-10-10 17:23:56"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-10-10 17:24:01"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-10-10 17:24:01"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-10-10 17:24:01"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-10-10 17:24:01"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-10-10 17:24:06"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-10-10 17:24:06"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-10-10 17:24:06"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-10-10 17:24:06"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-10-10 17:24:11"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-10-10 17:24:11"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-10-10 17:24:11"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-10-10 17:24:11"}
+{"level":"error","message":"Unhandled request error getaddrinfo ENOTFOUND ac-i9738fb-shard-00-00.z0fawz9.mongodb.net","method":"GET","path":"/api/auth/me?includes=organization,permissions","stack":"MongoServerSelectionError: getaddrinfo ENOTFOUND ac-i9738fb-shard-00-00.z0fawz9.mongodb.net\n    at Topology.selectServer (E:\\Kyra\\crm-backend\\crm-backend\\node_modules\\mongoose\\node_modules\\mongodb\\src\\sdam\\topology.ts:635:30)\n    at async tryOperation (E:\\Kyra\\crm-backend\\crm-backend\\node_modules\\mongoose\\node_modules\\mongodb\\src\\operations\\execute_operation.ts:202:16)\n    at async executeOperation (E:\\Kyra\\crm-backend\\crm-backend\\node_modules\\mongoose\\node_modules\\mongodb\\src\\operations\\execute_operation.ts:119:12)\n    at async AggregationCursor._initialize (E:\\Kyra\\crm-backend\\crm-backend\\node_modules\\mongoose\\node_modules\\mongodb\\src\\cursor\\aggregation_cursor.ts:92:22)\n    at async AggregationCursor.cursorInit (E:\\Kyra\\crm-backend\\crm-backend\\node_modules\\mongoose\\node_modules\\mongodb\\src\\cursor\\abstract_cursor.ts:949:21)\n    at async AggregationCursor.fetchBatch (E:\\Kyra\\crm-backend\\crm-backend\\node_modules\\mongoose\\node_modules\\mongodb\\src\\cursor\\abstract_cursor.ts:987:7)\n    at async AggregationCursor.next (E:\\Kyra\\crm-backend\\crm-backend\\node_modules\\mongoose\\node_modules\\mongodb\\src\\cursor\\abstract_cursor.ts:608:9)\n    at async AggregationCursor.[Symbol.asyncIterator] (E:\\Kyra\\crm-backend\\crm-backend\\node_modules\\mongoose\\node_modules\\mongodb\\src\\cursor\\abstract_cursor.ts:502:26)\n    at async AggregationCursor.toArray (E:\\Kyra\\crm-backend\\crm-backend\\node_modules\\mongoose\\node_modules\\mongodb\\src\\cursor\\abstract_cursor.ts:696:22)\n    at async Aggregate.exec (E:\\Kyra\\crm-backend\\crm-backend\\node_modules\\mongoose\\lib\\aggregate.js:1127:14)","statusCode":500,"timestamp":"2026-10-10 17:24:14"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-10-10 17:24:16"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-10-10 17:24:16"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-10-10 17:24:16"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-10-10 17:24:16"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-10-10 17:24:21"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-10-10 17:24:21"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-10-10 17:24:21"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-10-10 17:24:21"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-10-10 17:24:27"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-10-10 17:24:27"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 304 14167ms","timestamp":"2026-10-10 17:24:28"}
+{"level":"http","message":"GET /api/account 304 14285ms","timestamp":"2026-10-10 17:24:29"}
+{"level":"http","message":"GET /api/auth/me?includes=organization,permissions 200 4141ms","timestamp":"2026-10-10 17:24:36"}
+{"level":"http","message":"GET /api/notification/6a7c854042116e6531df0b8c 304 570ms","timestamp":"2026-10-10 17:24:36"}
+{"level":"http","message":"GET /api/account 304 581ms","timestamp":"2026-10-10 17:24:36"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 304 805ms","timestamp":"2026-10-10 17:24:37"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 200 538ms","timestamp":"2026-10-10 17:24:37"}
+{"level":"http","message":"GET /api/subscription 200 3956ms","timestamp":"2026-10-10 17:24:40"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token 201 556ms","timestamp":"2026-10-10 17:24:58"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-10-10 17:34:26"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-10-10 17:34:26"}
+{"count":18,"level":"info","message":"Notification event types synced","timestamp":"2026-10-10 17:34:31"}
+{"level":"info","message":"Database connected successfully","timestamp":"2026-10-10 17:34:31"}
+{"level":"info","message":"Server is running on port 3000","timestamp":"2026-10-10 17:34:34"}
+{"level":"http","message":"POST /api/webhook/6a7c854242116e6531df0bcb/token 201 1459ms","timestamp":"2026-10-10 17:35:02"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=20 200 538ms","timestamp":"2026-10-10 17:35:02"}
+{"level":"http","message":"POST /api/webhook/6a7c854242116e6531df0bcb/token 201 1547ms","timestamp":"2026-10-10 17:36:22"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=20 200 606ms","timestamp":"2026-10-10 17:36:23"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-10-10 17:38:30"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-10-10 17:38:31"}
+{"count":18,"level":"info","message":"Notification event types synced","timestamp":"2026-10-10 17:38:35"}
+{"level":"info","message":"Database connected successfully","timestamp":"2026-10-10 17:38:35"}
+{"level":"info","message":"Server is running on port 3000","timestamp":"2026-10-10 17:38:39"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=20 304 650ms","timestamp":"2026-10-10 17:38:41"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=20 304 550ms","timestamp":"2026-10-10 17:38:43"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=20 304 600ms","timestamp":"2026-10-10 17:38:44"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=20 304 616ms","timestamp":"2026-10-10 17:38:45"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=20 304 524ms","timestamp":"2026-10-10 17:38:47"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=20 304 548ms","timestamp":"2026-10-10 17:38:57"}
+{"level":"http","message":"DELETE /api/webhook/6a7c854242116e6531df0bcb/token/6a92fb3171f57a1ccded5308 200 533ms","timestamp":"2026-10-10 17:40:08"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=20 200 538ms","timestamp":"2026-10-10 17:40:08"}
+{"level":"http","message":"DELETE /api/webhook/6a7c854242116e6531df0bcb/token/6aca29ee92f819447a096ea4 200 567ms","timestamp":"2026-10-10 17:40:10"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=20 200 558ms","timestamp":"2026-10-10 17:40:11"}
+{"level":"http","message":"DELETE /api/webhook/6a7c854242116e6531df0bcb/token/6aca2a3e92f819447a096ec8 200 555ms","timestamp":"2026-10-10 17:40:13"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=20 200 601ms","timestamp":"2026-10-10 17:40:14"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 304 493ms","timestamp":"2026-10-10 17:41:07"}
+{"level":"http","message":"GET /api/account 304 600ms","timestamp":"2026-10-10 17:41:07"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=20 304 614ms","timestamp":"2026-10-10 17:41:07"}
+{"level":"http","message":"GET /api/notification/6a7c854042116e6531df0b8c 304 733ms","timestamp":"2026-10-10 17:41:07"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=20 304 562ms","timestamp":"2026-10-10 17:41:42"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=20 304 608ms","timestamp":"2026-10-10 17:41:51"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 304 472ms","timestamp":"2026-10-10 17:44:08"}
+{"level":"http","message":"GET /api/account 304 559ms","timestamp":"2026-10-10 17:44:08"}
+{"level":"http","message":"GET /api/notification/6a7c854042116e6531df0b8c 304 661ms","timestamp":"2026-10-10 17:44:08"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=20 304 625ms","timestamp":"2026-10-10 17:44:08"}
+{"level":"http","message":"POST /api/webhook/6a7c854242116e6531df0bcb/token 201 1898ms","timestamp":"2026-10-10 17:44:33"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=20 200 565ms","timestamp":"2026-10-10 17:44:33"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=20 304 763ms","timestamp":"2026-10-10 17:46:09"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=20 304 573ms","timestamp":"2026-10-10 17:46:37"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=20 304 558ms","timestamp":"2026-10-10 17:46:44"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=20 304 557ms","timestamp":"2026-10-10 17:46:58"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=20 304 548ms","timestamp":"2026-10-10 17:47:05"}
+{"error":"read ECONNRESET","level":"error","message":"Redis error","timestamp":"2026-10-10 20:01:47"}
+{"error":"read ECONNRESET","level":"error","message":"Redis client error","timestamp":"2026-10-10 20:01:47"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-10-10 20:01:52"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-10-10 20:01:52"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-10-10 20:01:57"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-10-10 20:01:58"}
+{"level":"http","message":"GET /api/auth/me?includes=organization,permissions 200 5087ms","timestamp":"2026-10-10 20:02:08"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 304 464ms","timestamp":"2026-10-10 20:02:09"}
+{"level":"http","message":"GET /api/account 304 952ms","timestamp":"2026-10-10 20:02:09"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=20 304 547ms","timestamp":"2026-10-10 20:02:09"}
+{"level":"http","message":"GET /api/notification/6a7c854042116e6531df0b8c 304 1407ms","timestamp":"2026-10-10 20:02:10"}
+{"level":"http","message":"GET /api/subscription 304 4115ms","timestamp":"2026-10-10 20:02:13"}
+{"level":"http","message":"GET /api/activity-logs/6a7c854242116e6531df0bcb?limit=8&page=1 200 798ms","timestamp":"2026-10-10 20:02:31"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/overview?module=overview&range=7days 200 1052ms","timestamp":"2026-10-10 20:02:31"}
+{"level":"http","message":"GET /api/activity-logs/6a7c854242116e6531df0bcb?limit=8&page=1 304 625ms","timestamp":"2026-10-10 20:02:32"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=20 304 833ms","timestamp":"2026-10-10 20:02:37"}
+{"accountId":"6a7c854242116e6531df0bcb","level":"info","message":"Creating lead","organizationId":"6a7c854042116e6531df0b8c","timestamp":"2026-10-10 20:02:55"}
+{"accountId":"6a7c854242116e6531df0bcb","hasEmail":false,"hasPhone":false,"level":"warn","message":"Contact upsert skipped: missing accountId or identity","timestamp":"2026-10-10 20:02:56"}
+{"accountId":"6a7c854242116e6531df0bcb","hasEmail":false,"hasPhone":false,"level":"warn","message":"Lead contact not created","source":"webhook","timestamp":"2026-10-10 20:02:56"}
+{"accountId":"6a7c854242116e6531df0bcb","leadId":"6aca4c98448fabf0bf55da5e","level":"debug","message":"Lead created, running automations","timestamp":"2026-10-10 20:02:56"}
+{"level":"info","message":"Lead Notification email queued for support@kyraitsolutions.com","timestamp":"2026-10-10 20:02:57"}
+{"level":"info","message":"Lead Notification email queued for support@kyraitsolutions.com","timestamp":"2026-10-10 20:02:58"}
+{"level":"http","message":"POST /api/webhook/6a7c854242116e6531df0bcb/lead 200 6386ms","timestamp":"2026-10-10 20:02:59"}
+{"level":"http","message":"PATCH /api/notification/6aca4c9d253a1c45be63c4a7/read 200 723ms","timestamp":"2026-10-10 20:03:07"}
+{"level":"http","message":"GET /api/activity-logs/6a7c854242116e6531df0bcb?limit=8&page=1 200 991ms","timestamp":"2026-10-10 20:03:07"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/overview?module=overview&range=7days 200 1254ms","timestamp":"2026-10-10 20:03:07"}
+{"level":"http","message":"GET /api/activity-logs/6a7c854242116e6531df0bcb?limit=8&page=1 304 589ms","timestamp":"2026-10-10 20:03:08"}
+{"level":"http","message":"GET /api/conversation/6a7c854242116e6531df0bcb?page=1&limit=50 200 211ms","timestamp":"2026-10-10 20:03:08"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=20 200 560ms","timestamp":"2026-10-10 20:03:11"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-10-11 20:00:25"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-10-11 20:00:26"}
+{"count":18,"level":"info","message":"Notification event types synced","timestamp":"2026-10-11 20:00:31"}
+{"level":"info","message":"Database connected successfully","timestamp":"2026-10-11 20:00:31"}
+{"level":"info","message":"Server is running on port 3000","timestamp":"2026-10-11 20:00:34"}
+{"level":"http","message":"GET /api/auth/me?includes=organization,permissions 200 4496ms","timestamp":"2026-10-11 20:00:43"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 304 444ms","timestamp":"2026-10-11 20:00:43"}
+{"level":"http","message":"GET /api/account 304 538ms","timestamp":"2026-10-11 20:00:43"}
+{"level":"http","message":"GET /api/notification/6a7c854042116e6531df0b8c 200 591ms","timestamp":"2026-10-11 20:00:43"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/overview?module=overview&range=7days 200 630ms","timestamp":"2026-10-11 20:00:43"}
+{"level":"http","message":"GET /api/activity-logs/6a7c854242116e6531df0bcb?limit=8&page=1 304 690ms","timestamp":"2026-10-11 20:00:43"}
+{"level":"http","message":"GET /api/activity-logs/6a7c854242116e6531df0bcb?limit=8&page=1 304 601ms","timestamp":"2026-10-11 20:00:44"}
+{"level":"http","message":"GET /api/subscription 200 3901ms","timestamp":"2026-10-11 20:00:46"}
+{"level":"http","message":"POST /api/contacts 200 449ms","timestamp":"2026-10-11 20:00:58"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 635ms","timestamp":"2026-10-11 20:00:59"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 636ms","timestamp":"2026-10-11 20:00:59"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 643ms","timestamp":"2026-10-11 20:00:59"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 304 683ms","timestamp":"2026-10-11 20:00:59"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/contacts/imports?limit=20 304 1028ms","timestamp":"2026-10-11 20:00:59"}
+{"level":"http","message":"GET /api/conversation/6a7c854242116e6531df0bcb?page=1&limit=50 200 137ms","timestamp":"2026-10-11 20:00:59"}
+{"level":"http","message":"GET /api/message/6aac19dfed1d0db841818245? 200 291ms","timestamp":"2026-10-11 20:01:03"}
+{"level":"http","message":"GET /api/configuration?module=conversation&configType=status 304 668ms","timestamp":"2026-10-11 20:01:04"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/templates?page=1&limit=10 304 704ms","timestamp":"2026-10-11 20:01:04"}
+{"level":"http","message":"GET /api/message/6ab9615f900887554ac99858? 200 306ms","timestamp":"2026-10-11 20:01:05"}
+{"level":"http","message":"GET /api/message/6ac8d3bbb851e4595a24b978? 304 506ms","timestamp":"2026-10-11 20:01:07"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/templates?page=1&limit=10 304 1610ms","timestamp":"2026-10-11 20:01:10"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=20 304 1926ms","timestamp":"2026-10-11 20:01:13"}
+{"level":"http","message":"POST /api/webhook/6a7c854242116e6531df0bcb/token 201 1874ms","timestamp":"2026-10-11 20:01:36"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=20 200 600ms","timestamp":"2026-10-11 20:01:36"}
+{"accountId":"6a7c854242116e6531df0bcb","level":"info","message":"Creating lead","organizationId":"6a7c854042116e6531df0b8c","timestamp":"2026-10-11 20:01:42"}
+{"accountId":"6a7c854242116e6531df0bcb","hasEmail":false,"hasPhone":false,"level":"warn","message":"Contact upsert skipped: missing accountId or identity","timestamp":"2026-10-11 20:01:44"}
+{"accountId":"6a7c854242116e6531df0bcb","hasEmail":false,"hasPhone":false,"level":"warn","message":"Lead contact not created","source":"webhook","timestamp":"2026-10-11 20:01:44"}
+{"accountId":"6a7c854242116e6531df0bcb","leadId":"6acb9dd0a6d2cd8deea401c4","level":"debug","message":"Lead created, running automations","timestamp":"2026-10-11 20:01:44"}
+{"level":"info","message":"Lead Notification email queued for support@kyraitsolutions.com","timestamp":"2026-10-11 20:01:45"}
+{"level":"info","message":"Lead Notification email queued for support@kyraitsolutions.com","timestamp":"2026-10-11 20:01:47"}
+{"level":"http","message":"POST /api/webhook/6a7c854242116e6531df0bcb/lead 200 7158ms","timestamp":"2026-10-11 20:01:49"}
+{"accountId":"6a7c854242116e6531df0bcb","level":"info","message":"Creating lead","organizationId":"6a7c854042116e6531df0b8c","timestamp":"2026-10-11 20:02:28"}
+{"accountId":"6a7c854242116e6531df0bcb","hasEmail":false,"hasPhone":false,"level":"warn","message":"Contact upsert skipped: missing accountId or identity","timestamp":"2026-10-11 20:02:29"}
+{"accountId":"6a7c854242116e6531df0bcb","hasEmail":false,"hasPhone":false,"level":"warn","message":"Lead contact not created","source":"webhook","timestamp":"2026-10-11 20:02:29"}
+{"accountId":"6a7c854242116e6531df0bcb","leadId":"6acb9dfda6d2cd8deea40205","level":"debug","message":"Lead created, running automations","timestamp":"2026-10-11 20:02:30"}
+{"level":"info","message":"Lead Notification email queued for support@kyraitsolutions.com","timestamp":"2026-10-11 20:02:31"}
+{"level":"info","message":"Lead Notification email queued for support@kyraitsolutions.com","timestamp":"2026-10-11 20:02:31"}
+{"level":"http","message":"POST /api/webhook/6a7c854242116e6531df0bcb/lead 200 4912ms","timestamp":"2026-10-11 20:02:32"}
+{"level":"http","message":"POST /api/notification/read-all 200 453ms","timestamp":"2026-10-11 20:02:42"}
+{"level":"http","message":"GET /api/conversation/6a7c854242116e6531df0bcb?page=1&limit=50 200 421ms","timestamp":"2026-10-11 20:02:44"}
+{"level":"http","message":"GET /api/message/6ab9615f900887554ac99858? 304 532ms","timestamp":"2026-10-11 20:02:44"}
+{"level":"http","message":"GET /api/conversation/6a7c854242116e6531df0bcb?page=1&limit=50 304 153ms","timestamp":"2026-10-11 20:02:44"}
+{"level":"http","message":"GET /api/configuration?module=conversation&configType=status 304 804ms","timestamp":"2026-10-11 20:02:44"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/templates?page=1&limit=10 304 878ms","timestamp":"2026-10-11 20:02:45"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 304 609ms","timestamp":"2026-10-11 20:02:45"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 624ms","timestamp":"2026-10-11 20:02:45"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 633ms","timestamp":"2026-10-11 20:02:45"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 699ms","timestamp":"2026-10-11 20:02:45"}
+{"level":"http","message":"GET /api/message/6ab9615f900887554ac99858? 304 353ms","timestamp":"2026-10-11 20:03:19"}
+{"level":"http","message":"GET /api/conversation/6a7c854242116e6531df0bcb?page=1&limit=50 200 479ms","timestamp":"2026-10-11 20:03:19"}
+{"level":"http","message":"GET /api/configuration?module=conversation&configType=status 304 636ms","timestamp":"2026-10-11 20:03:19"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/templates?page=1&limit=10 304 678ms","timestamp":"2026-10-11 20:03:19"}
+{"level":"http","message":"GET /api/conversation/6a7c854242116e6531df0bcb?page=1&limit=50 200 351ms","timestamp":"2026-10-11 20:03:19"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 634ms","timestamp":"2026-10-11 20:03:20"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 304 641ms","timestamp":"2026-10-11 20:03:20"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 653ms","timestamp":"2026-10-11 20:03:20"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 706ms","timestamp":"2026-10-11 20:03:20"}
+{"level":"http","message":"GET /api/configuration?module=conversation&configType=status 304 533ms","timestamp":"2026-10-11 20:03:20"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/templates?page=1&limit=10 304 542ms","timestamp":"2026-10-11 20:03:20"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=20 200 565ms","timestamp":"2026-10-11 20:03:32"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=20 304 785ms","timestamp":"2026-10-11 20:06:13"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=2 200 591ms","timestamp":"2026-10-11 20:06:46"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=1 200 548ms","timestamp":"2026-10-11 20:06:48"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=2&limit=1 200 562ms","timestamp":"2026-10-11 20:06:50"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=1 304 574ms","timestamp":"2026-10-11 20:06:51"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/token?page=1&limit=20 304 2837ms","timestamp":"2026-10-11 20:06:58"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-10-11 20:08:54"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-10-11 20:08:54"}
+{"count":18,"level":"info","message":"Notification event types synced","timestamp":"2026-10-11 20:08:59"}
+{"level":"info","message":"Database connected successfully","timestamp":"2026-10-11 20:08:59"}
+{"level":"info","message":"Server is running on port 3000","timestamp":"2026-10-11 20:09:03"}
+{"level":"http","message":"GET /api/notification/staff-alerts?accountId=6a7c854242116e6531df0bcb 200 445ms","timestamp":"2026-10-11 20:10:33"}
+{"level":"http","message":"GET /api/team 304 521ms","timestamp":"2026-10-11 20:10:34"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/templates?page=1&limit=100&status=APPROVED 304 651ms","timestamp":"2026-10-11 20:10:34"}
+{"level":"http","message":"PUT /api/notification/staff-alerts 200 594ms","timestamp":"2026-10-11 20:10:36"}
+{"level":"http","message":"PUT /api/notification/staff-alerts 200 613ms","timestamp":"2026-10-11 20:12:18"}
+{"level":"http","message":"PUT /api/notification/staff-alerts 200 588ms","timestamp":"2026-10-11 20:12:23"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 304 899ms","timestamp":"2026-10-11 20:14:03"}
+{"level":"http","message":"GET /api/automation/6a7c854242116e6531df0bcb 304 572ms","timestamp":"2026-10-11 20:14:03"}
+{"level":"http","message":"PUT /api/automation/6a7c854242116e6531df0bcb/6a9ad7a06687a1b62a4d9243 200 952ms","timestamp":"2026-10-11 20:14:16"}
+{"level":"http","message":"PUT /api/automation/6a7c854242116e6531df0bcb/6a930076b874f632f99015ac 200 838ms","timestamp":"2026-10-11 20:14:17"}
+{"level":"http","message":"GET /api/configuration?module=conversation&configType=status 304 2764ms","timestamp":"2026-10-11 20:14:20"}
+{"level":"http","message":"GET /api/automation/6a7c854242116e6531df0bcb 200 2913ms","timestamp":"2026-10-11 20:14:21"}
+{"level":"http","message":"PUT /api/automation/6a7c854242116e6531df0bcb/6a9ad7a06687a1b62a4d9243 200 709ms","timestamp":"2026-10-11 20:14:23"}
+{"level":"http","message":"GET /api/auth/me?includes=organization,permissions 200 5003ms","timestamp":"2026-10-11 20:14:47"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 304 510ms","timestamp":"2026-10-11 20:14:48"}
+{"level":"http","message":"GET /api/account 304 708ms","timestamp":"2026-10-11 20:14:48"}
+{"level":"http","message":"GET /api/notification/6a7c854042116e6531df0b8c 200 965ms","timestamp":"2026-10-11 20:14:48"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 304 1329ms","timestamp":"2026-10-11 20:14:49"}
+{"level":"http","message":"GET /api/subscription 200 8769ms","timestamp":"2026-10-11 20:14:56"}
+{"level":"http","message":"GET /api/conversation/6a7c854242116e6531df0bcb?page=1&limit=50 304 507ms","timestamp":"2026-10-11 20:15:39"}
+{"level":"http","message":"GET /api/message/6ab9615f900887554ac99858? 304 301ms","timestamp":"2026-10-11 20:15:40"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/templates?page=1&limit=10 304 628ms","timestamp":"2026-10-11 20:15:40"}
+{"level":"http","message":"GET /api/configuration?module=conversation&configType=status 304 662ms","timestamp":"2026-10-11 20:15:40"}
+{"level":"http","message":"GET /api/conversation/6a7c854242116e6531df0bcb?page=1&limit=50&search=sush 200 292ms","timestamp":"2026-10-11 20:15:43"}
+{"level":"http","message":"GET /api/message/6ac88c51efdfc82c707ac770? 200 222ms","timestamp":"2026-10-11 20:15:44"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/templates?page=1&limit=10 304 671ms","timestamp":"2026-10-11 20:15:44"}
+{"level":"error","message":"Unhandled request error Invalid webhook verify token.","method":"GET","path":"/api/whatsapp/webhook?hub.mode=subscribe&hub.challenge=981524568&hub.verify_token=kyra-whatsapp-webhook-verify-v1&hub_mode=subscribe&hub_challenge=981524568&hub_verify_token=kyra-whatsapp-webhook-verify-v1","stack":"Error: Invalid webhook verify token.\n    at WebhookVerificationService.verify (E:\\Kyra\\crm-backend\\crm-backend\\src\\modules\\whatsapp\\webhooks\\services\\webhook-verification.service.ts:21:13)\n    at verifyWebhook (E:\\Kyra\\crm-backend\\crm-backend\\src\\modules\\whatsapp\\webhooks\\controller\\webhook.controller.ts:21:50)\n    at Layer.handleRequest (E:\\Kyra\\crm-backend\\crm-backend\\node_modules\\router\\lib\\layer.js:152:17)\n    at next (E:\\Kyra\\crm-backend\\crm-backend\\node_modules\\router\\lib\\route.js:157:13)\n    at Route.dispatch (E:\\Kyra\\crm-backend\\crm-backend\\node_modules\\router\\lib\\route.js:117:3)\n    at handle (E:\\Kyra\\crm-backend\\crm-backend\\node_modules\\router\\index.js:435:11)\n    at Layer.handleRequest (E:\\Kyra\\crm-backend\\crm-backend\\node_modules\\router\\lib\\layer.js:152:17)\n    at E:\\Kyra\\crm-backend\\crm-backend\\node_modules\\router\\index.js:295:15\n    at processParams (E:\\Kyra\\crm-backend\\crm-backend\\node_modules\\router\\index.js:582:12)\n    at next (E:\\Kyra\\crm-backend\\crm-backend\\node_modules\\router\\index.js:291:5)","statusCode":500,"timestamp":"2026-10-11 20:17:09"}
+{"level":"http","message":"GET /api/whatsapp/webhook?hub.mode=subscribe&hub.challenge=981524568&hub.verify_token=kyra-whatsapp-webhook-verify-v1&hub_mode=subscribe&hub_challenge=981524568&hub_verify_token=kyra-whatsapp-webhook-verify-v1 500 20ms","timestamp":"2026-10-11 20:17:09"}
+{"level":"http","message":"GET /api/whatsapp/webhook?hub.mode=subscribe&hub.challenge=268343474&hub.verify_token=kyra-whatsapp-verify-webhook-v1&hub_mode=subscribe&hub_challenge=268343474&hub_verify_token=kyra-whatsapp-verify-webhook-v1 200 2ms","timestamp":"2026-10-11 20:17:39"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-10-11 20:20:34"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-10-11 20:20:34"}
+{"count":18,"level":"info","message":"Notification event types synced","timestamp":"2026-10-11 20:20:39"}
+{"level":"info","message":"Database connected successfully","timestamp":"2026-10-11 20:20:39"}
+{"level":"info","message":"Server is running on port 3000","timestamp":"2026-10-11 20:20:43"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 218ms","timestamp":"2026-10-11 20:20:59"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 70ms","timestamp":"2026-10-11 20:21:01"}
+{"conversationId":"6ac88c51efdfc82c707ac770","level":"info","message":"WHATSAPP_LIVE_CHAT_SKIPPED","reason":"human_intervened","timestamp":"2026-10-11 20:21:01"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 1863ms","timestamp":"2026-10-11 20:21:01"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-10-11 20:21:33"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-10-11 20:21:33"}
+{"count":18,"level":"info","message":"Notification event types synced","timestamp":"2026-10-11 20:21:39"}
+{"level":"info","message":"Database connected successfully","timestamp":"2026-10-11 20:21:39"}
+{"level":"info","message":"Server is running on port 3000","timestamp":"2026-10-11 20:21:42"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 78ms","timestamp":"2026-10-11 20:21:49"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 180ms","timestamp":"2026-10-11 20:21:49"}
+{"conversationId":"6ac88c51efdfc82c707ac770","level":"info","message":"WHATSAPP_LIVE_CHAT_SKIPPED","reason":"human_intervened","timestamp":"2026-10-11 20:21:50"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 1260ms","timestamp":"2026-10-11 20:21:50"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 79ms","timestamp":"2026-10-11 20:22:05"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 69ms","timestamp":"2026-10-11 20:22:06"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 183ms","timestamp":"2026-10-11 20:23:49"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 81ms","timestamp":"2026-10-11 20:23:50"}
+{"conversationId":"6ac88c51efdfc82c707ac770","level":"info","message":"WHATSAPP_LIVE_CHAT_SKIPPED","reason":"human_intervened","timestamp":"2026-10-11 20:23:50"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 1387ms","timestamp":"2026-10-11 20:23:50"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-10-11 20:27:09"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-10-11 20:27:09"}
+{"count":18,"level":"info","message":"Notification event types synced","timestamp":"2026-10-11 20:27:14"}
+{"level":"info","message":"Database connected successfully","timestamp":"2026-10-11 20:27:14"}
+{"level":"info","message":"Server is running on port 3000","timestamp":"2026-10-11 20:27:18"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-10-11 20:29:04"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-10-11 20:29:04"}
+{"count":18,"level":"info","message":"Notification event types synced","timestamp":"2026-10-11 20:29:09"}
+{"level":"info","message":"Database connected successfully","timestamp":"2026-10-11 20:29:09"}
+{"level":"info","message":"Server is running on port 3000","timestamp":"2026-10-11 20:29:13"}
+{"level":"http","message":"GET /api/message/6aba4bfae3287fae9fcade5a? 200 226ms","timestamp":"2026-10-11 20:29:15"}
+{"level":"http","message":"GET /api/message/6ac88c51efdfc82c707ac770? 200 224ms","timestamp":"2026-10-11 20:29:15"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 207ms","timestamp":"2026-10-11 20:29:26"}
+{"error":"MessageModel is not defined","level":"warn","message":"WHATSAPP_QUOTED_MESSAGE_LOOKUP_FAILED","messageId":"wamid.HBgMOTE3NDk3MDQyMTgwFQIAERgUQ0UwM0FCQ0UyM0Q1RDg2ODA0OTAA","timestamp":"2026-10-11 20:29:26"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 68ms","timestamp":"2026-10-11 20:29:27"}
+{"conversationId":"6ac88c51efdfc82c707ac770","level":"info","message":"WHATSAPP_LIVE_CHAT_SKIPPED","reason":"human_intervened","timestamp":"2026-10-11 20:29:27"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 1774ms","timestamp":"2026-10-11 20:29:27"}
+{"level":"http","message":"GET /api/message/6aba4bfae3287fae9fcade5a? 304 211ms","timestamp":"2026-10-11 20:29:34"}
+{"level":"http","message":"GET /api/message/6ac88c51efdfc82c707ac770? 200 198ms","timestamp":"2026-10-11 20:29:35"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-10-11 20:30:58"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-10-11 20:30:58"}
+{"count":18,"level":"info","message":"Notification event types synced","timestamp":"2026-10-11 20:31:03"}
+{"level":"info","message":"Database connected successfully","timestamp":"2026-10-11 20:31:03"}
+{"level":"info","message":"Server is running on port 3000","timestamp":"2026-10-11 20:31:07"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 173ms","timestamp":"2026-10-11 20:31:14"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 63ms","timestamp":"2026-10-11 20:31:15"}
+{"conversationId":"6ac88c51efdfc82c707ac770","level":"info","message":"WHATSAPP_LIVE_CHAT_SKIPPED","reason":"human_intervened","timestamp":"2026-10-11 20:31:15"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 1590ms","timestamp":"2026-10-11 20:31:15"}
+{"level":"http","message":"GET /api/message/6aba4bfae3287fae9fcade5a? 304 192ms","timestamp":"2026-10-11 20:31:22"}
+{"level":"http","message":"GET /api/message/6ac88c51efdfc82c707ac770? 200 201ms","timestamp":"2026-10-11 20:31:22"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 201ms","timestamp":"2026-10-11 20:31:33"}
+{"conversationId":"6ac88c51efdfc82c707ac770","level":"info","message":"WHATSAPP_LIVE_CHAT_SKIPPED","reason":"human_intervened","timestamp":"2026-10-11 20:31:34"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 1026ms","timestamp":"2026-10-11 20:31:34"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-10-11 20:32:42"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-10-11 20:32:42"}
+{"count":18,"level":"info","message":"Notification event types synced","timestamp":"2026-10-11 20:32:48"}
+{"level":"info","message":"Database connected successfully","timestamp":"2026-10-11 20:32:48"}
+{"level":"info","message":"Server is running on port 3000","timestamp":"2026-10-11 20:32:52"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 193ms","timestamp":"2026-10-11 20:33:00"}
+{"conversationId":"6ac88c51efdfc82c707ac770","level":"info","message":"WHATSAPP_LIVE_CHAT_SKIPPED","reason":"human_intervened","timestamp":"2026-10-11 20:33:01"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 1087ms","timestamp":"2026-10-11 20:33:01"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 198ms","timestamp":"2026-10-11 20:33:10"}
+{"conversationId":"6ac88c51efdfc82c707ac770","level":"info","message":"WHATSAPP_LIVE_CHAT_SKIPPED","reason":"human_intervened","timestamp":"2026-10-11 20:33:16"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 1097ms","timestamp":"2026-10-11 20:33:16"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-10-11 20:38:47"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-10-11 20:38:47"}
+{"count":18,"level":"info","message":"Notification event types synced","timestamp":"2026-10-11 20:38:52"}
+{"level":"info","message":"Database connected successfully","timestamp":"2026-10-11 20:38:52"}
+{"level":"info","message":"Server is running on port 3000","timestamp":"2026-10-11 20:38:56"}
+{"level":"http","message":"GET /api/message/6aba4beee3287fae9fcadd1a? 200 226ms","timestamp":"2026-10-11 20:40:11"}
+{"level":"http","message":"GET /api/message/6ac88c51efdfc82c707ac770? 200 232ms","timestamp":"2026-10-11 20:40:12"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 227ms","timestamp":"2026-10-11 20:40:23"}
+{"conversationId":"6ac88c51efdfc82c707ac770","level":"info","message":"WHATSAPP_LIVE_CHAT_SKIPPED","reason":"human_intervened","timestamp":"2026-10-11 20:40:25"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 2050ms","timestamp":"2026-10-11 20:40:25"}
+{"level":"http","message":"GET /api/message/6aba4bfae3287fae9fcade5a? 304 195ms","timestamp":"2026-10-11 20:40:26"}
+{"level":"http","message":"GET /api/message/6ac88c51efdfc82c707ac770? 200 228ms","timestamp":"2026-10-11 20:40:26"}
+{"level":"http","message":"GET /api/message/6aba4bfae3287fae9fcade5a? 304 250ms","timestamp":"2026-10-11 20:41:47"}
+{"level":"http","message":"GET /api/message/6ac88c51efdfc82c707ac770? 304 215ms","timestamp":"2026-10-11 20:41:48"}
+{"level":"http","message":"GET /api/conversation/6a7c854242116e6531df0bcb?page=1&limit=50 200 281ms","timestamp":"2026-10-11 20:42:05"}
+{"level":"http","message":"GET /api/conversation/6a7c854242116e6531df0bcb?page=1&limit=50&search=%F0%9F%91%8D 200 222ms","timestamp":"2026-10-11 20:42:14"}
+{"level":"http","message":"POST /api/conversation/6a7c854242116e6531df0bcb/delete 200 1213ms","timestamp":"2026-10-11 20:46:45"}
+{"level":"http","message":"GET /api/message/6aba4bfae3287fae9fcade5a? 304 279ms","timestamp":"2026-10-11 20:46:50"}
+{"level":"http","message":"GET /api/message/6aba4beee3287fae9fcadd1a? 304 216ms","timestamp":"2026-10-11 20:46:50"}
+{"level":"http","message":"GET /api/configuration?module=conversation&configType=status 304 781ms","timestamp":"2026-10-11 20:46:51"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/templates?page=1&limit=10 304 818ms","timestamp":"2026-10-11 20:46:51"}
+{"level":"http","message":"GET /api/conversation/6a7c854242116e6531df0bcb?page=1&limit=50&search=sush 200 232ms","timestamp":"2026-10-11 20:47:01"}
+{"level":"http","message":"GET /api/conversation/6a7c854242116e6531df0bcb?page=1&limit=50 200 245ms","timestamp":"2026-10-11 20:47:05"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 169ms","timestamp":"2026-10-11 20:47:12"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 83ms","timestamp":"2026-10-11 20:47:13"}
+{"accountId":"6a7c854242116e6531df0bcb","contactId":"6acba879971013b03403c543","level":"info","message":"Contact created","phone":"+917497042180","source":"whatsapp","timestamp":"2026-10-11 20:47:13"}
+{"level":"http","message":"GET /api/message/6acba878971013b03403c52b? 200 198ms","timestamp":"2026-10-11 20:47:14"}
+{"chatFlowId":"6abf51dd4cb09648ad690cef","conversationId":"6acba878971013b03403c52b","level":"info","message":"WHATSAPP_CHATFLOW_STARTED","sessionId":"6acba87a971013b03403c564","startNodeId":"3d6e5992-a4d4-42d6-bb58-893904fa2b35","timestamp":"2026-10-11 20:47:14"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 207ms","timestamp":"2026-10-11 20:47:21"}
+{"level":"warn","message":"WHATSAPP_INBOUND_SKIPPED","messageId":"wamid.HBgMOTE3OTA2MzUxNTg5FQIAEhgUQ0U3OTg2MzY5NjIyMDFGODg4OEMA","phoneNumberId":"1253417731183453","reason":"integration_not_found","timestamp":"2026-10-11 20:47:21"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 162ms","timestamp":"2026-10-11 20:47:21"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 192ms","timestamp":"2026-10-11 20:47:21"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 223ms","timestamp":"2026-10-11 20:47:22"}
+{"conversationId":"6acba878971013b03403c52b","level":"info","message":"WHATSAPP_CHATFLOW_WAITING","nodeId":"node_2_pdb2wcx9","timestamp":"2026-10-11 20:47:23"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 11872ms","timestamp":"2026-10-11 20:47:23"}
+{"level":"warn","message":"WHATSAPP_INBOUND_SKIPPED","messageId":"wamid.HBgMOTE3OTA2MzUxNTg5FQIAEhgUQ0U1QTZFODIxMjJBMTQ2M0U4RTIA","phoneNumberId":"1253417731183453","reason":"integration_not_found","timestamp":"2026-10-11 20:47:24"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 218ms","timestamp":"2026-10-11 20:47:24"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 248ms","timestamp":"2026-10-11 20:47:25"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 277ms","timestamp":"2026-10-11 20:47:25"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 238ms","timestamp":"2026-10-11 20:47:25"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 70ms","timestamp":"2026-10-11 20:47:29"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 291ms","timestamp":"2026-10-11 20:47:29"}
+{"conversationId":"6acba878971013b03403c52b","fromNodeId":"node_2_pdb2wcx9","level":"info","message":"WHATSAPP_CHATFLOW_ADVANCED","replyId":"","timestamp":"2026-10-11 20:47:31","toNodeId":"node_3_t5dsphiz"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/chatbots 200 710ms","timestamp":"2026-10-11 20:47:36"}
+{"level":"warn","message":"WHATSAPP_INBOUND_SKIPPED","messageId":"wamid.HBgMOTE3OTA2MzUxNTg5FQIAEhgUQ0U3MzQ5MzkwMTQ0NDcwRjUzNkMA","phoneNumberId":"1253417731183453","reason":"integration_not_found","timestamp":"2026-10-11 20:47:36"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 231ms","timestamp":"2026-10-11 20:47:36"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 240ms","timestamp":"2026-10-11 20:47:36"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 358ms","timestamp":"2026-10-11 20:47:37"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 305ms","timestamp":"2026-10-11 20:47:37"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 318ms","timestamp":"2026-10-11 20:47:37"}
+{"level":"http","message":"GET /api/chatflow/6a7c854242116e6531df0bcb 304 974ms","timestamp":"2026-10-11 20:47:37"}
+{"conversationId":"6acba878971013b03403c52b","level":"info","message":"WHATSAPP_CHATFLOW_WAITING","nodeId":"node_2_pdb2wcx9","timestamp":"2026-10-11 20:47:39"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 9895ms","timestamp":"2026-10-11 20:47:39"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 226ms","timestamp":"2026-10-11 20:47:40"}
+{"level":"warn","message":"WHATSAPP_INBOUND_SKIPPED","messageId":"wamid.HBgMOTE3OTA2MzUxNTg5FQIAEhgUQ0VDQUQyMzkwNjE3NDhDOEIwRkMA","phoneNumberId":"1253417731183453","reason":"integration_not_found","timestamp":"2026-10-11 20:47:40"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 240ms","timestamp":"2026-10-11 20:47:40"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 221ms","timestamp":"2026-10-11 20:47:40"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 227ms","timestamp":"2026-10-11 20:47:40"}
+{"level":"http","message":"GET /api/chatflow/6a7c854242116e6531df0bcb 304 881ms","timestamp":"2026-10-11 20:47:42"}
+{"level":"http","message":"GET /api/chatflow/6a7c854242116e6531df0bcb/flow/6a930479b874f632f9901831 200 787ms","timestamp":"2026-10-11 20:47:46"}
+{"level":"http","message":"GET /api/chatflow/6a7c854242116e6531df0bcb 304 909ms","timestamp":"2026-10-11 20:47:49"}
+{"level":"http","message":"GET /api/chatflow/6a7c854242116e6531df0bcb/flow/6abf51dd4cb09648ad690cef 304 669ms","timestamp":"2026-10-11 20:47:52"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 107ms","timestamp":"2026-10-11 20:48:44"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 121ms","timestamp":"2026-10-11 20:48:44"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 75ms","timestamp":"2026-10-11 20:48:44"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 100ms","timestamp":"2026-10-11 20:48:45"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 68ms","timestamp":"2026-10-11 20:48:45"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 542ms","timestamp":"2026-10-11 20:49:09"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 304 640ms","timestamp":"2026-10-11 20:49:09"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 657ms","timestamp":"2026-10-11 20:49:09"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 664ms","timestamp":"2026-10-11 20:49:09"}
+{"level":"http","message":"GET /api/message/6acba878971013b03403c52b? 200 225ms","timestamp":"2026-10-11 20:49:09"}
+{"level":"http","message":"GET /api/conversation/6a7c854242116e6531df0bcb?page=1&limit=50 200 231ms","timestamp":"2026-10-11 20:49:09"}
+{"level":"http","message":"GET /api/conversation/6a7c854242116e6531df0bcb?page=1&limit=50 200 150ms","timestamp":"2026-10-11 20:49:09"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/templates?page=1&limit=10 304 625ms","timestamp":"2026-10-11 20:49:09"}
+{"level":"http","message":"GET /api/configuration?module=conversation&configType=status 304 598ms","timestamp":"2026-10-11 20:49:09"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 201ms","timestamp":"2026-10-11 20:49:15"}
+{"conversationId":"6acba878971013b03403c52b","inboundType":"reaction","level":"info","message":"WHATSAPP_CHATFLOW_SKIPPED","reason":"unsupported_inbound_type","timestamp":"2026-10-11 20:49:17"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 1504ms","timestamp":"2026-10-11 20:49:17"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 191ms","timestamp":"2026-10-11 20:49:25"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 65ms","timestamp":"2026-10-11 20:49:25"}
+{"conversationId":"6acba878971013b03403c52b","fromNodeId":"node_2_pdb2wcx9","level":"info","message":"WHATSAPP_CHATFLOW_ADVANCED","replyId":"","timestamp":"2026-10-11 20:49:27","toNodeId":"node_3_t5dsphiz"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 249ms","timestamp":"2026-10-11 20:49:32"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 248ms","timestamp":"2026-10-11 20:49:32"}
+{"level":"warn","message":"WHATSAPP_INBOUND_SKIPPED","messageId":"wamid.HBgMOTE3OTA2MzUxNTg5FQIAEhgUQ0VGNDEwRTFGM0MyRUMxM0U2MTYA","phoneNumberId":"1253417731183453","reason":"integration_not_found","timestamp":"2026-10-11 20:49:32"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 185ms","timestamp":"2026-10-11 20:49:32"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 208ms","timestamp":"2026-10-11 20:49:32"}
+{"conversationId":"6acba878971013b03403c52b","level":"info","message":"WHATSAPP_CHATFLOW_WAITING","nodeId":"node_2_pdb2wcx9","timestamp":"2026-10-11 20:49:34"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 9275ms","timestamp":"2026-10-11 20:49:34"}
+{"level":"http","message":"GET /api/message/6aba4beee3287fae9fcadd1a? 304 214ms","timestamp":"2026-10-11 20:49:35"}
+{"level":"http","message":"GET /api/message/6acba878971013b03403c52b? 200 221ms","timestamp":"2026-10-11 20:49:35"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 222ms","timestamp":"2026-10-11 20:49:35"}
+{"level":"warn","message":"WHATSAPP_INBOUND_SKIPPED","messageId":"wamid.HBgMOTE3OTA2MzUxNTg5FQIAEhgUQ0VDRENGQzlGRUJENDdENDY5NDIA","phoneNumberId":"1253417731183453","reason":"integration_not_found","timestamp":"2026-10-11 20:49:35"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 179ms","timestamp":"2026-10-11 20:49:35"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 203ms","timestamp":"2026-10-11 20:49:36"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 217ms","timestamp":"2026-10-11 20:49:36"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-10-11 21:05:39"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-10-11 21:05:40"}
+{"count":18,"level":"info","message":"Notification event types synced","timestamp":"2026-10-11 21:05:48"}
+{"level":"info","message":"Database connected successfully","timestamp":"2026-10-11 21:05:48"}
+{"level":"info","message":"Server is running on port 3000","timestamp":"2026-10-11 21:05:53"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 74ms","timestamp":"2026-10-11 21:06:01"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-10-11 21:07:12"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-10-11 21:07:12"}
+{"count":18,"level":"info","message":"Notification event types synced","timestamp":"2026-10-11 21:07:18"}
+{"level":"info","message":"Database connected successfully","timestamp":"2026-10-11 21:07:18"}
+{"level":"info","message":"Server is running on port 3000","timestamp":"2026-10-11 21:07:23"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 498ms","timestamp":"2026-10-11 21:09:49"}
+{"level":"http","message":"GET /api/auth/me?includes=organization,permissions 200 5629ms","timestamp":"2026-10-11 21:11:06"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 304 649ms","timestamp":"2026-10-11 21:11:06"}
+{"level":"http","message":"GET /api/notification/6a7c854042116e6531df0b8c 200 844ms","timestamp":"2026-10-11 21:11:07"}
+{"level":"http","message":"GET /api/account 304 869ms","timestamp":"2026-10-11 21:11:07"}
+{"level":"http","message":"GET /api/conversation/6a7c854242116e6531df0bcb?page=1&limit=50 200 279ms","timestamp":"2026-10-11 21:11:07"}
+{"level":"http","message":"GET /api/message/6acba878971013b03403c52b? 200 376ms","timestamp":"2026-10-11 21:11:08"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/templates?page=1&limit=10 304 703ms","timestamp":"2026-10-11 21:11:08"}
+{"level":"http","message":"GET /api/configuration?module=conversation&configType=status 304 844ms","timestamp":"2026-10-11 21:11:09"}
+{"level":"http","message":"GET /api/subscription 200 4686ms","timestamp":"2026-10-11 21:11:10"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 202ms","timestamp":"2026-10-11 21:11:19"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 309ms","timestamp":"2026-10-11 21:11:19"}
+{"level":"http","message":"GET /api/message/6aba4beee3287fae9fcadd1a? 304 217ms","timestamp":"2026-10-11 21:11:32"}
+{"level":"http","message":"GET /api/message/6acba878971013b03403c52b? 200 262ms","timestamp":"2026-10-11 21:11:32"}
+{"level":"http","message":"GET /api/message/6aba4beee3287fae9fcadd1a? 304 230ms","timestamp":"2026-10-11 21:11:53"}
+{"level":"http","message":"GET /api/message/6acba878971013b03403c52b? 304 248ms","timestamp":"2026-10-11 21:11:54"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 166ms","timestamp":"2026-10-11 21:14:04"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 72ms","timestamp":"2026-10-11 21:14:05"}
+{"level":"http","message":"GET /api/auth/me?includes=organization,permissions 200 4896ms","timestamp":"2026-10-11 21:15:13"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 304 518ms","timestamp":"2026-10-11 21:15:14"}
+{"level":"http","message":"GET /api/account 304 550ms","timestamp":"2026-10-11 21:15:14"}
+{"level":"http","message":"GET /api/notification/6a7c854042116e6531df0b8c 304 628ms","timestamp":"2026-10-11 21:15:14"}
+{"level":"http","message":"GET /api/conversation/6a7c854242116e6531df0bcb?page=1&limit=50 200 326ms","timestamp":"2026-10-11 21:15:14"}
+{"level":"http","message":"GET /api/message/6acba878971013b03403c52b? 304 228ms","timestamp":"2026-10-11 21:15:15"}
+{"level":"http","message":"GET /api/configuration?module=conversation&configType=status 304 548ms","timestamp":"2026-10-11 21:15:15"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/templates?page=1&limit=10 304 633ms","timestamp":"2026-10-11 21:15:15"}
+{"level":"http","message":"GET /api/subscription 304 4998ms","timestamp":"2026-10-11 21:15:18"}
+{"level":"http","message":"GET /api/message/6aba4beee3287fae9fcadd1a? 304 304ms","timestamp":"2026-10-11 21:16:01"}
+{"level":"http","message":"GET /api/message/6acba878971013b03403c52b? 304 253ms","timestamp":"2026-10-11 21:16:02"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 238ms","timestamp":"2026-10-11 21:20:55"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 454ms","timestamp":"2026-10-11 21:20:55"}
+{"level":"http","message":"GET /api/message/6aba4beee3287fae9fcadd1a? 304 234ms","timestamp":"2026-10-11 21:21:00"}
+{"level":"http","message":"GET /api/message/6acba878971013b03403c52b? 200 377ms","timestamp":"2026-10-11 21:21:00"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 289ms","timestamp":"2026-10-11 21:21:39"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 200ms","timestamp":"2026-10-11 21:21:39"}
+{"level":"http","message":"GET /api/message/6aba4beee3287fae9fcadd1a? 304 241ms","timestamp":"2026-10-11 21:21:39"}
+{"level":"http","message":"GET /api/message/6acba878971013b03403c52b? 200 215ms","timestamp":"2026-10-11 21:21:40"}
+{"level":"http","message":"GET /api/message/6aba4beee3287fae9fcadd1a? 304 223ms","timestamp":"2026-10-11 21:21:54"}
+{"level":"http","message":"GET /api/message/6acba878971013b03403c52b? 304 213ms","timestamp":"2026-10-11 21:21:54"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 66ms","timestamp":"2026-10-11 21:22:11"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 264ms","timestamp":"2026-10-11 21:22:12"}
+{"conversationId":"6acba878971013b03403c52b","fromNodeId":"node_2_pdb2wcx9","level":"info","message":"WHATSAPP_CHATFLOW_ADVANCED","replyId":"","timestamp":"2026-10-11 21:22:14","toNodeId":"node_3_t5dsphiz"}
+{"level":"warn","message":"WHATSAPP_INBOUND_SKIPPED","messageId":"wamid.HBgMOTE3OTA2MzUxNTg5FQIAEhgUQ0VBREQ4ODlBRTAyMDRBRjczMDkA","phoneNumberId":"1253417731183453","reason":"integration_not_found","timestamp":"2026-10-11 21:22:20"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 213ms","timestamp":"2026-10-11 21:22:20"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 435ms","timestamp":"2026-10-11 21:22:20"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 256ms","timestamp":"2026-10-11 21:22:20"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 243ms","timestamp":"2026-10-11 21:22:20"}
+{"level":"http","message":"GET /api/message/6aba4beee3287fae9fcadd1a? 304 255ms","timestamp":"2026-10-11 21:22:21"}
+{"conversationId":"6acba878971013b03403c52b","level":"info","message":"WHATSAPP_CHATFLOW_WAITING","nodeId":"node_2_pdb2wcx9","timestamp":"2026-10-11 21:22:21"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 9499ms","timestamp":"2026-10-11 21:22:21"}
+{"level":"http","message":"GET /api/message/6acba878971013b03403c52b? 200 270ms","timestamp":"2026-10-11 21:22:21"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 239ms","timestamp":"2026-10-11 21:22:22"}
+{"level":"warn","message":"WHATSAPP_INBOUND_SKIPPED","messageId":"wamid.HBgMOTE3OTA2MzUxNTg5FQIAEhgUQ0U1QzhEOERDMjM0NUFDRTlFOUEA","phoneNumberId":"1253417731183453","reason":"integration_not_found","timestamp":"2026-10-11 21:22:22"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 231ms","timestamp":"2026-10-11 21:22:22"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 222ms","timestamp":"2026-10-11 21:22:22"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-10-11 21:25:25"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-10-11 21:25:25"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-10-11 21:25:36"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-10-11 21:25:36"}
+{"count":18,"level":"info","message":"Notification event types synced","timestamp":"2026-10-11 21:25:41"}
+{"level":"info","message":"Database connected successfully","timestamp":"2026-10-11 21:25:41"}
+{"level":"info","message":"Server is running on port 3000","timestamp":"2026-10-11 21:25:46"}
+{"error":"payload is not defined","level":"error","message":"WHATSAPP_INBOUND_FAILED","messageId":"wamid.HBgMOTE3NDk3MDQyMTgwFQIAEhggQTUxMjRBQUVCN0M2OEE3RkRFQzUxQjdEREU0NEREODEA","phoneNumberId":"936855592849645","timestamp":"2026-10-11 21:25:50"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 286ms","timestamp":"2026-10-11 21:25:50"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 387ms","timestamp":"2026-10-11 21:25:54"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-10-11 21:26:21"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-10-11 21:26:22"}
+{"count":18,"level":"info","message":"Notification event types synced","timestamp":"2026-10-11 21:26:27"}
+{"level":"info","message":"Database connected successfully","timestamp":"2026-10-11 21:26:27"}
+{"level":"info","message":"Server is running on port 3000","timestamp":"2026-10-11 21:26:31"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 223ms","timestamp":"2026-10-11 21:26:32"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 339ms","timestamp":"2026-10-11 21:26:32"}
+{"level":"http","message":"GET /api/message/6aba4beee3287fae9fcadd1a? 304 237ms","timestamp":"2026-10-11 21:26:37"}
+{"level":"http","message":"GET /api/message/6acba878971013b03403c52b? 200 222ms","timestamp":"2026-10-11 21:26:38"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 208ms","timestamp":"2026-10-11 21:26:44"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 289ms","timestamp":"2026-10-11 21:26:45"}
+{"level":"http","message":"GET /api/message/6aba4beee3287fae9fcadd1a? 304 218ms","timestamp":"2026-10-11 21:26:51"}
+{"level":"http","message":"GET /api/message/6acba878971013b03403c52b? 200 201ms","timestamp":"2026-10-11 21:26:51"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 194ms","timestamp":"2026-10-11 21:27:00"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 185ms","timestamp":"2026-10-11 21:27:00"}
+{"level":"http","message":"GET /api/message/6aba4beee3287fae9fcadd1a? 304 226ms","timestamp":"2026-10-11 21:27:01"}
+{"level":"http","message":"GET /api/message/6acba878971013b03403c52b? 200 211ms","timestamp":"2026-10-11 21:27:02"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 183ms","timestamp":"2026-10-11 21:27:07"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 186ms","timestamp":"2026-10-11 21:27:07"}
+{"level":"http","message":"GET /api/message/6aba4bfae3287fae9fcade5a? 304 204ms","timestamp":"2026-10-11 21:27:11"}
+{"level":"http","message":"GET /api/message/6aba4beee3287fae9fcadd1a? 304 189ms","timestamp":"2026-10-11 21:27:12"}
+{"level":"http","message":"GET /api/message/6acba878971013b03403c52b? 200 236ms","timestamp":"2026-10-11 21:27:13"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-10-11 21:27:36"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-10-11 21:27:36"}
+{"count":18,"level":"info","message":"Notification event types synced","timestamp":"2026-10-11 21:27:42"}
+{"level":"info","message":"Database connected successfully","timestamp":"2026-10-11 21:27:42"}
+{"level":"info","message":"Server is running on port 3000","timestamp":"2026-10-11 21:27:47"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 86ms","timestamp":"2026-10-11 21:27:58"}
+{"error":"Message validation failed: type: `unsupported` is not a valid enum value for path `type`.","level":"error","message":"WHATSAPP_INBOUND_FAILED","messageId":"wamid.HBgMOTE3NDk3MDQyMTgwFQIAEhggQTU2OUVEOEYzODQxMkQwQjY0ODJDQUY4RUYwQUEzODIA","phoneNumberId":"936855592849645","timestamp":"2026-10-11 21:27:58"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 274ms","timestamp":"2026-10-11 21:27:58"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 225ms","timestamp":"2026-10-11 21:27:59"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 200ms","timestamp":"2026-10-11 21:28:40"}
+{"error":"Message validation failed: type: `unsupported` is not a valid enum value for path `type`.","level":"error","message":"WHATSAPP_INBOUND_FAILED","messageId":"wamid.HBgMOTE3NDk3MDQyMTgwFQIAEhggQTVGMjg1RDkwRTc2NkQyRkEwREU4MDhFRTg2NTUwMTQA","phoneNumberId":"936855592849645","timestamp":"2026-10-11 21:28:40"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 273ms","timestamp":"2026-10-11 21:28:40"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 258ms","timestamp":"2026-10-11 21:28:58"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 66ms","timestamp":"2026-10-11 21:28:58"}
+{"error":"Message validation failed: type: `unsupported` is not a valid enum value for path `type`.","level":"error","message":"WHATSAPP_INBOUND_FAILED","messageId":"wamid.HBgMOTE3NDk3MDQyMTgwFQIAEhggQTVENTBGRjgzNEFCNUIxOTM4QkIyMzNDOUJGRDM5MkMA","phoneNumberId":"936855592849645","timestamp":"2026-10-11 21:28:58"}
+{"level":"http","message":"POST /api/whatsapp/webhook 200 335ms","timestamp":"2026-10-11 21:28:58"}

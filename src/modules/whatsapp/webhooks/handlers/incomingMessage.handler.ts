@@ -20,6 +20,8 @@ import type {
   TWhatsAppMessagesValue,
   TWhatsAppWebhookContact,
 } from "../types/index.js";
+import { MessageModel } from "../../../../models/messages.model.js";
+import { emitToAccount } from "../../../../config/wsServer/wsEmitter.js";
 
 const SKIP_AUTOMATION_TYPES = new Set(["reaction", "unsupported", ""]);
 
@@ -39,6 +41,7 @@ export class IncomingMessageHandler {
     const messages = value.messages ?? [];
     const phoneNumberId = value.metadata?.phone_number_id;
     const contacts = value.contacts ?? [];
+    
 
     for (const message of messages) {
       try {
@@ -54,7 +57,9 @@ export class IncomingMessageHandler {
   }
 
   private async handleOne(params: THandleOneParams) {
+    console.log("messages", params.message);
     const parsedMessage = messageParser.parse({ message: params.message });
+    console.log("parsedMessage", parsedMessage);
 
     const integration =
       await this.integrationService.resolveWhatsAppByPhoneNumberId(
@@ -101,6 +106,17 @@ export class IncomingMessageHandler {
       parsedMessage,
     };
 
+    if (parsedMessage.type === "reaction") {
+      await this.applyReaction(context);
+      // emitToAccount(context.accountId, "NEW_MESSAGE", {
+      //   message: context.parsedMessage,
+      //   conversation,
+      // });
+      return;
+    }
+
+    await this.attachQuotedMessage(context);
+
     await this.contactService.upsertFromLead({
       accountId: context.accountId,
       name: contactName,
@@ -111,11 +127,77 @@ export class IncomingMessageHandler {
     await this.persistInbound(context);
     await this.handleBroadcast(context);
     try {
-      
       await this.dispatchLiveChat(context);
     } catch (error) {
       logger.error("WHATSAPP_LIVE_CHAT_INBOUND_FAILED", {
         conversationId: context.conversationId,
+        error: (error as Error).message,
+      });
+    }
+  }
+
+
+  private async applyReaction(ctx: TIncomingMessageContext) {
+    const parsed = ctx.parsedMessage as {
+      context?: { messageId?: string };
+      body?: { text?: string };
+    };
+  
+    const targetId = parsed.context?.messageId;
+    if (!targetId) return;
+  
+    const emoji = parsed.body?.text ?? "";
+    const filter = {
+      messageId: targetId,
+      conversationId: ctx.conversationId,
+    };
+  
+    // a user has only one reaction per message, so remove the old one first
+    const pulled = await MessageModel.updateOne(filter, {
+      $pull: { reactions: { from: "user" } },
+    });
+  
+    if (pulled.matchedCount === 0) {
+      logger.warn("WHATSAPP_REACTION_TARGET_NOT_FOUND", {
+        messageId: targetId,
+        conversationId: ctx.conversationId,
+      });
+      return;
+    }
+  
+    // empty emoji = user removed the reaction, so nothing to add
+    if (emoji) {
+      await MessageModel.updateOne(filter, {
+        $push: { reactions: { emoji, from: "user", reactedAt: new Date() } },
+      });
+    }
+  
+    // emit a socket event so the open chat updates live
+    // e.g. emitToConversation(ctx.conversationId, "message:reaction", { messageId: targetId, emoji, from: "user" });
+  }
+
+
+  private async attachQuotedMessage(ctx: TIncomingMessageContext) {
+    const parsed = ctx.parsedMessage as {
+      context?: { messageId?: string; message?: string };
+    };
+  
+    const quotedId = parsed.context?.messageId;
+    if (!quotedId) return;
+  
+    try {
+      const quoted = await MessageModel.findOne({
+        messageId: quotedId,
+        conversationId: ctx.conversationId, // scope it to this conversation
+      })
+        .select("body.text type searchText")
+        .lean();
+  
+      parsed.context!.message =
+        quoted?.body?.text || quoted?.searchText || quoted?.type || "";
+    } catch (error) {
+      logger.warn("WHATSAPP_QUOTED_MESSAGE_LOOKUP_FAILED", {
+        messageId: quotedId,
         error: (error as Error).message,
       });
     }

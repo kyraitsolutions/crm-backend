@@ -112,6 +112,15 @@ const MessageSchema = new Schema(
       messageId: String,
       message: String,
     },
+    
+    reactions: [
+      {
+        emoji: { type: String, required: true },
+        from: { type: String, enum: ["user", "agent", "bot"], default: "user" },
+        reactedAt: { type: Date, default: Date.now },
+        _id: false,
+      },
+    ],
 
     media: {
       type: {

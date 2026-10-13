@@ -26,6 +26,12 @@ export class WebhookRouter {
       requirePermission("webhooks.view"),
       this.webhookController.getToken.bind(this.webhookController),
     );
+    this.router.delete(
+      "/:accountId/token/:tokenId",
+      AuthMiddleware.authenticate,
+      requirePermission("webhooks.edit"),
+      this.webhookController.deleteToken.bind(this.webhookController),
+    );
 
     this.router.post(
       "/:accountId/lead",

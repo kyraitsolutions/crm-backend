@@ -23,6 +23,7 @@ import { USAGE_METRIC } from "../constants/subscription.constant.js";
 import { emitToAccount } from "../config/wsServer/wsEmitter.js";
 import { WEBSOCKET_EVENTS } from "../constants/wsEvent.constants.js";
 import { asEntityId } from "../utils/request-context.utils.js";
+import { staffAlertService } from "../modules/notifications/index.js";
 
 const BATCH_SIZE = 1000;
 const OBJECT_ID_RE = /^[a-f\d]{24}$/i;
@@ -210,6 +211,7 @@ export class LeadService {
     await this.syncContactFromLead(created, lead);
     await this.recordLeadUsage(account?.organizationId && String(account.organizationId));
     const leadId = String((created as any)?._id || (created as any)?.id || "");
+    
     if (account?.organizationId) {
       await this.activityLogService.logCreate({
         accountId: String(lead.accountId),
@@ -228,6 +230,7 @@ export class LeadService {
       typeof (created as any)?.toJSON === "function"
         ? (created as any).toJSON()
         : created;
+
     await this.automationEngine.process({
       accountId: String(lead.accountId || (createdJson as any)?.accountId),
       trigger: AUTOMATION_TRIGGERS.LEAD_CREATED,
@@ -245,6 +248,7 @@ export class LeadService {
       accountId: asEntityId(lead.accountId),
       lead: created,
     });
+
     return created;
   }
   async createLead(
@@ -816,9 +820,7 @@ export class LeadService {
     try {
       const data = typeof lead?.toJSON === "function" ? lead.toJSON() : lead;
       const leadId = asEntityId(data?.id || data?._id || lead?._id);
-      const { staffAlertService } = await import(
-        "../modules/notifications/services/staff-alert.service.js"
-      );
+   
       await staffAlertService.notifyLeadCreated({
         organizationId: asEntityId(organizationId),
         accountId: asEntityId(accountId),
@@ -835,6 +837,7 @@ export class LeadService {
               ? data.leadScore
               : null,
       });
+      
       emitToAccount(asEntityId(accountId), WEBSOCKET_EVENTS["Chatbot Lead Created"], {
         lead: data,
       });
