@@ -23,6 +23,14 @@ export class UserRouter {
       this.userController.login.bind(this.userController),
     );
     this.router.post(
+      "/login-otp/request",
+      this.userController.requestLoginOTP.bind(this.userController),
+    );
+    this.router.post(
+      "/login-otp/verify",
+      this.userController.verifyLoginOTP.bind(this.userController),
+    );
+    this.router.post(
       "/forgot-password",
       this.userController.forgotPassword.bind(this.userController)
     );

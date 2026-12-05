@@ -37,6 +37,30 @@ export class UserController {
     }
   };
 
+  requestLoginOTP = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const email = typeof req.body?.email === "string" ? req.body.email.trim() : "";
+      await userService.requestLoginOTP(email);
+      // Same reply whether or not the email is registered.
+      httpResponse(req, res, 200, "If this email has a Kyra account, a sign-in code is on its way", {
+        doc: {},
+      });
+    } catch (error) {
+      handleRouteError("UserController", error, next, req);
+    }
+  };
+
+  verifyLoginOTP = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const email = typeof req.body?.email === "string" ? req.body.email.trim() : "";
+      const otp = typeof req.body?.otp === "string" ? req.body.otp.trim() : "";
+      const result = await userService.verifyLoginOTP(email, otp);
+      httpResponse(req, res, 200, "User logged in successfully", { doc: result });
+    } catch (error) {
+      handleRouteError("UserController", error, next, req);
+    }
+  };
+
   forgotPassword=async(req:Request,res:Response,next:NextFunction):Promise<void>=>{
     try {
       const {email}=req.body;

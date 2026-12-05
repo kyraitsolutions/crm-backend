@@ -17,6 +17,7 @@ import { SubscriptionRepository } from "./../repositories/subscription.repositor
 import { EmailService } from "./email.service.js";
 import { otpService } from "../container.js";
 import logger from "../utils/logger.js";
+import redisClient from "../config/redis.js";
 
 export class UserService {
   constructor(
@@ -116,6 +117,66 @@ export class UserService {
       email: user.email,
     });
 
+    return { ...userDto, token };
+  }
+
+  // ─── Sign in with OTP (email) ───────────────────────────────────────────────
+  // Separate Redis namespace ("login:") so a password-reset code can't be used to
+  // sign in and vice versa. Responses never reveal whether an email is registered.
+  private loginOtpKey(email: string): string {
+    return `login:${email}`;
+  }
+
+  async requestLoginOTP(email: string): Promise<Record<string, never>> {
+    if (!email) throw HttpError.badRequest("Email is required");
+
+    const sendsKey = `otp:login:sends:${email.toLowerCase()}`;
+    const sends = await redisClient.incrementRateLimit(sendsKey, 15 * 60 * 1000);
+    if (sends > 5) {
+      throw HttpError.tooManyRequests(
+        "Too many codes requested. Try again in a few minutes.",
+        undefined,
+        "OTP_RATE_LIMITED",
+      );
+    }
+
+    // Exact match, same as password login.
+    const user = await this.userRepository.findByEmail(email);
+    if (user) {
+      const otp = await otpService.issueOTP(this.loginOtpKey(email));
+      await this.emailService.queueOTPEmail(email, otp);
+    }
+    return {};
+  }
+
+  async verifyLoginOTP(email: string, otp: string): Promise<UserDto> {
+    if (!email || !otp) throw HttpError.badRequest("Email and code are required");
+
+    let isValid = false;
+    try {
+      isValid = await otpService.verifyOTP(this.loginOtpKey(email), otp);
+    } catch (error) {
+      const message = (error as Error)?.message ?? "";
+      if (message.includes("expired")) {
+        throw HttpError.badRequest("Code expired. Request a new code.", undefined, "OTP_EXPIRED");
+      }
+      if (message.includes("Too many")) {
+        throw HttpError.badRequest(message, undefined, "OTP_TOO_MANY_ATTEMPTS");
+      }
+      throw error;
+    }
+    if (!isValid) {
+      throw HttpError.unauthorized("Invalid code", undefined, "OTP_INVALID");
+    }
+
+    const user = await this.userRepository.findByEmail(email);
+    if (!user) {
+      throw HttpError.unauthorized("Invalid code", undefined, "OTP_INVALID");
+    }
+
+    // Same response as password login: { ...user, token }.
+    const userDto = new UserDto(user as any);
+    const token = JwtUtil.sign({ userId: user.id as string, email: user.email });
     return { ...userDto, token };
   }
 

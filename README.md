@@ -33,6 +33,8 @@ npm run build && npm start   # production
 | `GET /api/auth/google` → `/api/auth/google/callback` | – | redirects to `FRONT_END_CALLBACK_URL` with the token |
 | `GET /api/auth/me?includes=organization,permissions` | Bearer token | `result.doc = user` |
 | `POST /api/auth/forgot-password` → `verify-otp` → `reset-password` | see controller | `201` |
+| `POST /api/auth/login-otp/request` | `{ email }` | `200`, `result.doc = {}` (same reply whether or not the email exists) |
+| `POST /api/auth/login-otp/verify` | `{ email, otp }` | `200`, `result.doc = { ...user, token }` (same as login) |
 
 Wrong email or password returns `401 "Invalid credentials"`. The frontend reads `result.doc.token` and stores it as the auth cookie.
 
@@ -45,13 +47,17 @@ Wrong email or password returns `401 "Invalid credentials"`. The frontend reads 
 ### In progress (branch `fix/login`)
 
 - [x] Login contract documented and covered by frontend tests (`crm-frontend/src/pages/Auth/Login/__tests__`)
-- No backend code changed on this branch so far
+- [x] Sign in with OTP (email): `login-otp/request` + `login-otp/verify`. Codes use a separate Redis namespace (`login:<email>`), so a password-reset code can't sign anyone in. Sends are limited to 5 per 15 min per email (`429 OTP_RATE_LIMITED`). Errors: `OTP_INVALID` (401), `OTP_EXPIRED`, `OTP_TOO_MANY_ATTEMPTS` (400)
 
 ### Next / known issues (login-related, need a decision before changing)
 
 - [ ] **Security:** `UserRepository.findByEmail` does `console.log("User found by email:", user)`, which writes the full user record (including the password hash) to the logs on every login. Remove it.
 - [ ] Email lookup is case-sensitive (`findOne({ email })`, and the model has no `lowercase: true`). `Priya@x.com` and `priya@x.com` are different accounts today. Fix with a collation/case-insensitive lookup, plus a migration check for duplicate emails, **before** normalising, so no existing user is locked out.
 - [ ] No rate limiting on `POST /auth/login`
+- [ ] `MAX_ATTEMPTS` is not set in `.env`, so OTP verify attempts are effectively unlimited. Set it (e.g. 5)
+- [ ] Phone OTP: users have no phone field and there is no SMS provider for auth
+- [ ] The frontend can show "Account locked" (`423` / `ACCOUNT_LOCKED`) and "Email not verified" (`EMAIL_NOT_VERIFIED`), but the backend does not send these yet
+- [ ] Google failure redirects to `/auth/google/failure` (a backend path). Point it at the frontend callback without a token, so users see the "Google sign-in failed" screen
 - [ ] `LoginDto` does not validate with Zod like other inputs do
 - [ ] `development.md` says Jest is present but `npm test` is not wired (the `*.check.ts` scripts are used instead)
 
