@@ -24,32 +24,40 @@ passport.use(
   ),
 );
 
-passport.use(
-  new GoogleStrategy(
-    {
-      clientID: config.google.clientId,
-      clientSecret: config.google.clientSecret,
-      callbackURL: config.google.callbackUrl,
-      scope: ["profile", "email"],
-    },
-    async (
-      _accessToken: string,
-      _refreshToken: string,
-      profile: any,
-      done: any,
-    ) => {
-      try {
-        const user = await userService.findOrCreateGoogleUser(
-          profile as TGoogleUser,
-        );
-
-        return done(null, user as Express.User);
-      } catch (error) {
-        return done(error as Error, undefined);
-      }
-    },
-  ),
+// Only register Google when it is configured: GoogleStrategy throws at startup
+// without a clientID. Routes check `isGoogleAuthConfigured` and fail gracefully.
+export const isGoogleAuthConfigured = Boolean(
+  config.google.clientId && config.google.clientSecret,
 );
+
+if (isGoogleAuthConfigured) {
+  passport.use(
+    new GoogleStrategy(
+      {
+        clientID: config.google.clientId,
+        clientSecret: config.google.clientSecret,
+        callbackURL: config.google.callbackUrl,
+        scope: ["profile", "email"],
+      },
+      async (
+        _accessToken: string,
+        _refreshToken: string,
+        profile: any,
+        done: any,
+      ) => {
+        try {
+          const user = await userService.findOrCreateGoogleUser(
+            profile as TGoogleUser,
+          );
+
+          return done(null, user as Express.User);
+        } catch (error) {
+          return done(error as Error, undefined);
+        }
+      },
+    ),
+  );
+}
 
 passport.use(
   new JwtStrategy(

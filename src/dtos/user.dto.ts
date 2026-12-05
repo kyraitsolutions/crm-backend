@@ -115,18 +115,20 @@ export class UpdateUserDto {
 }
 
 export class RegisterDto {
-  firstName?:string
-  lastName?:string
+  firstName?: string;
+  lastName?: string;
   email: string;
   password: string;
+  phone?: string;
 
-  constructor(data: { firstName:string,lastName:string, email: string; password: string }) {
-    if (!data.email) throw new Error("Email is required");
-    if (!data.password) throw new Error("Password is required");
-    this.firstName=data.firstName;
-    this.lastName=data.lastName;
-    this.email = data.email;
-    this.password = data.password;
+  // Validation lives in UserService.register (returns 400s with codes). Throwing a
+  // plain Error here used to surface as a 500.
+  constructor(data: { firstName?: string; lastName?: string; email?: string; password?: string; phone?: string }) {
+    this.firstName = data?.firstName;
+    this.lastName = data?.lastName;
+    this.email = data?.email as string;
+    this.password = data?.password as string;
+    this.phone = data?.phone;
   }
 }
 

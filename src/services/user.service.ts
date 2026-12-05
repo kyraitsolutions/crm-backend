@@ -18,6 +18,52 @@ import { EmailService } from "./email.service.js";
 import { otpService } from "../container.js";
 import logger from "../utils/logger.js";
 import redisClient from "../config/redis.js";
+import { config } from "../config/index.js";
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Same rules as the sign-up form (Figma "Create account"): 8+ chars, upper + lower,
+// a number and a special character. Only applied to NEW passwords, never to sign-in.
+const PASSWORD_RULES = [/.{8,}/, /[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/];
+
+const clean = (value: unknown, max = 100) =>
+  typeof value === "string" ? value.trim().slice(0, max) : "";
+
+function validateRegistration(dto: RegisterDto) {
+  const email = clean(dto?.email, 254).toLowerCase();
+  const password = typeof dto?.password === "string" ? dto.password : "";
+  const firstName = clean(dto?.firstName, 60);
+  const lastName = clean(dto?.lastName, 60);
+  const rawPhone = clean((dto as { phone?: string })?.phone, 30);
+  const phone = rawPhone ? rawPhone.replace(/[^\d+]/g, "") : undefined;
+
+  if (!EMAIL_PATTERN.test(email)) {
+    throw HttpError.badRequest("Enter a valid email address", undefined, "INVALID_EMAIL");
+  }
+  if (!firstName) {
+    throw HttpError.badRequest("First name is required", undefined, "FIRST_NAME_REQUIRED");
+  }
+  if (password.length > 128 || !PASSWORD_RULES.every((rule) => rule.test(password))) {
+    throw HttpError.badRequest(
+      "Password needs at least 8 characters, upper and lowercase letters, a number and a special character",
+      undefined,
+      "WEAK_PASSWORD",
+    );
+  }
+  if (phone && !/^\+?\d{7,15}$/.test(phone)) {
+    throw HttpError.badRequest("Enter a valid phone number", undefined, "INVALID_PHONE");
+  }
+  return { email, password, firstName, lastName, phone };
+}
+
+/** Redis helpers on the sign-in path must never turn a Redis outage into a failed login. */
+async function safeRedis<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await fn();
+  } catch (error) {
+    logger.warn("Redis unavailable on auth path; continuing", { error: (error as Error)?.message });
+    return fallback;
+  }
+}
 
 export class UserService {
   constructor(
@@ -27,89 +73,118 @@ export class UserService {
     private emailService: EmailService,
   ) {}
 
-  async register(dto: RegisterDto): Promise<TUser> {
-    const session = await mongoose.startSession();
+  async register(dto: RegisterDto): Promise<UserDto> {
+    // Validate before opening a transaction (cheap failures stay cheap).
+    const input = validateRegistration(dto);
 
+    const existingUser = await this.userRepository.findByEmail(input.email);
+    if (existingUser) {
+      throw HttpError.conflict(
+        "An account with this email already exists",
+        undefined,
+        "EMAIL_ALREADY_REGISTERED",
+      );
+    }
+
+    const [hashedPassword, role, defaultPlan] = await Promise.all([
+      PasswordUtil.hash(input.password),
+      this.userRepository.findRole("ADMIN"),
+      this.resolveDefaultUserPlan(),
+    ]);
+
+    const session = await mongoose.startSession();
+    let newUser: TUser;
     try {
       session.startTransaction();
-      const existingUser = await this.userRepository.findByEmail(dto.email);
 
-      if (existingUser) {
-        throw HttpError.conflict("User with this email already exists");
-      }
-
-      const hashedPassword = await PasswordUtil.hash(dto?.password as string);
-
-      // find role of Admin
-      const role = await this.userRepository.findRole("ADMIN");
-
-      // 3. New user → create user
-      const userData = {
-        email: dto.email,
-        password: hashedPassword,
-        role: role?._id,
-      };
-
-      // 4. Create user
-      const userDataPayloadDto = new CreateUserDto(userData);
-      const newUser = await this.userRepository.create(
-        userDataPayloadDto,
+      newUser = await this.userRepository.create(
+        new CreateUserDto({
+          email: input.email,
+          password: hashedPassword,
+          role: role?._id,
+        } as Partial<CreateUserDto>),
         session,
       );
 
-      logger.info("User registered", { userId: newUser?.id });
+      await this.userProfileRepository.create(
+        new CreateUserProfileDto({
+          userId: newUser?.id as string,
+          firstName: input.firstName,
+          lastName: input.lastName,
+          phone: input.phone,
+        }),
+        session,
+      );
 
-      // 5. Create user profile
-      const userProfileDto = new CreateUserProfileDto({
-        userId: newUser?.id as string,
-        firstName: dto.firstName,
-        lastName: dto.lastName,
-      });
-
-      await this.userProfileRepository.create(userProfileDto, session);
-
-      const defaultPlan = await this.resolveDefaultUserPlan();
       if (defaultPlan) {
-        await this.subscriptionRepository.create(
-          newUser.id as string,
-          defaultPlan,
-          session,
-        );
+        await this.subscriptionRepository.create(newUser.id as string, defaultPlan, session);
       }
 
       await session.commitTransaction();
-
-      const userDto = newUser;
-
-      const token = JwtUtil.sign({
-        userId: newUser?.id as string,
-        email: newUser?.email as string,
-      });
-
-      return {
-        ...userDto,
-        token,
-      };
     } catch (error) {
       await session.abortTransaction();
+      // Two sign-ups with the same email at once: the unique index catches the second.
+      if ((error as { code?: number })?.code === 11000) {
+        throw HttpError.conflict(
+          "An account with this email already exists",
+          undefined,
+          "EMAIL_ALREADY_REGISTERED",
+        );
+      }
       throw error;
     } finally {
       session.endSession();
     }
+
+    logger.info("User registered", { userId: newUser?.id });
+
+    // Non-blocking: a mail-queue hiccup must not fail sign-up.
+    void this.emailService
+      .queueWelcomeEmail(input.email, `${config.url.frontendUrl || "https://crm.kyraitsolutions.com"}/login`)
+      .catch((error) => logger.warn("Welcome email not queued", { error: (error as Error)?.message }));
+
+    // Before: returned the raw user document, including the password hash.
+    const token = JwtUtil.sign({ userId: newUser.id as string, email: newUser.email });
+    return {
+      ...new UserDto({
+        ...(newUser as any),
+        userProfile: { firstName: input.firstName, lastName: input.lastName, phone: input.phone },
+      }),
+      token,
+    };
   }
+
   async login(dto: TUserLogin): Promise<UserDto> {
-    const user = await this.userRepository.findByEmail(dto.email);
-    if (!user || !user.password) {
+    const email = typeof dto?.email === "string" ? dto.email.trim() : "";
+    const password = typeof dto?.password === "string" ? dto.password : "";
+    if (!email || !password) {
+      throw HttpError.badRequest("Email and password are required");
+    }
+
+    // Brute-force guard per email. Fails OPEN: if Redis is down, sign-in still works.
+    const failKey = `login:fail:${email.toLowerCase()}`;
+    const failures = await safeRedis(() => redisClient.get(failKey), 0);
+    if (Number(failures) >= config.auth.loginMaxFailures) {
+      throw HttpError.tooManyRequests(
+        "Too many failed sign-in attempts. Try again in a few minutes or reset your password.",
+        undefined,
+        "LOGIN_RATE_LIMITED",
+      );
+    }
+
+    const user = await this.userRepository.findByEmail(email);
+    const isPasswordValid =
+      !!user?.password && (await PasswordUtil.compare(password, user.password));
+
+    if (!user || !isPasswordValid) {
+      await safeRedis(
+        () => redisClient.incrementRateLimit(failKey, config.auth.loginFailureWindowSeconds * 1000),
+        0,
+      );
       throw HttpError.unauthorized("Invalid credentials");
     }
 
-    const isPasswordValid = await PasswordUtil.compare(
-      dto.password,
-      user.password,
-    );
-    if (!isPasswordValid) {
-      throw HttpError.unauthorized("Invalid credentials");
-    }
+    void safeRedis(() => redisClient.del(failKey), undefined);
 
     const userDto = new UserDto(user as any);
     const token = JwtUtil.sign({
@@ -131,8 +206,8 @@ export class UserService {
     if (!email) throw HttpError.badRequest("Email is required");
 
     const sendsKey = `otp:login:sends:${email.toLowerCase()}`;
-    const sends = await redisClient.incrementRateLimit(sendsKey, 15 * 60 * 1000);
-    if (sends > 5) {
+    const sends = await redisClient.incrementRateLimit(sendsKey, config.auth.otpSendWindowSeconds * 1000);
+    if (sends > config.auth.otpMaxSends) {
       throw HttpError.tooManyRequests(
         "Too many codes requested. Try again in a few minutes.",
         undefined,
@@ -348,11 +423,18 @@ export class UserService {
     return JwtUtil.sign({ userId, email });
   }
 
+  // Cached for 5 minutes: it was up to 3 sequential queries on every sign-up.
+  private static planCache: { id: string | null; at: number } | null = null;
+
   private async resolveDefaultUserPlan(): Promise<string | null> {
+    const cached = UserService.planCache;
+    if (cached && Date.now() - cached.at < 5 * 60 * 1000) return cached.id;
     const plan =
       (await Plan.findOne({ code: PLAN_CODE.TRIAL })) ||
       (await Plan.findOne({ name: "free" })) ||
       (await Plan.findOne({ code: PLAN_CODE.STARTER }));
-    return plan ? String(plan._id) : null;
+    const id = plan ? String(plan._id) : null;
+    UserService.planCache = { id, at: Date.now() };
+    return id;
   }
 }

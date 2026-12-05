@@ -88,13 +88,19 @@ export class UserRepository {
     // return await UserModel.findOne({ _id: id });
   }
   async findByEmail(email: string): Promise<TUser | null> {
-    const user = await UserModel.findOne({ email: email });
-    console.log("User found by email:", user);
+    // Exact match first (existing accounts keep whatever case they signed up with),
+    // then the lowercase form (new accounts are stored lowercase). Both use the
+    // unique email index. Never log the document: it contains the password hash.
+    const exact = email.trim();
+    let user = await UserModel.findOne({ email: exact });
+    const lower = exact.toLowerCase();
+    if (!user && lower !== exact) {
+      user = await UserModel.findOne({ email: lower });
+    }
     return user ? (user.toJSON() as unknown as TUser) : null;
   }
   async findByGoogleId(googleId: string): Promise<TUser | null> {
     const user = await UserModel.findOne({ googleId });
-    console.log("User found by Google ID:", user);
     return user ? (user.toJSON() as unknown as TUser) : null;
   }
   async create(data: Partial<TUser>, session?: ClientSession): Promise<TUser> {

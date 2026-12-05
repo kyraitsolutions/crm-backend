@@ -67,9 +67,18 @@ export const config = {
     jwtSecret: ENV.AUTH.JWT_SECRET as string,
     jwtExpiresIn: ENV.AUTH.JWT_EXPIRES_IN,
     jwtAlgorithm: ENV.AUTH.JWT_ALGORITHM,
-    otpTtlSeconds: ENV.AUTH.OTP_TTL_SECONDS,
-    maxAttempts: ENV.AUTH.MAX_ATTEMPTS,
-    otpLength: ENV.AUTH.OTP_LENGTH,
+    // Safe defaults: before, an unset MAX_ATTEMPTS became NaN and `attempts > NaN`
+    // is always false, i.e. unlimited guesses per code.
+    otpTtlSeconds: positiveInt(ENV.AUTH.OTP_TTL_SECONDS, 600),
+    maxAttempts: positiveInt(ENV.AUTH.MAX_ATTEMPTS, 5),
+    otpLength: Math.min(8, Math.max(4, positiveInt(ENV.AUTH.OTP_LENGTH, 6))),
+    // Password sign-in: failed attempts allowed per email per window before 429.
+    loginMaxFailures: positiveInt(process.env.LOGIN_MAX_FAILURES, 10),
+    loginFailureWindowSeconds: positiveInt(process.env.LOGIN_FAILURE_WINDOW_SECONDS, 15 * 60),
+    registerMaxPerHour: positiveInt(process.env.REGISTER_MAX_PER_HOUR, 10),
+    // Sign-in code sends per email per window.
+    otpMaxSends: positiveInt(process.env.OTP_MAX_SENDS, 5),
+    otpSendWindowSeconds: positiveInt(process.env.OTP_SEND_WINDOW_SECONDS, 15 * 60),
   },
 
   db: {

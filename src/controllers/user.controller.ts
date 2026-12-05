@@ -1,6 +1,9 @@
 import { NextFunction, Request, Response } from "express";
 import { handleRouteError } from "../utils/asyncHandler.js";
 import { ENV } from "../constants/index.js";
+import { config } from "../config/index.js";
+import redisClient from "../config/redis.js";
+import { HttpError } from "../utils/http.error.js";
 import { LoginDto, RegisterDto } from "../dtos/index.js";
 import { OrganizationMember } from "../models/organizationMember.model.js";
 
@@ -12,6 +15,21 @@ import { UpdateUserProfileDto } from "../dtos/userprofile.dto.js";
 export class UserController {
   register = async (req: Request,res: Response,next: NextFunction): Promise<void> => {
     try {
+      // Sign-ups per IP per hour (REGISTER_MAX_PER_HOUR, default 10). Fails open.
+      const ip = String(req.ip || req.socket?.remoteAddress || "unknown");
+      try {
+        const count = await redisClient.incrementRateLimit(`register:ip:${ip}`, 60 * 60 * 1000);
+        if (count > config.auth.registerMaxPerHour) {
+          throw HttpError.tooManyRequests(
+            "Too many sign-ups from this network. Try again later.",
+            undefined,
+            "REGISTER_RATE_LIMITED",
+          );
+        }
+      } catch (error) {
+        if (error instanceof HttpError) throw error;
+      }
+
       const registerDto = new RegisterDto(req.body);
       const result = await userService.register(registerDto);
 

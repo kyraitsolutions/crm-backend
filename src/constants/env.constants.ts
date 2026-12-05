@@ -1,13 +1,17 @@
 // config/env.ts
 import * as dotenv from "dotenv";
+import { reportEnv, washEnv } from "../config/env.washer.js";
 
 const env = process.env.NODE_ENV || "development";
-console.log("env kya hai", env);
 
-// Load specific env file
-dotenv.config({
-  path: `.env.${env}`,
-});
+// Load `.env.<NODE_ENV>` first, then `.env` as a fallback. dotenv never overwrites a
+// key that is already set, so the env-specific file (and real process env) wins.
+// Before this, only `.env.<NODE_ENV>` was read, so a checkout with just `.env`
+// started with zero variables and crashed in the Razorpay client.
+dotenv.config({ path: [`.env.${env}`, ".env"], quiet: true });
+
+// Trim stray spaces/quotes from keys and values before anything reads them.
+washEnv();
 
 export const ENV = {
   APP: {
@@ -154,3 +158,6 @@ export const ENV = {
     SSE_MAX_CONNECTIONS_PER_USER: process.env.IMPORT_SSE_MAX_CONNECTIONS_PER_USER,
   },
 };
+
+// Fail fast (required) / warn (optional) once, after everything above is read.
+reportEnv();
