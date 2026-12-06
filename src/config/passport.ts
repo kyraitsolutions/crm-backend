@@ -67,6 +67,8 @@ passport.use(
     },
     async (payload, done) => {
       try {
+        // Purpose tokens (password reset) are not session tokens.
+        if (!payload?.userId || payload.purpose) return done(null, false);
         const user = await userService.getUserById(payload.userId);
         if (user) {
           return done(null, user);

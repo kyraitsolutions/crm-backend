@@ -39,9 +39,13 @@ export class UserRouter {
       this.userController.verifyOTP.bind(this.userController)
     );
     this.router.post(
+      "/reset-password/check",
+      this.userController.checkResetToken.bind(this.userController),
+    );
+    this.router.post(
       "/reset-password",
-      this.userController.resetPassword.bind(this.userController)
-    )
+      this.userController.resetPassword.bind(this.userController),
+    );
 
     this.router.get("/google", AuthMiddleware.googleAuth());
 

@@ -79,39 +79,48 @@ export class UserController {
     }
   };
 
-  forgotPassword=async(req:Request,res:Response,next:NextFunction):Promise<void>=>{
+  // Response shapes (201, doc) are unchanged for clients already in production.
+  forgotPassword = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const {email}=req.body;
-      const result=await userService.forgotPassword(email)
-      httpResponse(req, res, 201, "Password sent successfully", {
-        doc: result
+      const email = typeof req.body?.email === "string" ? req.body.email : "";
+      await userService.forgotPassword(email);
+      // Same reply whether or not the email is registered.
+      httpResponse(req, res, 201, "If this email has a Kyra account, a reset link is on its way", {
+        doc: {},
       });
     } catch (error) {
       handleRouteError("UserController", error, next, req);
     }
-  }
-  verifyOTP=async(req:Request,res:Response,next:NextFunction):Promise<void>=>{
+  };
+
+  verifyOTP = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const {email,otp}=req.body;
-      const result=await userService.verifyOTP(email,otp)
-      httpResponse(req, res, 201, "Password sent successfully", {
-        doc: result
-      });
+      const { email, otp } = req.body ?? {};
+      const resetToken = await userService.verifyOTP(email, otp);
+      httpResponse(req, res, 201, "Code verified", { doc: resetToken });
     } catch (error) {
       handleRouteError("UserController", error, next, req);
     }
-  }
-  resetPassword=async(req:Request,res:Response,next:NextFunction):Promise<void>=>{
+  };
+
+  checkResetToken = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const {resetToken,newPassword}=req.body;
-      const result=await userService.resetPassword(resetToken,newPassword);
-      httpResponse(req, res, 201, "Password sent successfully", {
-        doc: result
-      });
+      const result = await userService.checkResetToken(req.body?.resetToken);
+      httpResponse(req, res, 200, "Reset link is valid", { doc: result });
     } catch (error) {
       handleRouteError("UserController", error, next, req);
     }
-  }
+  };
+
+  resetPassword = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { resetToken, newPassword } = req.body ?? {};
+      const result = await userService.resetPassword(resetToken, newPassword);
+      httpResponse(req, res, 201, "Password updated", { doc: result });
+    } catch (error) {
+      handleRouteError("UserController", error, next, req);
+    }
+  };
 
   googleCallback = async (req: Request,res: Response,next: NextFunction): Promise<void> => {
     try {

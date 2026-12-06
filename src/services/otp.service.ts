@@ -22,6 +22,12 @@ export class OTPService {
         return otp;
     }
 
+    /** Drops an unused code (e.g. after the password was reset another way). */
+    async clearOTP(email: string): Promise<void> {
+        await redisClient.del(await OTPUtil.otpRedisKey(email));
+        await redisClient.del(await OTPUtil.otpAttemptsKey(email));
+    }
+
     async verifyOTP(email: string, submittedOtp: string): Promise<boolean> {
 
         const key = await OTPUtil.otpRedisKey(email);

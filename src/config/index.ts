@@ -79,6 +79,8 @@ export const config = {
     // Sign-in code sends per email per window.
     otpMaxSends: positiveInt(process.env.OTP_MAX_SENDS, 5),
     otpSendWindowSeconds: positiveInt(process.env.OTP_SEND_WINDOW_SECONDS, 15 * 60),
+    // Password-reset link in the email (one-time; also void once the password changes).
+    resetLinkTtlMinutes: positiveInt(process.env.RESET_LINK_TTL_MINUTES, 30),
   },
 
   db: {

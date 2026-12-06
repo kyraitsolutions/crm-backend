@@ -4,7 +4,7 @@
   "scripts": {
     "dev": "cross-env NODE_ENV=development concurrently \"npm:dev:server\"",
     "production": "cross-env NODE_ENV=production concurrently \"npm:dev:server\"",
-    "dev:server": "tsx watch src/server.ts",
+    "dev:server": "tsx watch --include .env src/server.ts",
     "dev:worker": "cross-env NODE_ENV=development tsx watch src/workers/email.worker.ts",
     "play": "tsx src/playground.ts",
     "build": "cross-env NODE_OPTIONS=--max-old-space-size=1536 tsc",
@@ -21,6 +21,7 @@
     "report:contact-duplicates": "tsx src/scripts/migrate/report-contact-identity-duplicates.ts",
     "report:contact-phone-formats": "tsx src/scripts/migrate/report-contact-phone-formats.ts",
     "worker:import": "tsx src/workers/contact-import.worker.ts",
+    "test:password-reset": "tsx src/scripts/test/password-reset.check.ts",
     "test:email-marketing": "tsx src/scripts/test/email-marketing.check.ts",
     "test:notification-resolver": "tsx src/modules/notifications/tests/preference-resolver.check.ts",
     "test:notification-source": "tsx src/modules/notifications/tests/source.util.check.ts",
