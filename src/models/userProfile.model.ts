@@ -2,11 +2,14 @@ import mongoose, { Schema } from "mongoose";
 
 const userProfileSchema = new Schema(
   {
-    userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    // Indexed: every authenticated request joins the profile by userId ($lookup in
+    // UserRepository.findById), which was a full collection scan without it.
+    userId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
     firstName: { type: String },
     lastName: { type: String },
     profilePicture: { type: String },
     phone: { type: String },
+    jobTitle: { type: String, trim: true },
     address: {
       city: { type: String },
       state: { type: String },

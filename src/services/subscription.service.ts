@@ -181,10 +181,13 @@ export class SubscriptionService {
     });
 
     if (!trialPlan) {
-      throw HttpError.internal(
-        "Trial plan is not configured",
+      // Server setup problem (plans not seeded: `npm run seed:plans`), not the user's.
+      // 503 + its own code so the app can say so instead of "Something went wrong".
+      throw new HttpError(
+        503,
+        "Free trial isn't set up on this server yet.",
         undefined,
-        SUBSCRIPTION_ERROR.SUBSCRIPTION_REQUIRED,
+        "TRIAL_PLAN_MISSING",
       );
     }
 

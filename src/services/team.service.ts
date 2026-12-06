@@ -69,7 +69,7 @@ export class TeamService {
     const isUserExist = await this.userRepository.findByEmail(email);
 
     if (isUserExist) {
-      throw HttpError.conflict("User already assigned");
+      throw HttpError.conflict("This email already has a Kyra account", undefined, "TEAM_MEMBER_EXISTS");
     }
 
     const newUser = await this.userRepository.create(
@@ -181,11 +181,13 @@ export class TeamService {
 
       await this.activityLogService.logCreate(activityLogDataPayload);
 
-      // call email service to send invitation email
-      const url = `${process.env.FRONTEND_URL}/login`;
-      this.emailService.queueWelcomeEmail(teamMember.email, url);
-
       await session.commitTransaction();
+
+      // Invitation only once the member really exists (was queued before the commit).
+      const url = `${process.env.FRONTEND_URL}/login`;
+      void Promise.resolve(this.emailService.queueWelcomeEmail(teamMember.email, url)).catch((error) =>
+        console.error("[TeamService] invite email failed", error),
+      );
 
       return {
         doc: {
@@ -199,7 +201,7 @@ export class TeamService {
           },
           role: {
             id: roleId as string,
-            name: accountMangerRole?.name as string,
+            name: role.name as string,
           },
           status: organizationMember.isActive as boolean,
           createdAt: organizationMember.createdAt as Date,
@@ -207,8 +209,11 @@ export class TeamService {
         },
       };
     } catch (error) {
-      session.abortTransaction();
+      // Not awaited + no transaction (limit check failed) used to reject unhandled.
+      if (session.inTransaction()) await session.abortTransaction().catch(() => undefined);
       throw error;
+    } finally {
+      await session.endSession();
     }
   }
   async updateTeamMember(

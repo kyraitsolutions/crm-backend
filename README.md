@@ -118,7 +118,27 @@ Rate limits live in Redis and **fail open**: if Redis is down, sign-in and sign-
 - [x] `reset-password/check` endpoint; codes mapped to `OTP_EXPIRED` / `OTP_TOO_MANY_ATTEMPTS` (was a generic 400); dropped a needless Mongo transaction around one update
 - [x] Existing request/response shapes unchanged, so the production frontend keeps working during the deploy
 
-### Next / known issues
+### Done on `fix/onboarding`: workspace setup + uploads + team invites
+
+- [x] `POST /organization/onboarding` validated with Zod (`dtos/onboarding.dto.ts`, code `ONBOARDING_INVALID`). It accepts the old flat payload **and** the new one (profile: first/last name, job title, photo, phone; goals → `organization.useCases`; currency; GSTIN). Unknown fields are dropped (no mass assignment, no 500)
+- [x] Onboarding runs in one transaction: organization, trial, roles, owner membership, account, profile and the `onboarding` flag. The welcome email goes **after** the commit, with the real name. A second onboarding gets `409 ORGANIZATION_EXISTS`; duplicate email/slug races get `409` (were 500). Unique slug (`-xxxx` suffix when taken). An empty company email falls back to the owner's (was `""`)
+- [x] **Security (uploads):** the presigned PUT is now signed for the exact `Content-Type` and `Content-Length`, so a URL for a 1 KB PNG can't upload a 5 GB HTML file. File names are sanitised (no `../`); `userId` can no longer be overridden from the body; extension-only types (`"png"`) still work. Bad input → `400` (was 500)
+- [x] **Team invites:** validation errors are `400 TEAM_INVALID` (were plain `Error` → 500); email normalised; "already has an account" → `409 TEAM_MEMBER_EXISTS`. The transaction session is now always closed (it leaked). `abortTransaction` was un-awaited and ran even with no transaction (unhandled rejection when the seat limit failed). The invite email goes after the commit; the response shows the role actually given
+- [x] **Onboarding draft:** `GET` / `PUT /organization/onboarding/draft` (signed in). One row per user in the new `onboardingdrafts` collection (unique `userId`): step, personal, company, goals. Zod-cleaned (unknown fields dropped, bad values ignored, goals limited to the known list); an unreadable body → `400 ONBOARDING_DRAFT_INVALID`; saving after the workspace exists → `409 ORGANIZATION_EXISTS`. Deleted inside the onboarding transaction
+- [x] **Phone numbers:** `toContactPhone` keeps the country of a number sent with "+" (the app now sends E.164 from a country picker). Before, any 10-digit number became Indian, so Iceland `+3541234567` was stored as `+913541234567`. Numbers without "+" behave as before. `npm run test:phone`
+- [x] **Phone validation, one place** (`utils/phone.util.ts`): `parsePhoneInput()` for controllers/DTOs, `phoneSchema()` for zod, `checkPhone()`. Refuses wrong lengths and country codes with `400 INVALID_PHONE` and `details { field, reason }` (`TOO_SHORT`, `TOO_LONG`, `INVALID_COUNTRY`, `NOT_A_NUMBER`, `REQUIRED`, `INVALID`), with a message naming the country. Stores E.164. Older shapes still accepted ("9876543210" → India, "919876543210", "0044…"), so the current production frontend keeps working
+- [x] Applied to: register, onboarding (company + profile phone), profile update, team member update, organization details, contact create/update, `makeCall` (number to call, required), WhatsApp broadcast test (required). Non-string input (e.g. `{ "$gt": "" }`) is refused
+- [x] **Leads are not validated server-side on purpose:** they also arrive from Facebook, webhooks and website forms, which must not be rejected. The app's Add lead form validates before sending
+- [x] libphonenumber loader moved to `utils/libphonenumber-cjs.ts` (the import pipeline path re-exports it). `npm run test:phone` covers the rules
+- [x] **Address helpers** (`routes/geo.routes.ts`): `GET /api/geo/cities?country=IN&state=WB` (public, cached a week; city index built on first call, ~10 MB) and `GET /api/geo/postal-code?country=IN&code=700001&state=WB` (signed in, 60/min per user, cached a day): `{ status, valid, places, stateMatches }`. India via India Post (free, no key); other countries via Google Geocoding when `GOOGLE_MAPS_API_KEY` is set, else `unavailable` (format check only). Never throws on a provider failure
+- [x] PIN / ZIP format checked for the country (`utils/address.util.ts`, `postcode-validator`) on onboarding (`ONBOARDING_INVALID`) and company details (`400 INVALID_POSTAL_CODE`). Countries without postal codes and unknown countries aren't checked. `npm run test:geo`
+- [x] Added `country-state-city` + `postcode-validator`. Installed with `--legacy-peer-deps`: `@langchain/community` already has a zod peer conflict (unrelated, pre-existing)
+- [x] **`npm run seed:plans` did nothing**: the script only defined `seedPlans()` and never called it, so a fresh database had no trial plan and every onboarding failed with a 500 ("Trial plan is not configured"). It runs now when started directly (`app.ts` can still import it without seeding). A missing trial plan is now `503 TRIAL_PLAN_MISSING`. **Run it once per new database** (seeded `kyra_dev` on 2026-12-06)
+- [x] Speed: indexes on `organizations.createdBy` and `userprofiles.userId` (looked up on every request)
+- [x] Google sign-up welcome email links to `FRONTEND_URL` (was hard-coded production)
+- [x] `npm run test:onboarding`: payloads, transaction order, errors, uploads, team DTO, draft DTO + cleanup (no DB, S3 or email needed)
+- [x] **Deploy:** backend first. The old frontend's payload still works; the new frontend needs the new backend. The new indexes (two lookups + the `onboardingdrafts.userId` unique index) build on boot (`autoIndex`)
+
 
 - [ ] **Your `.env`:** `DATABASE_URL` ends in `/KyraCRM/kyra_prod`. Mongo names can't contain `/`, so every query fails. It also looks like **production** data. Point local dev at a dev database, e.g. `/kyra_dev`
 - [ ] `CreateUserDto` ignores the `role` the service passes (it only copies `roleId`), so new users never get the ADMIN role id on the user doc. Behaviour is unchanged by this branch; decide whether anything reads it before fixing
@@ -126,6 +146,7 @@ Rate limits live in Redis and **fail open**: if Redis is down, sign-in and sign-
 - [ ] Backend doesn't send `ACCOUNT_LOCKED` / `EMAIL_NOT_VERIFIED` yet (frontend is ready)
 - [ ] Mongoose warns about duplicate schema indexes on boot (several models); harmless, clean up per module
 - [ ] Inputs still validated by hand in DTOs; move auth DTOs to Zod like other modules
+- [ ] Local dev: onboarding needs the trial plan. Run `npm run seed:plans` once on a fresh database (`kyra_dev`)
 - [ ] `drizzle-kit` scripts in `package.json` have no config (the app is Mongo-only through `repositories/`); remove or wire up
 - [ ] `development.md` says Jest is present but `npm test` is not wired
 

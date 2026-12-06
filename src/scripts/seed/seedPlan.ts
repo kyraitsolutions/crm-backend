@@ -1,3 +1,4 @@
+import { pathToFileURL } from "url";
 import mongoose from "mongoose";
 import { Plan } from "../../models/subscription.model.js";
 import { ENV } from "../../constants/env.constants.js";
@@ -240,3 +241,7 @@ export const seedPlans = async () => {
 };
 
 
+// `npm run seed:plans` runs this file directly; importing it (app.ts) doesn't seed.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  void seedPlans();
+}

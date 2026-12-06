@@ -96,6 +96,7 @@ export class OrganizationResponseDto {
   taxId?: string;
   companySize?: string;
   currency?: string;
+  useCases?: string[];
   createdBy: string;
   terms?: string;
   slug?:string;
@@ -116,7 +117,9 @@ export class OrganizationResponseDto {
     this.phone = data.phone;
     this.createdBy = data.createdBy;
     this.terms = data.terms;
-    this.companySize = data.companySize;
+    // Stored as `size`; older documents may have neither.
+    this.companySize = data.companySize ?? data.size;
+    this.useCases = data.useCases;
     this.currency = data.currency;
     this.taxId = data.taxId;
     this.privacyPolicy = data.privacyPolicy;

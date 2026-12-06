@@ -40,6 +40,14 @@ export const ENV = {
     CALLBACK_URL: process.env.GOOGLE_CALLBACK_URL!,
   },
 
+  // Address forms: postal code lookup (state/city of a PIN or ZIP).
+  GEO: {
+    // Google Geocoding API (postal codes outside India). Empty: format check only.
+    GOOGLE_MAPS_API_KEY: process.env.GOOGLE_MAPS_API_KEY || "",
+    // India PIN lookup, free and keyless.
+    INDIA_POST_API_URL: process.env.INDIA_POST_API_URL || "https://api.postalpincode.in",
+  },
+
   AI: {
     OPENAI_API_KEY: process.env.OPENAI_API_KEY || "",
     OPENAI_MODEL: process.env.OPENAI_MODEL || "gpt-4o-mini",

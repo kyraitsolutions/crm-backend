@@ -30,6 +30,7 @@ const OPTIONAL: TEnvGroup[] = [
   { feature: "SMS (Twilio)", keys: ["TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_PHONE_NUMBER"] },
   { feature: "WhatsApp / Meta", keys: ["META_APP_ID", "META_APP_SECRET"] },
   { feature: "File uploads (S3)", keys: ["AWS_ACCESS_KEY_ID", "AWS_S3_BUCKET", "AWS_REGION"] },
+  { feature: "Postal code lookup outside India (Google Geocoding)", keys: ["GOOGLE_MAPS_API_KEY"] },
 ];
 
 /** Path part of a Mongo URL (the database name), without credentials or options. */

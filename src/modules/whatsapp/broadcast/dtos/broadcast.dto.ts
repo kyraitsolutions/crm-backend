@@ -1,4 +1,5 @@
 import { HttpError } from "../../../../utils/http.error.js";
+import { parsePhoneInput } from "../../../../utils/phone.util.js";
 
 export class CreateWhatsAppCampaignDto {
   name?: string;
@@ -45,12 +46,11 @@ export class TestWhatsAppCampaignDto {
   countryCode?: string;
 
   constructor(data: Record<string, any>) {
-    const phone = String(data.phone || data.to || "").trim();
-    if (!phone) throw HttpError.badRequest("WhatsApp number is required");
+    // Checked for its country (400 INVALID_PHONE); the sender strips the "+".
+    this.phone = parsePhoneInput(data.phone || data.to, { label: "WhatsApp number", required: true }) as string;
     if (!data.templateId && !data.campaignId) {
       throw HttpError.badRequest("Template or campaign is required for a test send");
     }
-    this.phone = phone;
     this.templateId = data.templateId;
     this.campaignId = data.campaignId;
     this.name = data.name;

@@ -1,3 +1,5 @@
+import crypto from "crypto";
+import { generateSlug } from "../utils/typography.js";
 import { HttpError } from "../utils/http.error.js";
 import { ClientSession } from "mongoose";
 import {
@@ -71,10 +73,19 @@ export class OrganizationService {
   }
 
   // CHECK IF ORGANIZATION EXISTS
-  async isOrganizationExists(id: string): Promise<boolean> {
-    const organization =
-      await this.organizationRepository.findByCreatedById(id);
-    return organization;
+  async isOrganizationExists(id: string, session?: ClientSession): Promise<boolean> {
+    return Boolean(await this.organizationRepository.findByCreatedById(id, session));
+  }
+
+  /** "Aarohi Retail" → "aarohi-retail", or "aarohi-retail-x7k2" when taken (slugs are unique). */
+  async generateUniqueSlug(name: string): Promise<string> {
+    const base = (generateSlug(name) || "workspace").slice(0, 60).replace(/-+$/, "") || "workspace";
+    if (!(await this.organizationRepository.slugExists(base))) return base;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const candidate = `${base}-${crypto.randomBytes(3).toString("hex").slice(0, 4)}`;
+      if (!(await this.organizationRepository.slugExists(candidate))) return candidate;
+    }
+    return `${base}-${crypto.randomBytes(6).toString("hex")}`;
   }
 
   //============ ORGANIZATION MEMBERS SERVICE =============

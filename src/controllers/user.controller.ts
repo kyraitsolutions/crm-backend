@@ -11,6 +11,7 @@ import { userAggregateService, userProfileService, userService } from "../contai
 import httpResponse from "../utils/http.response.js";
 import { TRole } from "../types/roles-permissions.type.js";
 import { UpdateUserProfileDto } from "../dtos/userprofile.dto.js";
+import { parsePhoneInput } from "../utils/phone.util.js";
 
 export class UserController {
   register = async (req: Request,res: Response,next: NextFunction): Promise<void> => {
@@ -210,6 +211,8 @@ export class UserController {
       const userId = (req.user as any).id;
       const payload={
         ...req.body,
+        // Checked for its country, stored as E.164 (400 INVALID_PHONE otherwise).
+        phone: parsePhoneInput(req.body?.phone),
         userId:userId,
         address:{
           city:req.body?.city,

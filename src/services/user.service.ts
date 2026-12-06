@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { HttpError } from "../utils/http.error.js";
+import { parsePhoneInput } from "../utils/phone.util.js";
 import mongoose, { ClientSession } from "mongoose";
 import {
   CreateUserDto,
@@ -45,8 +46,6 @@ function validateRegistration(dto: RegisterDto) {
   const password = typeof dto?.password === "string" ? dto.password : "";
   const firstName = clean(dto?.firstName, 60);
   const lastName = clean(dto?.lastName, 60);
-  const rawPhone = clean((dto as { phone?: string })?.phone, 30);
-  const phone = rawPhone ? rawPhone.replace(/[^\d+]/g, "") : undefined;
 
   if (!EMAIL_PATTERN.test(email)) {
     throw HttpError.badRequest("Enter a valid email address", undefined, "INVALID_EMAIL");
@@ -55,9 +54,8 @@ function validateRegistration(dto: RegisterDto) {
     throw HttpError.badRequest("First name is required", undefined, "FIRST_NAME_REQUIRED");
   }
   assertStrongPassword(password);
-  if (phone && !/^\+?\d{7,15}$/.test(phone)) {
-    throw HttpError.badRequest("Enter a valid phone number", undefined, "INVALID_PHONE");
-  }
+  // Optional; checked for its country and stored as E.164 (400 INVALID_PHONE otherwise).
+  const phone = parsePhoneInput((dto as { phone?: unknown })?.phone) || undefined;
   return { email, password, firstName, lastName, phone };
 }
 
@@ -487,7 +485,7 @@ export class UserService {
 
     this.emailService.queueWelcomeEmail(
       email,
-      "https://crm.kyraitsolutions.com/login",
+      `${String(config.url.frontendUrl || "https://crm.kyraitsolutions.com").replace(/\/$/, "")}/login`,
     );
 
     if (!newUser) throw HttpError.notFound("User not found");

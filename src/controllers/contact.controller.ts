@@ -2,6 +2,7 @@ import { NextFunction, Request, Response } from "express";
 import { handleRouteError } from "../utils/asyncHandler.js";
 import httpResponse from "../utils/http.response.js";
 import { contactService } from "../container.js";
+import { parsePhoneInput } from "../utils/phone.util.js";
 
 export class ContactController {
   getContacts = async (
@@ -51,9 +52,9 @@ export class ContactController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      const data = req.body;
-
-      console.log("accountId", data);
+      const data = { ...req.body };
+      // Checked for its country (400 INVALID_PHONE); the service stores it as E.164.
+      if (data.phone !== undefined) data.phone = parsePhoneInput(data.phone, { label: "mobile number" });
       const contact = await contactService.createContact(data);
 
       httpResponse(req, res, 200, "contact created successfully", {
@@ -79,6 +80,7 @@ export class ContactController {
         httpResponse(req, res, 400, "accountId and contactId are required", {});
         return;
       }
+      if (data.phone !== undefined) data.phone = parsePhoneInput(data.phone, { label: "mobile number" });
       const contact = await contactService.updateContact(account, id, data);
       httpResponse(req, res, 200, "contact updated successfully", {
         docs: contact,

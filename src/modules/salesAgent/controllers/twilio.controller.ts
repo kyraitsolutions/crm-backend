@@ -1,5 +1,6 @@
 import { Request, NextFunction, Response } from "express";
 import httpResponse from "../../../utils/http.response.js";
+import { parsePhoneInput } from "../../../utils/phone.util.js";
 import { TwilioService } from "../services/twilio.service.js";
 
 export class TwilioController {
@@ -22,7 +23,13 @@ export class TwilioController {
 
     makeCall = async (req: Request, res: Response, next: NextFunction) => {
         try {
-            const {accountId, customerPhone } = req.body;
+            const { accountId } = req.body;
+            // Twilio dials E.164; a bad number is a 400 here, not a Twilio error.
+            const customerPhone = parsePhoneInput(req.body?.customerPhone, {
+                field: "customerPhone",
+                label: "number to call",
+                required: true,
+            }) as string;
 
             const result = await this.twilioService.makeCall({
                 accountId,

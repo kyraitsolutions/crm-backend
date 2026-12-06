@@ -5,6 +5,7 @@ import { Request, Response } from "express";
 import { TeamService } from "../services/team.service.js";
 import { CreateTeamMemberDto } from "../dtos/team.dto.js";
 import { routeParam } from "../utils/route-param.js";
+import { parsePhoneInput } from "../utils/phone.util.js";
 
 export class TeamController {
   private teamService: TeamService;
@@ -107,9 +108,12 @@ export class TeamController {
     next: NextFunction,
   ): Promise<void> => {
     try {
+      const body = { ...req.body };
+      // Checked for its country, stored as E.164 (400 INVALID_PHONE otherwise).
+      if (body.phone !== undefined) body.phone = parsePhoneInput(body.phone);
       const teamMember = await this.teamService.updateTeamMember(
         routeParam(req.params.id),
-        req.body,
+        body,
       );
       httpResponse(req, res, 200, "Team member updated successfully", {
         docs: teamMember,

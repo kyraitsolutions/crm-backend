@@ -12,9 +12,10 @@ export class MediaController {
   ) => {
     try {
       const user = req.user;
+      // userId last: the body must never choose whose folder the file goes into.
       const dtoPayload = {
+        ...(req.body ?? {}),
         userId: user?.id,
-        ...req.body,
       };
       const data = await mediaService.createMediaUploadUrl(dtoPayload);
       httpResponse(req, res, 200, "Presigned url generated successfully", {

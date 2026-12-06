@@ -27,6 +27,8 @@ const organizationSchema = new Schema(
       type: Schema.Types.ObjectId,
       ref: "User",
       required: true,
+      // Looked up on every onboarding ("does this user already own a workspace?").
+      index: true,
     },
 
     logoUrl: {
@@ -48,6 +50,25 @@ const organizationSchema = new Schema(
 
     phone: {
       type: String,
+    },
+
+    // Onboarding sent these as companySize / currency / taxId, but they had no
+    // schema field, so Mongoose silently dropped them. companySize is stored as `size`.
+    currency: {
+      type: String,
+      uppercase: true,
+      trim: true,
+    },
+
+    taxId: {
+      type: String,
+      trim: true,
+    },
+
+    // "What will you use Kyra for?" (onboarding step 3).
+    useCases: {
+      type: [String],
+      default: undefined,
     },
 
     address: {
