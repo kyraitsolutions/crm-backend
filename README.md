@@ -175,6 +175,11 @@ Rate limits live in Redis and **fail open**: if Redis is down, sign-in and sign-
 - [x] `POST /account/:id/leads/report` (`leads.view`): totals, average score, converted, and counts by status, stage, source, owner (top 25) and day, for the same filters. Days follow `timeZone` from the request; the range is the chosen one or the last 30 days, at most 92 days
 - [x] `npm run test:lead-list`
 
+### Done on `fix/notifications`: bell panel API
+
+- [x] Reviewed `GET /notifications`, `PATCH /notifications/:id/read`, `POST /notifications/read-all`: scoped to the signed-in user's organization (the `:organizationId` in the URL is ignored when the token has one), list capped at 100, no change needed
+- [x] Indexes `{ organizationId, createdAt: -1 }` and `{ organizationId, isRead }`: the panel's list and unread count filter by organization only, so the existing `organizationId + accountId + …` indexes could not serve the sort (in-memory sort of every notification in the organization). Mongoose builds them on start-up (`autoIndex` is not turned off anywhere)
+
 ## Work plan (one area per day, backend fixed alongside the UI)
 
 | Day | Area | Backend focus |
@@ -182,7 +187,8 @@ Rate limits live in Redis and **fail open**: if Redis is down, sign-in and sign-
 | 1 (done) | Login + registration | env, auth security, limits, speed of `authenticate` |
 | 2 (done) | Sidebar + Settings | `GET /auth/me` payload size, settings/profile endpoints, phone in profile, cache org/permissions per request |
 | 3 (done) | Leads Centre list | validated list query, export, bulk update, indexes |
-| next | One module per day (Lead detail, Inbox, Campaigns, …) | audit that module's routes for N+1 queries, missing indexes, unbounded lists (add pagination), and secrets in logs |
+| 4 (done) | Notification bell panel | notification list/unread indexes |
+| next | Settings → Notifications, then Lead detail, Inbox, Contacts, Campaigns, Dashboard home | audit that module's routes for N+1 queries, missing indexes, unbounded lists (add pagination), and secrets in logs |
 
 Rule for every area: the UI and its API are fixed together on a `fix/<area>` branch, README tracker updated, never pushed to `main`.
 
