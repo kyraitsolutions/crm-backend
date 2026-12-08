@@ -163,6 +163,24 @@ export class AccountRouter {
       requirePermission("leads.view"),
       this.leadController.getLeads.bind(this.leadController),
     );
+    this.router.post(
+      "/:accountId/leads/report",
+      AuthMiddleware.authenticate,
+      requirePermission("leads.view"),
+      this.leadController.leadReport.bind(this.leadController),
+    );
+    this.router.post(
+      "/:accountId/leads/export",
+      AuthMiddleware.authenticate,
+      requirePermission("leads.export"),
+      this.leadController.exportLeads.bind(this.leadController),
+    );
+    this.router.post(
+      "/:accountId/leads/bulk-update",
+      AuthMiddleware.authenticate,
+      requirePermission("leads.edit"),
+      this.leadController.bulkUpdateLeads.bind(this.leadController),
+    );
     this.router.get(
       "/:accountId/lead/:leadId/details",
       AuthMiddleware.authenticate,

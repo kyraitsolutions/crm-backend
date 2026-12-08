@@ -10,48 +10,72 @@ import { handleRouteError } from "../utils/asyncHandler.js";
 import { buildRequestContext } from "../utils/request-context.utils.js";
 import { buildPagination } from "../utils/paginationBuilder.js";
 import { routeParam } from "../utils/route-param.js";
+import { LeadListService } from "../services/lead-list.service.js";
+import { buildLeadBulkUpdate } from "../dtos/lead-list.dto.js";
+import { HttpError } from "../utils/http.error.js";
 
 export class LeadController {
   private leadService: LeadService; 
+
+  private leadListService = new LeadListService();
 
   constructor() {
     this.leadService = new LeadService();
   }
 
-  getLeads = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
+  getLeads = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const user = req.user as { id: string };
       const accountId = routeParam(req.params.accountId);
-      const payload = req.body;
-      const limit = payload.limit ? Number(payload.limit) : 10;
-      const page = Math.max(Number(payload.page) || 1, 1);
-      const skip = (page - 1) * limit;
-
-      const [leads, totalDocs] = await this.leadService.getLeads(
-        user.id,
-        accountId,
-        payload,
-        skip,
-      );
-
+      const { query, docs, totalDocs, statusCounts, summary } = await this.leadListService.list(accountId, req.body);
       httpResponse(req, res, 200, "Leads fetched successfully", {
-        docs: leads,
+        docs,
         pagination: {
-          ...buildPagination({
-            page,
-            limit,
-            totalDocs,
-            docsCount: Array.isArray(leads) ? leads.length : 0,
-          }),
-          skip,
+          ...buildPagination({ page: query.page, limit: query.limit, totalDocs, docsCount: docs.length }),
+          skip: query.skip,
         },
+        ...(statusCounts ? { counts: { status: statusCounts }, summary } : {}),
       });
     } catch (error) {
       handleRouteError("LeadController.getLeads", error, next, req);
+    }
+  };
+
+  leadReport = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const accountId = routeParam(req.params.accountId);
+      const report = await this.leadListService.report(accountId, req.body);
+      httpResponse(req, res, 200, "Lead report ready", { doc: report });
+    } catch (error) {
+      handleRouteError("LeadController.leadReport", error, next, req);
+    }
+  };
+
+  exportLeads = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const accountId = routeParam(req.params.accountId);
+      const { csv, count } = await this.leadListService.exportCsv(accountId, req.body);
+      const day = new Date().toISOString().slice(0, 10);
+      res.setHeader("Content-Type", "text/csv; charset=utf-8");
+      res.setHeader("Content-Disposition", `attachment; filename="leads-${day}.csv"`);
+      res.setHeader("X-Export-Count", String(count));
+      res.setHeader("Cache-Control", "no-store");
+      res.status(200).send(csv);
+    } catch (error) {
+      handleRouteError("LeadController.exportLeads", error, next, req);
+    }
+  };
+
+  bulkUpdateLeads = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const accountId = routeParam(req.params.accountId);
+      const input = buildLeadBulkUpdate(req.body);
+      const result = await this.leadListService.bulkUpdate(accountId, input, req.user);
+      const message = result.failed.length
+        ? `${result.updated.length} updated, ${result.failed.length} could not be updated`
+        : `${result.updated.length} lead${result.updated.length === 1 ? "" : "s"} updated`;
+      httpResponse(req, res, 200, message, result);
+    } catch (error) {
+      handleRouteError("LeadController.bulkUpdateLeads", error, next, req);
     }
   };
 
@@ -154,6 +178,13 @@ export class LeadController {
     try {
       const accountId = routeParam(req.params.accountId);
       const leadId = routeParam(req.params.leadId);
+      // An owner must be on this workspace's team.
+      const assignee = (req.body as { assignedTo?: unknown } | undefined)?.assignedTo;
+      if (assignee != null && assignee !== "") {
+        if (typeof assignee !== "string" || !(await this.leadListService.isAssignable(accountId, assignee).catch(() => false))) {
+          throw HttpError.badRequest("That person is not on this workspace's team.", { field: "assignedTo" }, "INVALID_ASSIGNEE");
+        }
+      }
       const result = await this.leadService.updateLead(
         accountId,
         leadId,

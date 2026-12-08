@@ -158,13 +158,31 @@ Rate limits live in Redis and **fail open**: if Redis is down, sign-in and sign-
 - [x] Profile `timeZone` (IANA name, validated) and `jobTitle` returned by `/auth/me`
 - [x] `npm run test:profile`
 
+### Done on `fix/leads`: Leads Centre list API
+
+- [x] `POST /account/:id/leads` rebuilt on a validated query (`dtos/lead-list.dto.ts`, `services/lead-list.service.ts`). Fixes:
+  - leads in the recycle bin (`isDeleted`) were listed
+  - search text went into a regex as-is (`a.*(` broke the query, a long pattern could stall it): now literal text, max 100 characters; "98765 43210" finds "+919876543210"
+  - any page size was accepted (`limit: 1000000`): now 1–100
+  - any field could be sorted on: now name, email, phone, score, stage, status, source, created, updated (others fall back to newest), with `_id` as tie-breaker so pages never repeat a lead
+  - a filter value could be an object (`{ "$ne": null }`): now plain text only, 400 `INVALID_LEAD_QUERY`
+- [x] Same endpoint, same response, and the old payload still works. New: lists in `filters.status/stage/source` and `assignedTo` (`"unassigned"` too), open-ended date ranges, `withCounts: true` → `counts.status` for the filter panel, and each row carries `owner { id, name, avatar }` (one profile query per page). Notes/emails no longer sent with list rows
+- [x] `POST /account/:id/leads/export` (`leads.export`): CSV of the filtered or selected leads, up to 10,000 rows (`EXPORT_TOO_LARGE` above), formula cells neutralised (`=`, `+`, `-`, `@`), UTF-8 BOM for Excel
+- [x] `POST /account/:id/leads/bulk-update` (`leads.edit`): stage / status / owner for up to 100 selected leads. Each lead goes through the normal update, so the activity log, contact sync and automations (stage changed, lead assigned) still run, 5 at a time
+- [x] Owner must be on the workspace's team (organization member or workspace creator), in bulk and in `PUT /lead/:id/update` (`INVALID_ASSIGNEE`). The single update also refuses `isDeleted`, `deletedAt`, `deletedBy`, `userId`
+- [x] Indexes for the list: `{accountId, createdAt, _id}`, `{accountId, updatedAt}`, `{accountId, score}`, `{accountId, assignedTo, createdAt}`. Mongoose builds them when the server starts (in the background on MongoDB 4.2+); on a large `leads` collection the first start after deploy may take a little longer
+- [x] With `withCounts: true` the list also returns `summary { total, byStatus, byStage }` for the cards (same filters, without status/stage, one `$facet`)
+- [x] `POST /account/:id/leads/report` (`leads.view`): totals, average score, converted, and counts by status, stage, source, owner (top 25) and day, for the same filters. Days follow `timeZone` from the request; the range is the chosen one or the last 30 days, at most 92 days
+- [x] `npm run test:lead-list`
+
 ## Work plan (one area per day, backend fixed alongside the UI)
 
 | Day | Area | Backend focus |
 | --- | --- | --- |
 | 1 (done) | Login + registration | env, auth security, limits, speed of `authenticate` |
 | 2 (done) | Sidebar + Settings | `GET /auth/me` payload size, settings/profile endpoints, phone in profile, cache org/permissions per request |
-| next | One module per day (Leads, Inbox, Campaigns, …) | audit that module's routes for N+1 queries, missing indexes, unbounded lists (add pagination), and secrets in logs |
+| 3 (done) | Leads Centre list | validated list query, export, bulk update, indexes |
+| next | One module per day (Lead detail, Inbox, Campaigns, …) | audit that module's routes for N+1 queries, missing indexes, unbounded lists (add pagination), and secrets in logs |
 
 Rule for every area: the UI and its API are fixed together on a `fix/<area>` branch, README tracker updated, never pushed to `main`.
 

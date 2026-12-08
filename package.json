@@ -32,7 +32,8 @@
     "worker:email:prod": "node dist/workers/email.worker.js",
     "worker": "tsx src/workers/index.ts",
     "test:geo": "tsx src/scripts/test/geo.check.ts",
-    "test:profile": "tsx src/scripts/test/profile.check.ts"
+    "test:profile": "tsx src/scripts/test/profile.check.ts",
+    "test:lead-list": "tsx src/scripts/test/lead-list.check.ts"
   },
   "type": "module",
   "dependencies": {
