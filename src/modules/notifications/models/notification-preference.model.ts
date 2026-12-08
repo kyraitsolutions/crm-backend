@@ -1,4 +1,5 @@
 import { model, Schema } from "mongoose";
+import { PREFERENCE_CHANNELS } from "../types/notification-config.types.js";
 
 const PreferenceFiltersSchema = new Schema(
   {
@@ -27,7 +28,8 @@ const NotificationPreferenceSchema = new Schema(
     eventKey: { type: String, required: true, index: true },
     channel: {
       type: String,
-      enum: ["in_app", "email"],
+      // in_app / email are sent by the server; popup / sound / browser by the user's browser.
+      enum: [...PREFERENCE_CHANNELS],
       required: true,
     },
     enabled: { type: Boolean, default: true },

@@ -29,6 +29,7 @@
     "test:notification-source": "tsx src/modules/notifications/tests/source.util.check.ts",
     "test:notification-email": "tsx src/modules/notifications/tests/notification-email.check.ts",
     "test:notification-legacy": "tsx src/modules/notifications/tests/legacy-toggle.check.ts",
+    "test:notification-list": "tsx src/modules/notifications/tests/notification-list.check.ts",
     "worker:email:prod": "node dist/workers/email.worker.js",
     "worker": "tsx src/workers/index.ts",
     "test:geo": "tsx src/scripts/test/geo.check.ts",
