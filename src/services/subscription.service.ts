@@ -338,8 +338,14 @@ export class SubscriptionService {
   }
 
   async canAccessFeature(organizationId: string, feature: FeatureKey): Promise<boolean> {
-    const { subscription, plan, addons } =
-      await this.getResolvedSubscription(organizationId);
+    return this.featureAllowed(await this.getResolvedSubscription(organizationId), feature);
+  }
+
+  /** canAccessFeature on a subscription already loaded: no queries. */
+  private featureAllowed(
+    { subscription, plan, addons }: Awaited<ReturnType<SubscriptionService["getResolvedSubscription"]>>,
+    feature: FeatureKey,
+  ): boolean {
     const status = this.resolveEffectiveStatus(subscription);
 
     if (!this.isProductAccessAllowed(status)) {
@@ -466,56 +472,48 @@ export class SubscriptionService {
   }
 
   async getSnapshot(organizationId: string) {
-    const { subscription, plan, addons } =
-      await this.getResolvedSubscription(organizationId);
+    // Resolve once and reuse it: each canAccessFeature/getUsage call would load the
+    // subscription, plan and add-on again (was 61 queries, ~2.6s per GET /subscription).
+    const resolved = await this.getResolvedSubscription(organizationId);
+    const { subscription, plan, addons } = resolved;
     const status = this.resolveEffectiveStatus(subscription);
     const now = utcNow();
 
-    const features = {
-      [FEATURE.ACCOUNT_MANAGEMENT]: await this.canAccessFeature(
-        organizationId,
+    const features = Object.fromEntries(
+      [
         FEATURE.ACCOUNT_MANAGEMENT,
-      ),
-      [FEATURE.CHATBOTS]: await this.canAccessFeature(organizationId, FEATURE.CHATBOTS),
-      [FEATURE.WHATSAPP_MESSAGING]: await this.canAccessFeature(
-        organizationId,
+        FEATURE.CHATBOTS,
         FEATURE.WHATSAPP_MESSAGING,
-      ),
-      [FEATURE.LEAD_MANAGEMENT]: await this.canAccessFeature(
-        organizationId,
         FEATURE.LEAD_MANAGEMENT,
-      ),
-      [FEATURE.WEBHOOKS]: await this.canAccessFeature(organizationId, FEATURE.WEBHOOKS),
-      [FEATURE.WHATSAPP_AI_AGENT]: await this.canAccessFeature(
-        organizationId,
+        FEATURE.WEBHOOKS,
         FEATURE.WHATSAPP_AI_AGENT,
-      ),
-      [FEATURE.EMAIL_MARKETING]: await this.canAccessFeature(
-        organizationId,
         FEATURE.EMAIL_MARKETING,
-      ),
-    };
+      ].map((feature) => [feature, this.featureAllowed(resolved, feature)]),
+    ) as Record<FeatureKey, boolean>;
 
     const limits = this.normalizeLimits(plan);
+    const [teamMembers, accounts, chatbots, webhooks, period] = await Promise.all([
+      this.countSeatMetric(organizationId, USAGE_METRIC.TEAM_MEMBERS),
+      this.countSeatMetric(organizationId, USAGE_METRIC.ACCOUNTS),
+      this.countSeatMetric(organizationId, USAGE_METRIC.CHATBOTS),
+      this.countSeatMetric(organizationId, USAGE_METRIC.WEBHOOKS),
+      this.subscriptionRepository.findUsagePeriod(
+        organizationId,
+        subscription.currentPeriodStart,
+        subscription.currentPeriodEnd,
+      ),
+    ]);
+    const monthly = (metric: UsageMetric) => Number(period?.metrics?.[metric] || 0);
     const usage = {
-      teamMembers: await this.getUsage(organizationId, USAGE_METRIC.TEAM_MEMBERS),
-      accounts: await this.getUsage(organizationId, USAGE_METRIC.ACCOUNTS),
-      chatbots: await this.getUsage(organizationId, USAGE_METRIC.CHATBOTS),
-      webhooks: await this.getUsage(organizationId, USAGE_METRIC.WEBHOOKS),
-      leads: await this.getUsage(organizationId, USAGE_METRIC.LEADS),
-      whatsappMessages: await this.getUsage(
-        organizationId,
-        USAGE_METRIC.WHATSAPP_MESSAGES,
-      ),
-      aiConversations: await this.getUsage(
-        organizationId,
-        USAGE_METRIC.AI_CONVERSATIONS,
-      ),
-      emails: await this.getUsage(organizationId, USAGE_METRIC.EMAILS),
-      emailCampaigns: await this.getUsage(
-        organizationId,
-        USAGE_METRIC.EMAIL_CAMPAIGNS,
-      ),
+      teamMembers,
+      accounts,
+      chatbots,
+      webhooks,
+      leads: monthly(USAGE_METRIC.LEADS),
+      whatsappMessages: monthly(USAGE_METRIC.WHATSAPP_MESSAGES),
+      aiConversations: monthly(USAGE_METRIC.AI_CONVERSATIONS),
+      emails: monthly(USAGE_METRIC.EMAILS),
+      emailCampaigns: monthly(USAGE_METRIC.EMAIL_CAMPAIGNS),
     };
 
     const trialEndAt = subscription.trialEndAt;

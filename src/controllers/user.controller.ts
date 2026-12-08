@@ -7,11 +7,11 @@ import { HttpError } from "../utils/http.error.js";
 import { LoginDto, RegisterDto } from "../dtos/index.js";
 import { OrganizationMember } from "../models/organizationMember.model.js";
 
-import { userAggregateService, userProfileService, userService } from "../container.js";
+import { userAggregateService, userService } from "../container.js";
 import httpResponse from "../utils/http.response.js";
 import { TRole } from "../types/roles-permissions.type.js";
-import { UpdateUserProfileDto } from "../dtos/userprofile.dto.js";
-import { parsePhoneInput } from "../utils/phone.util.js";
+import { buildProfileUpdate } from "../dtos/profile-update.dto.js";
+import { UserProfileModel } from "../models/userProfile.model.js";
 
 export class UserController {
   register = async (req: Request,res: Response,next: NextFunction): Promise<void> => {
@@ -206,28 +206,17 @@ export class UserController {
   };
 
   
-  updateProfile = async (req: Request,res: Response,next: NextFunction): Promise<void> => {
+  updateProfile = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const userId = (req.user as any).id;
-      const payload={
-        ...req.body,
-        // Checked for its country, stored as E.164 (400 INVALID_PHONE otherwise).
-        phone: parsePhoneInput(req.body?.phone),
-        userId:userId,
-        address:{
-          city:req.body?.city,
-          state:req.body?.state,
-          country:req.body?.country,
-          pincode:req.body?.pincode,
-          addressLine1:req.body?.addressLine1,
-          addressLine2:req.body?.addressLine2,
-        },
-        profilePicture:req.body?.avatar
-      }
-      const updateDto = new UpdateUserProfileDto(payload);
-      const updatedUser = await userProfileService.update(userId, updateDto);
+      const set = buildProfileUpdate(req.body);
+      const updatedUser = Object.keys(set).length
+        ? await UserProfileModel.findOneAndUpdate({ userId }, { $set: set }, { new: true }).lean()
+        : await UserProfileModel.findOne({ userId }).lean();
+      if (!updatedUser) throw HttpError.notFound("Profile not found.", undefined, "PROFILE_NOT_FOUND");
+      const { _id, ...doc } = updatedUser as Record<string, unknown>;
       httpResponse(req, res, 200, "User profile updated successfully", {
-        doc: updatedUser,
+        doc: { ...doc, id: _id },
       });
     } catch (error) {
       handleRouteError("UserController", error, next, req);

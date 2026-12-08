@@ -20,43 +20,37 @@ export class UserAggregateService {
     role: { id: string; name: string; level: number },
     includes: string[],
   ): Promise<TApiResponse<TUserAggregate>> {
-    const user = await this.userService.getUserById(userId);
+    // The user, organization and permissions are independent: fetch them together.
+    const wantsPermissions = includes.includes("permissions") && role && role.id;
+    const [user, orgDetails, perms] = await Promise.all([
+      this.userService.getUserById(userId),
+      includes.includes("organization")
+        ? this.organizationService.getOrganizationMembersByUserId(userId)
+        : Promise.resolve(null),
+      !wantsPermissions
+        ? Promise.resolve([] as string[])
+        : role.name === ROLES.OWNER
+          ? Promise.resolve(["*"])
+          : rbacService.getPermissionsByRole(role.id).then(({ docs }) => docs as string[]),
+    ]);
 
-    let organization = null;
-    let perms: string[] = [];
-    let subscription = null;
-
-    if (includes.includes("organization")) {
-      const orgDetails =
-        await this.organizationService.getOrganizationMembersByUserId(userId);
-
-      if (orgDetails) organization = orgDetails?.organizationId;
-    }
-    if (includes.includes("permissions") && role && role.id) {
-      if (role?.name === ROLES.OWNER) {
-        perms = ["*"];
-      } else {
-        const { docs } = await rbacService.getPermissionsByRole(role?.id);
-        perms = docs;
-      }
-    }
+    const organization = orgDetails ? orgDetails?.organizationId : null;
 
     const orgId =
       (organization as any)?.id ||
       (organization as any)?._id ||
       (typeof organization === "string" ? organization : null);
 
-    const userSubscription =
-      await this.subscriptionService.getCurrentSubscription(userId);
-
+    // The legacy per-user subscription is only the fallback, so it is loaded only then.
+    let subscription = null;
     if (orgId) {
       try {
         subscription = await this.subscriptionService.getSnapshot(String(orgId));
       } catch {
-        subscription = userSubscription;
+        subscription = await this.subscriptionService.getCurrentSubscription(userId);
       }
     } else {
-      subscription = userSubscription;
+      subscription = await this.subscriptionService.getCurrentSubscription(userId);
     }
 
     return {

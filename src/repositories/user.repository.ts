@@ -52,6 +52,8 @@ export class UserRepository {
             firstName: "$userprofile.firstName",
             lastName: "$userprofile.lastName",
             phone: "$userprofile.phone",
+            jobTitle: "$userprofile.jobTitle",
+            timeZone: "$userprofile.timeZone",
             address: "$userprofile.address",
           },
         },

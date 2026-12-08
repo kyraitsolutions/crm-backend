@@ -150,12 +150,20 @@ Rate limits live in Redis and **fail open**: if Redis is down, sign-in and sign-
 - [ ] `drizzle-kit` scripts in `package.json` have no config (the app is Mongo-only through `repositories/`); remove or wire up
 - [ ] `development.md` says Jest is present but `npm test` is not wired
 
+### Done on `fix/sidebar-settings`: settings + speed
+
+- [x] **Speed:** `GET /subscription` ran **61 queries** (~2.6 s): every feature flag and usage figure re-loaded the subscription, plan and add-on. Now resolved once, seat counts in parallel, one usage-period read: 16 queries, ~0.3 s. Output checked identical against the old code for every organization in `kyra_dev`
+- [x] **Speed:** `GET /auth/me` (~2.85 s → ~0.4 s): embeds the same snapshot, so it got the fix above; user, organization and permissions now load in parallel, and the legacy per-user subscription is only read when it is the fallback. Response shape unchanged (mobile clients may read `subscription`)
+- [x] `POST /user/profile/update` is now a partial update: only the fields sent change (address as `address.city` …). Before, a form that didn't send the address blanked it. Inputs validated with Zod (`dtos/profile-update.dto.ts`): name lengths, photo must be an http(s) URL (`javascript:` refused), phone → E.164 (`INVALID_PHONE`), unknown fields ignored. 400 `INVALID_PROFILE` with a readable message
+- [x] Profile `timeZone` (IANA name, validated) and `jobTitle` returned by `/auth/me`
+- [x] `npm run test:profile`
+
 ## Work plan (one area per day, backend fixed alongside the UI)
 
 | Day | Area | Backend focus |
 | --- | --- | --- |
 | 1 (done) | Login + registration | env, auth security, limits, speed of `authenticate` |
-| 2 | Sidebar + Settings | `GET /auth/me` payload size, settings/profile endpoints, phone in profile, cache org/permissions per request |
+| 2 (done) | Sidebar + Settings | `GET /auth/me` payload size, settings/profile endpoints, phone in profile, cache org/permissions per request |
 | next | One module per day (Leads, Inbox, Campaigns, …) | audit that module's routes for N+1 queries, missing indexes, unbounded lists (add pagination), and secrets in logs |
 
 Rule for every area: the UI and its API are fixed together on a `fix/<area>` branch, README tracker updated, never pushed to `main`.

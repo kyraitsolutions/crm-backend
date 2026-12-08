@@ -10,6 +10,8 @@ const userProfileSchema = new Schema(
     profilePicture: { type: String },
     phone: { type: String },
     jobTitle: { type: String, trim: true },
+    /** IANA zone, e.g. "Asia/Kolkata" (Settings → Profile). Empty: the browser's own. */
+    timeZone: { type: String, trim: true },
     address: {
       city: { type: String },
       state: { type: String },

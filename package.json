@@ -31,7 +31,8 @@
     "test:notification-legacy": "tsx src/modules/notifications/tests/legacy-toggle.check.ts",
     "worker:email:prod": "node dist/workers/email.worker.js",
     "worker": "tsx src/workers/index.ts",
-    "test:geo": "tsx src/scripts/test/geo.check.ts"
+    "test:geo": "tsx src/scripts/test/geo.check.ts",
+    "test:profile": "tsx src/scripts/test/profile.check.ts"
   },
   "type": "module",
   "dependencies": {
