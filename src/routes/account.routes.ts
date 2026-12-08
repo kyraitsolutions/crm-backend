@@ -209,6 +209,7 @@ export class AccountRouter {
     this.router.get(
       "/:accountId/lead/:leadId/ai-summary",
       AuthMiddleware.authenticate,
+      requirePermission("leads.view"),
       this.leadController.getLeadSummary.bind(this.leadController),
     );
 

@@ -180,7 +180,7 @@ Rate limits live in Redis and **fail open**: if Redis is down, sign-in and sign-
 - [x] Reviewed `GET /notifications`, `PATCH /notifications/:id/read`, `POST /notifications/read-all`: scoped to the signed-in user's organization (the `:organizationId` in the URL is ignored when the token has one), list capped at 100, no change needed
 - [x] Indexes `{ organizationId, createdAt: -1 }` and `{ organizationId, isRead }`: the panel's list and unread count filter by organization only, so the existing `organizationId + accountId + …` indexes could not serve the sort (in-memory sort of every notification in the organization). Mongoose builds them on start-up (`autoIndex` is not turned off anywhere)
 
-### On `fix/notification-settings`: notification preferences, Notifications page API, lead form fixes
+### Done on `fix/notification-settings`: notification preferences, Notifications page API, lead form fixes
 
 - [x] **Personal notifications no longer go to everyone:** `GET /notification`, unread count, `PATCH /:id/read` and `POST /read-all` cover the organization's shared notifications plus the signed-in user's own (`recipientId`). Before, "Lead assigned to you" showed in every teammate's bell and "Mark all read" marked it for them
 - [x] `GET /notification/:orgId?page=&limit=&module=&unread=1&q=` for the Notifications page: 20 per page (max 50, page ≤ 1000), category filter (older rows matched by event key / type), unread only, search in title and body (escaped, ≤ 100 chars). Returns `docs, total, hasMore, unreadCount, unreadByModule`. Without those params the bell's list is unchanged
@@ -188,6 +188,11 @@ Rate limits live in Redis and **fail open**: if Redis is down, sign-in and sign-
 - [x] `PUT /notification/preferences`: at most 500 rows per request; filters cleaned (known sources, booleans, score 0–100) instead of stored as sent. `PUT /notification/settings`: quiet hours must be `HH:mm`, digest instant / hourly / daily, time zone must exist
 - [x] **Lead forms:** delete, view and update of a missing form (or a bad id) returned 500 (the DTO read `_id` of null); now 404 "Lead form not found". Activity log names the deleted form by its title
 - [x] `npm run test:notification-list` (visibility, page query, module grouping, channels). Note: `test:notification-email` hangs before and after this change (it waits on a connection), so it is not part of this pass
+
+### On `fix/lead-detail` (not pushed yet): lead details API
+
+- [x] `GET /account/:accountId/lead/:leadId/details` returns 404 "Lead not found" for a bad id or a lead in another account (a bad id threw a 500 cast error; a missing lead returned 200 with no data)
+- [x] `GET /account/:accountId/lead/:leadId/ai-summary` now needs the `leads.view` permission (any signed-in user could call it) and returns 404 instead of sending an empty lead to the AI
 
 ## Work plan (one area per day, backend fixed alongside the UI)
 
@@ -197,8 +202,9 @@ Rate limits live in Redis and **fail open**: if Redis is down, sign-in and sign-
 | 2 (done) | Sidebar + Settings | `GET /auth/me` payload size, settings/profile endpoints, phone in profile, cache org/permissions per request |
 | 3 (done) | Leads Centre list | validated list query, export, bulk update, indexes |
 | 4 (done) | Notification bell panel | notification list/unread indexes |
-| 5 | Notification settings + Notifications page | per-user visibility, paged list, browser channels, validation |
-| next | Lead detail, Inbox, Contacts, Campaigns, Dashboard home | audit that module's routes for N+1 queries, missing indexes, unbounded lists (add pagination), and secrets in logs |
+| 5 (done) | Notification settings + Notifications page | per-user visibility, paged list, browser channels, validation |
+| 6 | Lead detail | 404 for missing leads, permission on AI summary |
+| next | Inbox, Contacts, Campaigns, Dashboard home | audit that module's routes for N+1 queries, missing indexes, unbounded lists (add pagination), and secrets in logs |
 
 Rule for every area: the UI and its API are fixed together on a `fix/<area>` branch, README tracker updated, never pushed to `main`.
 

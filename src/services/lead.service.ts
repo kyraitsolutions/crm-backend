@@ -1,3 +1,4 @@
+import { isValidObjectId } from "mongoose";
 import { LeadRespository } from "../repositories/lead.respository.js";
 import { Lead, LeadModel } from "../models/lead.model.js";
 import { GeminiAIUtil } from "../ai/ai.service.js";
@@ -425,11 +426,17 @@ export class LeadService {
   }
 
   // The lead list moved to LeadListService (validated query, owners, counts).
-  async getLead(accountId: string, leadId: string): Promise<any | null> {
-    return await this.leadRepository.getLeadById(accountId, leadId);
+  /** One lead of this account; 404 for a bad id or a lead in another account. */
+  async getLead(accountId: string, leadId: string): Promise<any> {
+    if (!isValidObjectId(leadId) || !isValidObjectId(accountId)) {
+      throw HttpError.notFound("Lead not found");
+    }
+    const lead = await this.leadRepository.getLeadById(accountId, leadId);
+    if (!lead) throw HttpError.notFound("Lead not found");
+    return lead;
   }
   async getLeadSummary(accountId: string, leadId: string): Promise<any> {
-    const lead = await this.leadRepository.getLeadById(accountId, leadId);
+    const lead = await this.getLead(accountId, leadId);
 
     // For Gemini
     const prompt = leadSummaryPrompt(lead);
