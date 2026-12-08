@@ -189,10 +189,11 @@ Rate limits live in Redis and **fail open**: if Redis is down, sign-in and sign-
 - [x] **Lead forms:** delete, view and update of a missing form (or a bad id) returned 500 (the DTO read `_id` of null); now 404 "Lead form not found". Activity log names the deleted form by its title
 - [x] `npm run test:notification-list` (visibility, page query, module grouping, channels). Note: `test:notification-email` hangs before and after this change (it waits on a connection), so it is not part of this pass
 
-### On `fix/lead-detail` (not pushed yet): lead details API
+### On `fix/lead-detail`: lead details API
 
 - [x] `GET /account/:accountId/lead/:leadId/details` returns 404 "Lead not found" for a bad id or a lead in another account (a bad id threw a 500 cast error; a missing lead returned 200 with no data)
 - [x] `GET /account/:accountId/lead/:leadId/ai-summary` now needs the `leads.view` permission (any signed-in user could call it) and returns 404 instead of sending an empty lead to the AI
+- [x] N10 / N11 recheck (frontend): no API change needed. `GET /subscription` always sends `billing`; the My plan crash came from the page assuming it, now fixed in the frontend
 
 ## Work plan (one area per day, backend fixed alongside the UI)
 
