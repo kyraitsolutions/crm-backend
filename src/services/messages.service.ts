@@ -18,36 +18,30 @@ export class MessageService {
     this.messageRepository = new MessageRepository();
   }
 
+  /**
+   * Public history for the website chat widget (no login). Only chat-bot conversations
+   * are served: WhatsApp / Instagram chats are read through the signed-in inbox API
+   * (/account/:accountId/inbox/...). Capped at the latest 200 messages.
+   */
   public async getMessagesByConversationId(
     conversationId: string,
   ): Promise<TPaginatedResponse<TMessage>> {
-    const session = await mongoose.startSession();
-    try {
-      session.startTransaction();
-      const messages =
-        await this.messageRepository.getMessagesByConversationId(
-          conversationId,
-        );
-
-      await this.conversationRepository.updateConversation(
-        conversationId,
-        { unreadCount: 0 },
-        {
-          session,
-          resetUnread: true,
-          incrementUnread: false,
-          updateLastMessage: false,
-        },
-      );
-
-      await session.commitTransaction();
-      return {
-        docs: messages,
-      };
-    } catch (error) {
-      await session.abortTransaction();
-      throw error;
+    if (!mongoose.Types.ObjectId.isValid(conversationId)) {
+      throw HttpError.notFound("Conversation not found");
     }
+    const { ConversationModel } = await import("../models/conversations.model.js");
+    const conversation = await ConversationModel.findOne({ _id: conversationId, isDeleted: false })
+      .select("platform")
+      .lean<{ platform?: string }>();
+    if (!conversation || conversation.platform !== "chatbot") {
+      throw HttpError.notFound("Conversation not found");
+    }
+    const { MessageModel } = await import("../models/messages.model.js");
+    const latest = await MessageModel.find({ conversationId })
+      .sort({ createdAt: -1 })
+      .limit(200)
+      .lean();
+    return { docs: latest.reverse() as unknown as TMessage[] };
   }
   public async saveMessage(payload: any) {
     const session = await mongoose.startSession();
@@ -87,7 +81,8 @@ export class MessageService {
           payload?.searchText ||
           convo?.lastMessage?.text ||
           "";
-        if (account?.organizationId) {
+        // Blocked in the inbox: keep the message, but don't alert anyone.
+        if (account?.organizationId && !convo?.isBlocked) {
           const assigneeId =
             convo?.metadata?.liveChat?.assigneeId ||
             convo?.assigneeId ||

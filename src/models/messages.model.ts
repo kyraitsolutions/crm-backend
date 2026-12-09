@@ -249,6 +249,9 @@ const MessageSchema = new Schema(
   },
 );
 
+// Inbox: a chat's messages a page at a time, newest first.
+MessageSchema.index({ conversationId: 1, createdAt: -1 });
+
 // Dashboard: WhatsApp sent, busiest hours and reply times per account.
 MessageSchema.index({ accountId: 1, createdAt: -1 });
 

@@ -1,3 +1,4 @@
+import { escapeRegex } from "../dtos/lead-list.dto.js";
 // services/conversation.service.ts
 
 import mongoose, { FilterQuery } from "mongoose";
@@ -150,7 +151,7 @@ export class ConversationService {
 
     if (search) {
       const matchedMessages =
-        await this.messageRepository.searchConversationIdsByMessageText(search);
+        await this.messageRepository.searchConversationIdsByMessageText(search, accountId);
 
       const conversationIds = [
         ...new Set(
@@ -174,25 +175,25 @@ export class ConversationService {
       filter.$or = [
         {
           visitorId: {
-            $regex: search,
+            $regex: escapeRegex(String(search).slice(0, 100)),
             $options: "i",
           },
         },
         {
           "contact.name": {
-            $regex: search,
+            $regex: escapeRegex(String(search).slice(0, 100)),
             $options: "i",
           },
         },
         {
           "contact.phoneNumber": {
-            $regex: search,
+            $regex: escapeRegex(String(search).slice(0, 100)),
             $options: "i",
           },
         },
         {
           "lastMessage.text": {
-            $regex: search,
+            $regex: escapeRegex(String(search).slice(0, 100)),
             $options: "i",
           },
         },

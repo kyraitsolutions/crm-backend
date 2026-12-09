@@ -220,6 +220,16 @@ Rule for every area: the UI and its API are fixed together on a `fix/<area>` bra
 | `tsx`, `concurrently`, `cross-env` | Used by npm scripts | Move to `devDependencies` |
 | `@types/*` (8 packages) | Wrong section | Move to `devDependencies` |
 
+### On `fix/inbox`: inbox API + live chat security
+
+- [x] `GET /account/:accountId/inbox/conversations` (view, channel, search incl. message text, counts per channel/view, paging), `GET .../:id`, `GET .../:id/messages` (40 per page, newest first, `before` cursor, notes included; marks read), `POST .../:id/read`, `POST .../:id/notes`, `PATCH .../:id` (status, assignee, block; writes activity events). Socket event `INBOX_NOTE`
+- [x] Security: the old conversation list was public and readable for any account; delete/update had no account check; search ran an unescaped regex across every account. All now require sign-in, the `liveChat` permission and the caller's own account
+- [x] The public widget history only serves chatbot conversations, newest 200, no longer clears the CRM unread count, and no longer leaks a database session
+- [x] Blocking a contact now stops bot replies and alerts
+- [x] Indexes: messages `{conversationId, createdAt}`, conversations `{accountId, platform, updatedAt}`
+- [x] `npm run test:inbox`
+- [ ] The embed widget (chatbot.kyraitsolutions.com) is outside this repo; history is still readable by conversation id. A visitor token is recommended
+
 ### On `fix/dashboard`: dashboard API
 
 - [x] **`GET /account/:accountId/dashboard?range=today|7d|30d|90d|custom&from=YYYY-MM-DD&to=YYYY-MM-DD&tz=Asia/Kolkata`**: everything the dashboard home shows in one call (KPIs with previous-period change, leads per day, by source with won, funnel from the configured lead stages, busiest hours, chats by channel, recent leads / chats, alerts, agents). Days and hours follow the user's time zone (validated; bad zone → UTC); custom ranges up to 366 days (`400 DASHBOARD_INVALID` otherwise)

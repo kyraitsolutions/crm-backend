@@ -10,6 +10,7 @@ import { parseQueryParams } from "../utils/query.utils.js";
 import { asEntityId } from "../utils/request-context.utils.js";
 import { HttpError } from "../utils/http.error.js";
 import { routeParam } from "../utils/route-param.js";
+import { dashboardService } from "../services/dashboard.service.js";
 
 export class ConversationController {
   private service: ConversationService;
@@ -58,6 +59,7 @@ export class ConversationController {
   ) {
     try {
       const accountId = routeParam(req.params.accountId);
+      await dashboardService.assertAccount(accountId, req.user?.organizationId);
       const query = parseQueryParams(req.query, {
         allowedFilters: ["platform"],
       });
@@ -100,6 +102,7 @@ export class ConversationController {
           : [];
       const userId = asEntityId(req.user?.id);
       if (!userId) throw HttpError.unauthorized("Unauthorized");
+      await dashboardService.assertAccount(accountId, req.user?.organizationId);
 
       const result = await this.service.deleteConversations(
         accountId,
@@ -123,6 +126,7 @@ export class ConversationController {
       const accountId = routeParam(req.params.accountId);
       const conversationId = routeParam(req.params.conversationId);
       const organizationId = asEntityId(req.user?.organizationId);
+      await dashboardService.assertAccount(accountId, req.user?.organizationId);
       const result = await this.service.updateConversationProfile(
         accountId,
         conversationId,
