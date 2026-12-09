@@ -1,5 +1,7 @@
 import { Router } from "express";
 import { AuthMiddleware } from "../../../middleware/auth.middleware.js";
+import { requirePermission } from "../../../middleware/authorization.middleware.js";
+import { accountGuard } from "../middleware/account-guard.js";
 import { WhatsAppIntegrationController } from "../controllers/integration.whatsapp.controller.js";
 
 export class WhatsAppIntegrationRouter {
@@ -16,6 +18,8 @@ export class WhatsAppIntegrationRouter {
     this.router.post(
       "/connect",
       AuthMiddleware.authenticate,
+      requirePermission(["whatsapp.edit", "integrations.edit"]),
+      accountGuard("body"),
       this.controller.connect.bind(this.controller),
     );
 
@@ -23,6 +27,8 @@ export class WhatsAppIntegrationRouter {
     this.router.post(
       "/disconnect",
       AuthMiddleware.authenticate,
+      requirePermission(["whatsapp.edit", "integrations.edit"]),
+      accountGuard("body"),
       this.controller.disconnect.bind(this.controller),
     );
   }

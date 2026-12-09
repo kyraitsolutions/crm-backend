@@ -228,6 +228,11 @@ Rule for every area: the UI and its API are fixed together on a `fix/<area>` bra
 | `tsx`, `concurrently`, `cross-env` | Used by npm scripts | Move to `devDependencies` |
 | `@types/*` (8 packages) | Wrong section | Move to `devDependencies` |
 
+### On `fix/integrations`: integrations overview + workspace checks
+
+- [x] `GET /api/integration/:accountId`: one call for Settings › Integrations. Per integration (whatsapp, facebook, instagram, website_chat, lead_forms, webhooks, email): `status` (connected / not_connected / built_in / needs_attention), `integrationId`, `connectedAt`, `details` (WhatsApp number, display name, quality, messaging limit, business, WABA; Facebook Pages and lead subscription; Instagram accounts; bot / form / token counts, token last use) and `stats` (chats and leads in the last 30 days). Never returns tokens. `services/integration-hub.service.ts`
+- [x] **Security:** `GET /integration/:accountId/:provider` had its permission check commented out and never checked the workspace's organisation, so any signed-in user could read another workspace's WhatsApp / Meta connection by id. WhatsApp connect / disconnect had no permission check, and Meta / WhatsApp connect / disconnect trusted `accountId` from the body (`requirePermission` only reads the URL and lets owners through). New `middleware/account-guard.ts` checks the workspace belongs to the caller's organisation on all of these; WhatsApp routes now need `whatsapp.edit` or `integrations.edit`
+
 ### On `fix/lead-forms`: lead forms that collect leads
 
 - [x] **Public API (no sign-in):** `GET /api/public/forms/:formId` (title, description, button, fields; 404 when off or missing) and `POST /api/public/forms/:formId/submit` `{ values: { key: value }, website: "" }`. The answers are checked against the form itself (`dtos/lead-form.dto.ts › parseSubmission`): required fields, email shape, phone → E.164, dropdown choice in the list, consent ticked, lengths; every problem comes back at once in `errors[0].fields`. Rate limit 10 per visitor per form per 10 minutes (Redis); a filled hidden `website` field is accepted and dropped (bots)

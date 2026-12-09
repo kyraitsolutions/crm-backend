@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { accountGuard } from "../middleware/account-guard.js";
 import { AuthMiddleware } from "../../../middleware/auth.middleware.js";
 import { requirePermission } from "../../../middleware/authorization.middleware.js";
 import { MetaIntegrationController } from "../controllers/integration.meta.controller.js";
@@ -20,6 +21,7 @@ export class MetaIntegrationRouter {
       "/auth/connect",
       AuthMiddleware.authenticate,
       requirePermission([...metaEdit]),
+      accountGuard("body"),
       this.controller.connect.bind(this.controller),
     );
 
@@ -32,6 +34,7 @@ export class MetaIntegrationRouter {
       "/auth/disconnect",
       AuthMiddleware.authenticate,
       requirePermission([...metaEdit]),
+      accountGuard("body"),
       this.controller.disconnect.bind(this.controller),
     );
 
