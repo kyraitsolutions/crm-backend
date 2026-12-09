@@ -4,8 +4,9 @@
   "scripts": {
     "dev": "cross-env NODE_ENV=development concurrently \"npm:dev:server\"",
     "production": "cross-env NODE_ENV=production concurrently \"npm:dev:server\"",
-    "dev:server": "tsx watch --include .env src/server.ts",
-    "dev:worker": "cross-env NODE_ENV=development tsx watch src/workers/email.worker.ts",
+    "dev:server": "node --watch-path=src --watch-path=.env --watch-preserve-output --import tsx src/server.ts",
+    "dev:worker": "cross-env NODE_ENV=development node --watch-path=src --watch-path=.env --watch-preserve-output --import tsx src/workers/index.ts",
+    "dev:all": "cross-env NODE_ENV=development concurrently -n api,worker -c blue,magenta \"npm:dev:server\" \"npm:dev:worker\"",
     "play": "tsx src/playground.ts",
     "build": "cross-env NODE_OPTIONS=--max-old-space-size=1536 tsc",
     "start": "cross-env NODE_ENV=production node dist/server.js",

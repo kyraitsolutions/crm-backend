@@ -10,10 +10,18 @@ Node.js + TypeScript, Express 5, MongoDB (Mongoose), Passport (local, Google, JW
 ```bash
 npm install
 cp .env.example .env   # every variable is listed and grouped there
-npm run dev            # API with watch (tsx)
-npm run worker         # background workers
+npm run dev            # API; restarts when src/ or .env changes
+npm run dev:all        # API + background workers, both restarting on src/ or .env changes
+npm run worker         # background workers only (no watch)
 npm run build && npm start   # production
 ```
+
+**Restart on env changes (local only).** `dev:server` / `dev:worker` run
+`node --watch-path=src --watch-path=.env --watch-preserve-output --import tsx <entry>`, so saving `.env`
+restarts the process. Only list env files that exist: Node stops at start-up when a `--watch-path` is missing
+(add `--watch-path=.env.development` if you use one). The old `tsx watch --include .env` never fired: tsx skips
+dot-files in `--include`. In production nothing watches: `npm start` reads env once at boot, so after changing
+env on the server, restart the process (no rebuild needed for the API).
 
 ### Environment ("env washer")
 
@@ -219,6 +227,10 @@ Rule for every area: the UI and its API are fixed together on a `fix/<area>` bra
 | `pdf-parse` | Used indirectly | Needed by LangChain `PDFLoader`; keep |
 | `tsx`, `concurrently`, `cross-env` | Used by npm scripts | Move to `devDependencies` |
 | `@types/*` (8 packages) | Wrong section | Move to `devDependencies` |
+
+### On `fix/layout-env-pending`: dev restart on env changes
+
+- [x] `npm run dev` restarts the API when `.env` changes (`node --watch-path`); new `npm run dev:all` runs the API and the workers (`src/workers/index.ts`: email, WhatsApp, follow-up reminders, subscriptions) together, both watching
 
 ### On `fix/inbox-followups`: reply-window tabs, follow-ups, lead ↔ chat, alerts
 
