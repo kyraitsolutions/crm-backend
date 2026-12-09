@@ -37,7 +37,9 @@
     "test:profile": "tsx src/scripts/test/profile.check.ts",
     "test:lead-list": "tsx src/scripts/test/lead-list.check.ts",
     "test:dashboard": "tsx src/scripts/test/dashboard.check.ts",
-    "test:inbox": "tsx src/scripts/test/inbox.check.ts"
+    "test:inbox": "tsx src/scripts/test/inbox.check.ts",
+    "test:lead-form": "tsx src/scripts/test/lead-form.check.ts",
+    "migrate:lead-form-indexes": "tsx src/scripts/migrate/lead-form-indexes.ts"
   },
   "type": "module",
   "dependencies": {

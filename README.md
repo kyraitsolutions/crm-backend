@@ -228,6 +228,15 @@ Rule for every area: the UI and its API are fixed together on a `fix/<area>` bra
 | `tsx`, `concurrently`, `cross-env` | Used by npm scripts | Move to `devDependencies` |
 | `@types/*` (8 packages) | Wrong section | Move to `devDependencies` |
 
+### On `fix/lead-forms`: lead forms that collect leads
+
+- [x] **Public API (no sign-in):** `GET /api/public/forms/:formId` (title, description, button, fields; 404 when off or missing) and `POST /api/public/forms/:formId/submit` `{ values: { key: value }, website: "" }`. The answers are checked against the form itself (`dtos/lead-form.dto.ts › parseSubmission`): required fields, email shape, phone → E.164, dropdown choice in the list, consent ticked, lengths; every problem comes back at once in `errors[0].fields`. Rate limit 10 per visitor per form per 10 minutes (Redis); a filled hidden `website` field is accepted and dropped (bots)
+- [x] A submission becomes a lead through `LeadService.createLeadWs` (plan limit, contact sync, activity log "web form", automations, New lead notification): `source { name: "webform", formId }`, contact fields on the lead, the rest in `customFields`, assigned to the form's **owner** (`ownerId`, must be a team member), IP and browser in `meta`
+- [x] Builder API reworked (`services/form.service.ts`): zod validation (`parseLeadFormCreate` / `parseLeadFormUpdate`), field types text / textarea / email / phone / dropdown / checkbox / consent, built-in `company`, `buttonText`, `ownerId`; list and detail include `submissions`, `lastSubmissionAt` and the public `fields`; account checked against the user's organisation; "link" CTA saved as `open_website` (was rejected by the model)
+- [x] **Form names are unique per workspace** (index `{ accountId, formName }`); they were unique across every customer. New forms get a free name from the title ("request-a-demo", "-2", …)
+- [ ] **Run once per database before deploying:** `npm run migrate:lead-form-indexes` (dry run), then `npm run migrate:lead-form-indexes -- --apply`. It drops the old global `formName_1` index; until then a second workspace still can't reuse a name
+- Tests: `npm run test:lead-form` (form rules, public fields order and old forms, submission cleaning, all errors at once, email-or-phone)
+
 ### On `fix/lead-followups`: next follow-up in the lead list
 
 - [x] `POST /account/:id/leads` rows carry `nextFollowUp` `{ id, title, dueAt, fromChat, open }`: the earliest open follow-up on the lead **or on its chats**

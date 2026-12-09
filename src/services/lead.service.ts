@@ -204,7 +204,8 @@ export class LeadService {
     }
   }
 
-  async createLeadWs(lead: Lead): Promise<Lead> {
+  /** A lead from outside the app (chatbot, public lead form): no signed-in user. */
+  async createLeadWs(lead: Lead, actorName = "chatbot"): Promise<Lead> {
     const account = await this.accountRepository.findOne(String(lead.accountId));
     await this.assertLeadCapacity(account?.organizationId && String(account.organizationId));
     const created = await this.leadRepository.create(lead);
@@ -217,7 +218,7 @@ export class LeadService {
         organizationId: String(account.organizationId),
         entityType: "lead",
         entityId: leadId,
-        actor: { type: "system", name: "chatbot" },
+        actor: { type: "system", name: actorName },
         metadata: {
           leadName: (created as any)?.name,
           source: (created as any)?.source?.name,
