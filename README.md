@@ -219,3 +219,14 @@ Rule for every area: the UI and its API are fixed together on a `fix/<area>` bra
 | `pdf-parse` | Used indirectly | Needed by LangChain `PDFLoader`; keep |
 | `tsx`, `concurrently`, `cross-env` | Used by npm scripts | Move to `devDependencies` |
 | `@types/*` (8 packages) | Wrong section | Move to `devDependencies` |
+
+### On `fix/dashboard`: dashboard API
+
+- [x] **`GET /account/:accountId/dashboard?range=today|7d|30d|90d|custom&from=YYYY-MM-DD&to=YYYY-MM-DD&tz=Asia/Kolkata`**: everything the dashboard home shows in one call (KPIs with previous-period change, leads per day, by source with won, funnel from the configured lead stages, busiest hours, chats by channel, recent leads / chats, alerts, agents). Days and hours follow the user's time zone (validated; bad zone → UTC); custom ranges up to 366 days (`400 DASHBOARD_INVALID` otherwise)
+- [x] Fast: one `$facet` pass each over leads, messages and email recipients; chat numbers as indexed counts; a failing card returns empty instead of failing the page; result cached in Redis for 60 s per account / range / zone (fails open)
+- [x] New indexes (built in the background on deploy): messages `{accountId, createdAt}`, conversations `{accountId, status}` and `{accountId, createdAt}`, email recipients `{accountId, sentAt}`, tasks `{accountId, status, dueDate}`
+- [x] Avg response = customer message → first reply by a person (bots excluded, replies after 7 days ignored), using `$setWindowFields` (MongoDB 5+; shows "—" on older servers)
+- [x] **Security:** `/overview`, `/search` and the new `/dashboard` had no permission check, and owners could read **any** workspace's numbers by changing the account id (owners skip the per-account check). Now: a view permission is required, and the account must belong to the caller's organisation (`404` otherwise)
+- [x] **Security:** `/search` built a regex from the raw query (`(a+)+$` could stall the database). Escaped and capped at 100 characters; deleted leads no longer appear
+- [x] `/search` (top-bar Ctrl K search) returns only the fields shown (name, email, phone, company, stage), newest first, 6 leads and 6 contacts, as `{ doc, docs }` (the old box read `doc` and never showed results)
+- [x] `npm run test:dashboard` (time zones incl. DST and UTC+14, periods, custom ranges, funnel, heatmap, changes)

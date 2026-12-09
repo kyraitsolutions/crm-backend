@@ -213,9 +213,19 @@ export class AccountRouter {
       this.leadController.getLeadSummary.bind(this.leadController),
     );
 
+    // Dashboard home. Any of these lets a teammate see it; requirePermission also checks
+    // they belong to the account, and the service checks the account is in their organisation.
+    this.router.get(
+      "/:accountId/dashboard",
+      AuthMiddleware.authenticate,
+      requirePermission(["leads.view", "contacts.view", "liveChat.view", "whatsapp.view", "emailMarketing.view", "whatsappMarketing.view"]),
+      this.analyticsController.getHome.bind(this.analyticsController),
+    );
+
     this.router.get(
       "/:accountId/overview",
       AuthMiddleware.authenticate,
+      requirePermission(["leads.view", "contacts.view", "liveChat.view", "whatsapp.view", "emailMarketing.view", "whatsappMarketing.view"]),
       this.analyticsController.getOverviewDashboard.bind(
         this.analyticsController,
       ),
@@ -226,6 +236,7 @@ export class AccountRouter {
     this.router.get(
       "/:accountId/search",
       AuthMiddleware.authenticate,
+      requirePermission(["leads.view", "contacts.view"]),
       this.analyticsController.getSearch.bind(this.analyticsController),
     );
 

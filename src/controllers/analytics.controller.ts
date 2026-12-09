@@ -2,6 +2,8 @@
 import { Request, Response, NextFunction } from "express";
 import { handleRouteError } from "../utils/asyncHandler.js";
 import AnalyticsService from "../services/analytics.service.js";
+import { dashboardService } from "../services/dashboard.service.js";
+import { parseDashboardQuery } from "../dtos/dashboard.dto.js";
 import httpResponse from "../utils/http.response.js";
 import { routeParam } from "../utils/route-param.js";
 
@@ -19,6 +21,7 @@ export default class AnalyticsController {
   ) => {
     try {
       const accountId = routeParam(req.params.accountId);
+      await dashboardService.assertAccount(accountId, req.user?.organizationId);
       const dashboardFilters = {
         module: req.query.module as string,
         range: req.query.range as string,
@@ -34,6 +37,19 @@ export default class AnalyticsController {
       httpResponse(req, res, 200, "Analytics fetched", {
         doc: analytics,
       });
+    } catch (err) {
+      handleRouteError("AnalyticsController", err, next, req);
+    }
+  };
+
+  /** Dashboard home (Figma N4): every card in one cached call. */
+  getHome = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const accountId = routeParam(req.params.accountId);
+      const query = parseDashboardQuery(req.query);
+      const doc = await dashboardService.getHome(accountId, req.user?.organizationId, query);
+      res.setHeader("Cache-Control", "private, max-age=30");
+      httpResponse(req, res, 200, "Dashboard fetched", { doc });
     } catch (err) {
       handleRouteError("AnalyticsController", err, next, req);
     }
@@ -68,8 +84,10 @@ export default class AnalyticsController {
         try {
             const accountId = routeParam(req.params.accountId);
             const {query} = req.query; // you may accept range filters here
+            await dashboardService.assertAccount(accountId, req.user?.organizationId);
             const result = await this.analyticsService.getSearch(accountId, query);
-            httpResponse(req, res, 200, "Global search result fetched", { docs: result });
+            // `doc` for the search window; `docs` kept for older clients.
+            httpResponse(req, res, 200, "Global search result fetched", { doc: result, docs: result });
         } catch (err) {
             handleRouteError("AnalyticsController", err, next, req);
         }

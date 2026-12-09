@@ -207,6 +207,11 @@ conversationSchema.index({
   updatedAt: -1,
 });
 
+// Dashboard: open / waiting chats per account.
+conversationSchema.index({ accountId: 1, status: 1 });
+// Dashboard: chats started in a period, per channel.
+conversationSchema.index({ accountId: 1, createdAt: -1 });
+
 export const ConversationModel = mongoose.model(
   "Conversation",
   conversationSchema,

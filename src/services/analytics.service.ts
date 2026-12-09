@@ -1,6 +1,7 @@
 import { Types } from "mongoose";
 import { ContactModel } from "../models/contact.model.js";
 import { LeadModel } from "../models/lead.model.js";
+import { escapeRegex } from "../dtos/lead-list.dto.js";
 // analytics.service.ts
 
 import AnalyticsRepository from "../repositories/analytics.repository.js";
@@ -671,11 +672,13 @@ export default class AnalyticsService {
 
     if (!search) return [];
 
-    const regex = new RegExp(search, "i");
+    // Escaped and capped: a raw pattern like "(a+)+$" could stall the database.
+    const regex = new RegExp(escapeRegex(search.slice(0, 100)), "i");
 
     const objectAccountId = new Types.ObjectId(accountId);
     const queryToSearch = {
       accountId: objectAccountId,
+      isDeleted: { $ne: true },
       $or: [
         {
           name: {
@@ -695,8 +698,9 @@ export default class AnalyticsService {
       ],
     };
     const [leads, contacts] = await Promise.all([
-      LeadModel.find(queryToSearch).limit(5).lean(),
-      ContactModel.find(queryToSearch).limit(5).lean(),
+      // Only what the search list shows.
+      LeadModel.find(queryToSearch).select("name email phone company stage source.name").sort({ createdAt: -1 }).limit(6).lean(),
+      ContactModel.find(queryToSearch).select("name email phone").sort({ createdAt: -1 }).limit(6).lean(),
     ]);
 
     // console.log("Leads",leads,contacts)

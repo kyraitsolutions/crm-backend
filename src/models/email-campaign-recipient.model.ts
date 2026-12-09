@@ -87,6 +87,8 @@ schema.index({ campaignId: 1, email: 1 }, { unique: true });
 schema.index({ campaignId: 1, status: 1 });
 schema.index({ idempotencyKey: 1 }, { unique: true });
 schema.index({ organizationId: 1, email: 1 });
+// Dashboard: email open rate per account and period.
+schema.index({ accountId: 1, sentAt: -1 });
 
 export const EmailCampaignRecipientModel = model<EmailCampaignRecipient>(
   "EmailCampaignRecipient",

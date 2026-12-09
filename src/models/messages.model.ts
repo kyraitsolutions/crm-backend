@@ -249,6 +249,9 @@ const MessageSchema = new Schema(
   },
 );
 
+// Dashboard: WhatsApp sent, busiest hours and reply times per account.
+MessageSchema.index({ accountId: 1, createdAt: -1 });
+
 MessageSchema.index({
   searchText: "text",
 });
