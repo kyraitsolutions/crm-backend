@@ -105,6 +105,8 @@ export class FollowUpService {
     const assigneeId = body.assigneeId ?? actor.id ?? null;
     if (assigneeId) await this.assertMember(assigneeId, actor.organizationId);
     const title = body.title || `Follow up with ${this.whoOf(entityType, entity)}`;
+    // A chat's follow-up also carries its lead, so the Leads Centre list finds it in one query.
+    const linkedLead = entityType === "conversation" ? await this.leadForConversation(accountId, entity) : null;
 
     const task = await Task.create({
       organizationId: account.organizationId,
@@ -118,7 +120,7 @@ export class FollowUpService {
       entityType,
       entityId: oid(entityId),
       source: { type: "manual" },
-      metadata: { kind: "follow_up" },
+      metadata: { kind: "follow_up", ...(linkedLead ? { leadId: linkedLead._id } : {}) },
     });
 
     if (entityType === "conversation") await this.timelineEvent(accountId, entityId, actor, `Follow-up added: ${title}`);
@@ -284,13 +286,27 @@ export class FollowUpService {
     if (entityType === "conversation") {
       const convo = await this.conversation(accountId, entityId);
       const lead = await this.leadForConversation(accountId, convo);
-      if (lead) or.push({ entityType: "lead", entityId: lead._id });
+      if (lead) {
+        or.push({ entityType: "lead", entityId: lead._id });
+        await this.stampLead(accountId, [convo._id], lead._id);
+      }
     } else {
       const lead = await this.lead(accountId, entityId);
       const convos = await this.conversationsForLead(accountId, lead);
-      if (convos.length) or.push({ entityType: "conversation", entityId: { $in: convos.map((c) => c._id) } });
+      if (convos.length) {
+        or.push({ entityType: "conversation", entityId: { $in: convos.map((c) => c._id) } });
+        await this.stampLead(accountId, convos.map((c) => c._id), lead._id);
+      }
     }
     return or;
+  }
+
+  /** Chat follow-ups made before the lead existed (or before this field) learn their lead. */
+  private async stampLead(accountId: string, conversationIds: unknown[], leadId: unknown) {
+    await Task.updateMany(
+      { accountId: oid(accountId), entityType: "conversation", entityId: { $in: conversationIds }, "metadata.kind": "follow_up", "metadata.leadId": { $exists: false } },
+      { $set: { "metadata.leadId": leadId } },
+    );
   }
 
   private view(t: Lean, people: Map<string, string>, entityType: FollowUpEntity, entityId: string) {

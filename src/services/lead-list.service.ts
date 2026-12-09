@@ -1,9 +1,10 @@
 import { Types } from "mongoose";
 
-import { buildLeadListQuery, csvCell, type TLeadBulkUpdate } from "../dtos/lead-list.dto.js";
+import { buildLeadListQuery, csvCell, FOLLOW_UP_FILTERS, followUpWindows, type TLeadBulkUpdate } from "../dtos/lead-list.dto.js";
 import { AccountModel } from "../models/accounts.model.js";
 import { LeadModel } from "../models/lead.model.js";
 import { OrganizationMember } from "../models/organizationMember.model.js";
+import { Task } from "../models/tasks.model.js";
 import { UserProfileModel } from "../models/userProfile.model.js";
 import { HttpError } from "../utils/http.error.js";
 import { LeadService } from "./lead.service.js";
@@ -16,6 +17,12 @@ const LIST_FIELDS = "name email phone company message status stage source.name s
 export const EXPORT_LIMIT = 10_000;
 
 type TOwner = { id: string; name: string; avatar?: string };
+type TNextFollowUp = { id: string; title: string; dueAt: Date; fromChat: boolean; open: number };
+
+const OPEN_TASK = ["pending", "in_progress"];
+const MAX_FOLLOW_UP_LEADS = 20_000;
+// A follow-up belongs to a lead directly, or through the lead's chat (metadata.leadId).
+const LEAD_OF_TASK = { $cond: [{ $eq: ["$entityType", "lead"] }, "$entityId", "$metadata.leadId"] };
 
 const ownerName = (profile: { firstName?: string; lastName?: string } | undefined) =>
   [profile?.firstName, profile?.lastName].filter(Boolean).join(" ").trim();
@@ -38,18 +45,75 @@ export class LeadListService {
     );
   }
 
-  async list(accountId: string, body: unknown) {
+  /** Ids of leads with an open follow-up due in `range` (on the lead or on its chat). */
+  private async leadsWithFollowUp(accountId: string, range: Record<string, Date>) {
+    const rows = await Task.aggregate<{ _id: Types.ObjectId }>([
+      { $match: { accountId: new Types.ObjectId(accountId), "metadata.kind": "follow_up", status: { $in: OPEN_TASK }, dueDate: range } },
+      { $group: { _id: LEAD_OF_TASK } },
+      { $match: { _id: { $ne: null } } },
+      { $limit: MAX_FOLLOW_UP_LEADS },
+    ]);
+    return rows.map((row) => row._id);
+  }
+
+  private onlyIds(criteria: Record<string, unknown>, ids: Types.ObjectId[]): Record<string, unknown> {
+    const and = Array.isArray(criteria.$and) ? criteria.$and : [];
+    return { ...criteria, $and: [...and, { _id: { $in: ids } }] };
+  }
+
+  /** The list query with the follow-up filter resolved to lead ids. */
+  private async resolve(accountId: string, body: unknown, now = new Date()) {
     const query = buildLeadListQuery(accountId, body);
+    const windows = followUpWindows(now, query.tzOffset);
+    const base = query.criteria;
+    const criteria: Record<string, unknown> = query.followUp ? this.onlyIds(base, await this.leadsWithFollowUp(accountId, windows[query.followUp])) : base;
+    return { ...query, criteria, base, windows };
+  }
+
+  /** Earliest open follow-up of each lead on the page, and how many are open. */
+  private async nextFollowUps(accountId: string, leadIds: unknown[]): Promise<Map<string, TNextFollowUp>> {
+    if (!leadIds.length) return new Map();
+    const rows = await Task.aggregate<{ _id: unknown; first: { id: unknown; title: string; dueAt: Date; entityType: string }; open: number }>([
+      {
+        $match: {
+          accountId: new Types.ObjectId(accountId),
+          "metadata.kind": "follow_up",
+          status: { $in: OPEN_TASK },
+          $or: [{ entityType: "lead", entityId: { $in: leadIds } }, { "metadata.leadId": { $in: leadIds } }],
+        },
+      },
+      { $sort: { dueDate: 1, _id: 1 } },
+      { $group: { _id: LEAD_OF_TASK, first: { $first: { id: "$_id", title: "$title", dueAt: "$dueDate", entityType: "$entityType" } }, open: { $sum: 1 } } },
+    ]);
+    return new Map(
+      rows.map((row) => [
+        String(row._id),
+        { id: String(row.first.id), title: row.first.title, dueAt: row.first.dueAt, fromChat: row.first.entityType === "conversation", open: row.open },
+      ]),
+    );
+  }
+
+  /** How many leads (with every other filter) have a follow-up overdue / today / this week. */
+  private async followUpCounts(accountId: string, base: Record<string, unknown>, windows: ReturnType<typeof followUpWindows>) {
+    const counts = await Promise.all(
+      FOLLOW_UP_FILTERS.map(async (key) => LeadModel.countDocuments(this.onlyIds(base, await this.leadsWithFollowUp(accountId, windows[key])))),
+    );
+    return Object.fromEntries(FOLLOW_UP_FILTERS.map((key, i) => [key, counts[i]])) as Record<(typeof FOLLOW_UP_FILTERS)[number], number>;
+  }
+
+  async list(accountId: string, body: unknown) {
+    const query = await this.resolve(accountId, body);
     const wantsCounts = !!(body as { withCounts?: unknown } | null)?.withCounts;
 
-    const [rows, totalDocs, statusCounts, summary] = await Promise.all([
+    const [rows, totalDocs, statusCounts, summary, followUpCounts] = await Promise.all([
       LeadModel.find(query.criteria).select(LIST_FIELDS).sort(query.sort).skip(query.skip).limit(query.limit).lean(),
       LeadModel.countDocuments(query.criteria),
       wantsCounts ? this.statusCounts(query.criteria) : Promise.resolve(undefined),
       wantsCounts ? this.summary(query.criteria) : Promise.resolve(undefined),
+      wantsCounts ? this.followUpCounts(accountId, query.base, query.windows) : Promise.resolve(undefined),
     ]);
 
-    const owners = await this.owners(rows.map((row) => row.assignedTo));
+    const [owners, followUps] = await Promise.all([this.owners(rows.map((row) => row.assignedTo)), this.nextFollowUps(accountId, rows.map((row) => row._id))]);
     const docs = rows.map(({ _id, ...row }) => {
       const ownerId = row.assignedTo ? String(row.assignedTo) : "";
       return {
@@ -57,10 +121,11 @@ export class LeadListService {
         id: String(_id),
         assignedTo: ownerId || null,
         owner: ownerId ? (owners.get(ownerId) ?? { id: ownerId, name: "Former member" }) : null,
+        nextFollowUp: followUps.get(String(_id)) ?? null,
       };
     });
 
-    return { query, docs, totalDocs, statusCounts, summary };
+    return { query, docs, totalDocs, statusCounts, summary, followUpCounts };
   }
 
   /**
@@ -95,7 +160,7 @@ export class LeadListService {
    * per day and average score. The app turns it into a PDF.
    */
   async report(accountId: string, body: unknown) {
-    const query = buildLeadListQuery(accountId, { ...(body as object), page: 1, limit: 1 });
+    const query = await this.resolve(accountId, { ...(body as object), page: 1, limit: 1 });
     const DAY_MS = 86_400_000;
     const created = query.criteria.createdAt as { $gte?: Date; $lte?: Date } | undefined;
     const until = created?.$lte ?? new Date();
@@ -169,7 +234,7 @@ export class LeadListService {
 
   /** CSV of the matching leads (or the selected ids), newest first, up to EXPORT_LIMIT rows. */
   async exportCsv(accountId: string, body: unknown) {
-    const query = buildLeadListQuery(accountId, { ...(body as object), page: 1, limit: 1 });
+    const query = await this.resolve(accountId, { ...(body as object), page: 1, limit: 1 });
     const total = await LeadModel.countDocuments(query.criteria);
     if (total > EXPORT_LIMIT) {
       throw HttpError.badRequest(

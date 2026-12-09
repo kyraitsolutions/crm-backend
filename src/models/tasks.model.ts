@@ -99,5 +99,7 @@ taskSchema.index({ accountId: 1, status: 1, dueDate: 1 });
 // Follow-ups on a lead or a chat; the due-alert sweep.
 taskSchema.index({ accountId: 1, entityType: 1, entityId: 1, status: 1, dueDate: 1 });
 taskSchema.index({ status: 1, dueDate: 1, "metadata.dueNotifiedAt": 1 });
+// Leads Centre: next follow-up per lead and the Overdue / Today / This week filters.
+taskSchema.index({ accountId: 1, "metadata.kind": 1, status: 1, dueDate: 1 });
 
 export const Task = model("Task", taskSchema);

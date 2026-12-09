@@ -228,6 +228,13 @@ Rule for every area: the UI and its API are fixed together on a `fix/<area>` bra
 | `tsx`, `concurrently`, `cross-env` | Used by npm scripts | Move to `devDependencies` |
 | `@types/*` (8 packages) | Wrong section | Move to `devDependencies` |
 
+### On `fix/lead-followups`: next follow-up in the lead list
+
+- [x] `POST /account/:id/leads` rows carry `nextFollowUp` `{ id, title, dueAt, fromChat, open }`: the earliest open follow-up on the lead **or on its chats**
+- [x] New body fields: `followUp: "overdue" | "today" | "week"` and `tzOffset` (browser `getTimezoneOffset()`, -840…840). With `withCounts`, `counts.followUp` gives `{ overdue, today, week }` with every other filter applied. Also applied to the CSV export and the report
+- [x] Chat follow-ups now store `metadata.leadId` (set on create; older ones are filled in the next time the chat or lead shows its follow-ups), so one query finds a lead's follow-ups. New index `{ accountId, metadata.kind, status, dueDate }`
+- Tests: `npm run test:lead-list` (filter parsing, windows for India / UTC / New York, Sunday)
+
 ### On `fix/layout-env-pending`: dev restart on env changes
 
 - [x] `npm run dev` restarts the API when `.env` changes (`node --watch-path`); new `npm run dev:all` runs the API and the workers (`src/workers/index.ts`: email, WhatsApp, follow-up reminders, subscriptions) together, both watching
