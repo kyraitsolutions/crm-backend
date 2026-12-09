@@ -220,6 +220,15 @@ Rule for every area: the UI and its API are fixed together on a `fix/<area>` bra
 | `tsx`, `concurrently`, `cross-env` | Used by npm scripts | Move to `devDependencies` |
 | `@types/*` (8 packages) | Wrong section | Move to `devDependencies` |
 
+### On `fix/inbox-followups`: reply-window tabs, follow-ups, lead ↔ chat, alerts
+
+- [x] Inbox list `window=active|expiring|expired`, `within=1|3|12` (hours), `waiting=true|false`; `counts.window`. Expiring sorts by time left. WhatsApp and Instagram (Meta's 24-hour customer service window). "Expiring" in a row = under 3 hours
+- [x] Follow-ups stored as Tasks (`entityType` lead / conversation): `GET|POST /account/:id/lead/:leadId/follow-ups`, `GET|POST /account/:id/inbox/conversations/:cid/follow-ups`, `PATCH|DELETE /account/:id/follow-ups/:taskId`. Chat follow-ups write a timeline event; socket `FOLLOW_UP_CHANGED`
+- [x] Lead ↔ chat: matched by phone (last 10 digits, any formatting) or email. `GET /account/:id/inbox/conversations/:cid/lead`, `GET /account/:id/lead/:leadId/conversations`. A lead's follow-ups include its chats' follow-ups and the other way round
+- [x] Worker `inbox-reminders` (every minute): `lead.followup_due` to the assignee when a follow-up is due (once; not for ones over 2 days late), and new event `conversation.window_expiring` an hour before a waiting chat's window closes (once per window)
+- [x] Indexes: tasks `{accountId, entityType, entityId, status, dueDate}`, `{status, dueDate, metadata.dueNotifiedAt}`; conversations `{accountId, customerWindowExpiresAt}`
+- [x] `npm run test:inbox` covers the window filter, follow-up rules, phone matching
+
 ### On `fix/inbox`: inbox API + live chat security
 
 - [x] `GET /account/:accountId/inbox/conversations` (view, channel, search incl. message text, counts per channel/view, paging), `GET .../:id`, `GET .../:id/messages` (40 per page, newest first, `before` cursor, notes included; marks read), `POST .../:id/read`, `POST .../:id/notes`, `PATCH .../:id` (status, assignee, block; writes activity events). Socket event `INBOX_NOTE`

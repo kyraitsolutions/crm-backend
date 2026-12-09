@@ -16,6 +16,8 @@ async function start() {
     "./notification-sla.worker.js" 
   );
   startNotificationSlaWorker();
+  const { startInboxRemindersWorker } = await import("./inbox-reminders.worker.js");
+  startInboxRemindersWorker();
   startWorker();
 }
 

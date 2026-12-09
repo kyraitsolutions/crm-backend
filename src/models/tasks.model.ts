@@ -96,5 +96,8 @@ const taskSchema = new Schema(
 
 // Dashboard alerts: overdue / due-today tasks per account.
 taskSchema.index({ accountId: 1, status: 1, dueDate: 1 });
+// Follow-ups on a lead or a chat; the due-alert sweep.
+taskSchema.index({ accountId: 1, entityType: 1, entityId: 1, status: 1, dueDate: 1 });
+taskSchema.index({ status: 1, dueDate: 1, "metadata.dueNotifiedAt": 1 });
 
 export const Task = model("Task", taskSchema);

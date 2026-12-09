@@ -11,6 +11,7 @@ import { BroadcastController } from "../controllers/broadcasting.controller.js";
 import { requirePermission } from "../middleware/authorization.middleware.js";
 import { AccountController } from "../controllers/account.controller.js";
 import { InboxController } from "../controllers/inbox.controller.js";
+import { FollowUpController } from "../controllers/follow-up.controller.js";
 import { RecyclebinController } from "../controllers/recyclebin.controller.js";
 import { createContactImportRouter } from "../modules/contacts/import/http/contact-import.routes.js";
 import { getContactImportHttpService } from "../modules/contacts/import/runtime/http-runtime.js";
@@ -242,6 +243,17 @@ export class AccountRouter {
     this.router.post("/:accountId/inbox/conversations/:conversationId/read", auth, requirePermission("liveChat.view"), inbox.markRead);
     this.router.post("/:accountId/inbox/conversations/:conversationId/notes", auth, requirePermission("liveChat.view"), inbox.addNote);
     this.router.patch("/:accountId/inbox/conversations/:conversationId", auth, requirePermission("liveChat.edit"), inbox.update);
+
+    // Follow-ups (Tasks) on a chat or a lead; a lead and its chats share them (matched by phone/email).
+    const followUps = new FollowUpController();
+    this.router.get("/:accountId/inbox/conversations/:conversationId/lead", auth, requirePermission("liveChat.view"), followUps.leadOfConversation);
+    this.router.get("/:accountId/inbox/conversations/:conversationId/follow-ups", auth, requirePermission("liveChat.view"), followUps.list);
+    this.router.post("/:accountId/inbox/conversations/:conversationId/follow-ups", auth, requirePermission("liveChat.edit"), followUps.create);
+    this.router.get("/:accountId/lead/:leadId/conversations", auth, requirePermission("leads.view"), followUps.conversationsOfLead);
+    this.router.get("/:accountId/lead/:leadId/follow-ups", auth, requirePermission("leads.view"), followUps.list);
+    this.router.post("/:accountId/lead/:leadId/follow-ups", auth, requirePermission("leads.edit"), followUps.create);
+    this.router.patch("/:accountId/follow-ups/:taskId", auth, requirePermission(["leads.edit", "liveChat.edit"]), followUps.update);
+    this.router.delete("/:accountId/follow-ups/:taskId", auth, requirePermission(["leads.edit", "liveChat.edit"]), followUps.remove);
 
     // TODO: Global Search
 
