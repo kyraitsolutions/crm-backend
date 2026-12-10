@@ -160,6 +160,15 @@ async function registerProcessors() {
     await emailMarketingService.sendBatch(campaignId, recipientIds);
   });
 
+  // Email automations: runs a person's next steps (a Wait step queues the next run later).
+  emailQueue.process("email-automation-step", 2, async (job) => {
+    const [{ emailAutomationService }, { emailMarketingService }] = await Promise.all([
+      import("../services/email-automation.service.js"),
+      import("../services/email-marketing.service.js"),
+    ]);
+    await emailAutomationService.process(String(job.data.runId), (campaignId, ids) => emailMarketingService.sendBatch(campaignId, ids));
+  });
+
   emailQueue.process(QUEUE_JOBS.WHATSAPP_CAMPAIGN_PREPARE, 1, async (job) => {
     const { campaignId } = job.data;
     logger.info("Preparing WhatsApp campaign", { campaignId, jobId: job.id });

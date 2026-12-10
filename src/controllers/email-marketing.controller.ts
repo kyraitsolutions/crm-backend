@@ -6,6 +6,7 @@ import { buildRequestContext } from "../utils/request-context.utils.js";
 import { HttpError } from "../utils/http.error.js";
 import { asEntityId } from "../utils/request-context.utils.js";
 import { routeParam } from "../utils/route-param.js";
+import { isSnsUrl, verifySnsMessage } from "../utils/sns-verify.js";
 
 export class EmailMarketingController {
   private orgAccount(req: Request) {
@@ -313,12 +314,36 @@ export class EmailMarketingController {
     }
   };
 
+  removeSuppression = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { organizationId } = this.orgAccount(req);
+      const doc = await emailMarketingService.removeSuppression(organizationId, routeParam(req.params.suppressionId));
+      httpResponse(req, res, 200, "Removed from suppression list", { doc });
+    } catch (error) {
+      handleRouteError("EmailMarketingController.removeSuppression", error, next, req);
+    }
+  };
+
   sesWebhook = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const body = req.body;
-      if (body?.Type === "SubscriptionConfirmation" && body.SubscribeURL) {
+      // SNS posts JSON as text/plain, so the body may arrive as a string.
+      let body = req.body as Record<string, any>;
+      if (typeof body === "string") {
         try {
-          await fetch(body.SubscribeURL);
+          body = JSON.parse(body);
+        } catch {
+          throw HttpError.badRequest("Not an SNS message");
+        }
+      }
+      // Only genuine Amazon SNS messages may change delivery data (fake bounces would wipe good addresses).
+      const skip = process.env.NODE_ENV !== "production" && process.env.EMAIL_WEBHOOK_SKIP_VERIFY === "true";
+      if (!skip && !(await verifySnsMessage(body))) {
+        throw HttpError.forbidden("Invalid SNS signature", undefined, "SNS_SIGNATURE_INVALID");
+      }
+      if (body?.Type === "SubscriptionConfirmation" && body.SubscribeURL) {
+        if (!isSnsUrl(body.SubscribeURL)) throw HttpError.badRequest("Invalid SubscribeURL");
+        try {
+          await fetch(body.SubscribeURL, { redirect: "error" });
         } catch {
           // SNS retries if confirmation fetch fails; still ack the webhook.
         }

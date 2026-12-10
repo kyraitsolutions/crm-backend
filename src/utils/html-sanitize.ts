@@ -96,3 +96,52 @@ export function emailHtmlToText(html: string): string {
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
+
+/**
+ * Campaign HTML keeps its design (inline styles, tables), but the editor's ql-* classes mean
+ * nothing in Gmail or Outlook. Turn them into inline styles and leave everything else as is.
+ */
+export function inlineEditorClasses(input: string): string {
+  return String(input ?? "").replace(/<([a-zA-Z][a-zA-Z0-9]*)(\s[^>]*?)?\sclass\s*=\s*"([^"]*)"([^>]*)>/g, (whole, tag: string, before = "", classes: string, after: string) => {
+    const styles: string[] = [];
+    const kept: string[] = [];
+    for (const cls of classes.split(/\s+/).filter(Boolean)) {
+      const size = /^ql-size-(small|large|huge)$/.exec(cls);
+      const align = /^ql-align-(center|right|justify)$/.exec(cls);
+      const indent = /^ql-indent-([1-8])$/.exec(cls);
+      if (size) styles.push(SIZE[size[1]]);
+      else if (align) styles.push(`text-align:${align[1]}`);
+      else if (indent) styles.push(`padding-left:${Number(indent[1]) * 3}em`);
+      else kept.push(cls);
+    }
+    if (!styles.length) return whole;
+    let rest = `${before}${after}`;
+    const existing = /\sstyle\s*=\s*"([^"]*)"/i.exec(rest);
+    if (existing) {
+      const merged = [existing[1].replace(/;\s*$/, ""), ...styles].filter(Boolean).join(";");
+      rest = rest.replace(existing[0], ` style="${escapeAttr(merged)}"`);
+    } else {
+      rest = `${rest.replace(/\s*\/?$/, "")} style="${escapeAttr(styles.join(";"))}"`;
+    }
+    return `<${tag}${kept.length ? ` class="${kept.join(" ")}"` : ""}${rest}>`;
+  });
+}
+
+const DESIGN_DROP = /<(script|iframe|object|embed|applet|form|textarea|select|button|input|base|meta\s+http-equiv)\b[^>]*>(?:[\s\S]*?<\/\1\s*>)?/gi;
+
+/**
+ * Campaigns and templates keep their design (inline styles, tables, <style> blocks), but nothing
+ * that can run code: scripts, frames, forms, on* handlers and javascript:/data: links are removed.
+ * Kyra also sanitizes again whenever it shows the HTML.
+ */
+export function cleanDesignedEmailHtml(input: string): string {
+  const html = String(input ?? "")
+    .replace(DESIGN_DROP, "")
+    .replace(/<\/?(script|iframe|object|embed|applet|form)\b[^>]*>/gi, "")
+    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/\s(href|src|background|action|formaction|xlink:href)\s*=\s*("|')\s*(?:javascript|vbscript|data):[^"']*\2/gi, "")
+    .replace(/\s(href|src|background)\s*=\s*(?:javascript|vbscript|data):[^\s>]*/gi, "")
+    .replace(/expression\s*\(/gi, "")
+    .replace(/url\s*\(\s*(["']?)\s*javascript:[^)]*\)/gi, "url()");
+  return inlineEditorClasses(html);
+}

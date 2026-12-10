@@ -45,6 +45,7 @@ export type EmailEventType =
 export const EMAIL_SUPPRESSION_REASON = {
   UNSUBSCRIBED: "UNSUBSCRIBED",
   HARD_BOUNCE: "HARD_BOUNCE",
+  SOFT_BOUNCES: "SOFT_BOUNCES",
   SPAM_COMPLAINT: "SPAM_COMPLAINT",
   INVALID_EMAIL: "INVALID_EMAIL",
 } as const;
@@ -112,6 +113,7 @@ export const ALLOWED_CAMPAIGN_TRANSITIONS: Record<string, string[]> = {
 };
 
 export const PERSONALIZATION_FALLBACKS: Record<string, string> = {
+  name: "there",
   firstName: "there",
   lastName: "",
   email: "",

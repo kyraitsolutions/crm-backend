@@ -243,6 +243,33 @@ Rule for every area: the UI and its API are fixed together on a `fix/<area>` bra
 - [x] `EmailActivity` now stores cc, bcc, replyTo, attachments and scheduledAt
 - Check: `npm run test:email-compose` (DTO rules, sanitizer, MIME build without a Bcc header, `{{name}}`, AI reply parsing; no database or AWS)
 
+### On `fix/email` (part 2): email marketing API (Figma N8), groups, bounces, signatures, contact profile
+
+- [x] **Security fixes**
+  - `routes/contact.routes.ts`: `/contacts/`, `/create` and `/update` only checked that someone was signed in, so anyone could read or write another workspace's contacts by putting its `accountId` in the body. They now need `accountGuard` + `contacts.view` / `contacts.create`
+  - `updateTemplate` saved the whole request body, so a template could be moved to another workspace. Templates now only accept known fields (`templateFields`)
+  - Suppression search used the raw text as a regex; a bad manual reason caused a 500; a broken column mapping on group import caused a 500 (now `400 GROUP_IMPORT_INVALID`)
+  - `POST /webhooks/ses` only accepts real Amazon SNS messages (signature checked, certificate only from an SNS host: `utils/sns-verify.ts`), so nobody can post fake bounces
+- [x] **Logic fixes:** an empty "pick contacts" audience meant *everyone*; it now means nobody. `{{name}}` was flagged as an unknown merge tag. Recipient filters were by last status, so people who clicked were missing from "opened"; they are now by event
+- [x] **Campaigns:** write your own email or start from a template (template no longer required); subject required; 400 KB limit. Designed HTML is kept (tables, inline styles) but scripts, iframes, forms, `on*` handlers and `javascript:` / `data:` links are removed, and editor classes become inline styles (`cleanDesignedEmailHtml`). Same for templates and automation emails
+  - `GET /:accountId/overview`, `GET /campaigns/:id/report` (opens / clicks over time, links, devices, inbox apps, bounce reasons with SMTP codes, bounces by domain), `GET /campaigns/:id/recipients/:recipientId/timeline`, `GET /campaigns/:id/recipients/export` (CSV)
+- [x] **Bounces** (`utils/email-bounce.ts`): SES bounces are sorted into hard (mailbox missing, account suspended or disabled, domain gone) and soft (mailbox full, server busy). A hard bounce, or 3 soft bounces in a row (`SOFT_BOUNCE_LIMIT`), stops all sending to that address. Per-address health is kept in `EmailHealth`
+- [x] **Groups** (`services/email-groups.service.ts`, `models/email-group.model.ts`): `/groups` CRUD, members, remove, export (working / not working / all, with the columns that were imported)
+  - Import from a CSV / XLSX file (10 MB), a shared Google Sheet link, pasted text, or Contacts (`utils/sheet-rows.ts` guesses the email and name columns)
+  - `POST /groups/:id/verify` runs free checks (`utils/email-verify.ts`): syntax, throwaway domains, typos of big providers, role addresses, and whether the domain accepts mail (MX/A). It returns a quote for the paid mailbox check (about $0.01 an address; `available: false`, not turned on)
+- [x] **Automations** (`services/email-automation.service.ts`): trigger (joined a group, new lead, new contact) → Wait / Condition / Send steps. Each Send step has a hidden campaign, so it gets tracking, unsubscribe, suppression and bounces. Publish / pause / runs
+- [x] **Deliverability:** `GET /deliverability?domain=` (SPF / DKIM / DMARC status, DNS records), `POST /deliverability/setup`
+- [x] **Signatures** (`services/email-signature.service.ts`): up to 10 per person, one default. `POST /images` uploads a picture for an email body (public, so inboxes can load it)
+- [x] **Suppression:** search, filter by reason, counts per reason, `DELETE /suppression/:id` ("Allow again"). Unsubscribes and spam complaints can only be lifted if they were added by hand (`SUPPRESSION_LOCKED`)
+- [x] **Contact profile:** `GET /contacts/:accountId/:contactId/profile` returns:
+  - the contact
+  - every email (one-to-one, campaign and automation) with opens, clicks and bounces
+  - stats and group memberships with each address's check result
+  - address health (suppressed, hard / soft bounces, last delivered)
+  - activity
+- Check: `npm run test:email-marketing` (sanitizer, `cleanDesignedEmailHtml`, `inlineEditorClasses`, bounces, verify, sheets, SNS, merge tags; no database or AWS)
+- To finish in AWS: subscribe the SES configuration set's bounce / complaint / delivery SNS topic to `https://<api>/api/email-marketing/webhooks/ses`
+
 ### On `fix/settings-workspaces`: workspace create / rename / delete
 
 - [x] **Security:** `GET`, `PUT` and `DELETE /account/:accountId` didn't check the workspace's organisation, and owners pass `requirePermission` for any id. So an owner could read, or **delete**, another organisation's workspace by its id. All three now run `accountGuard("params")`; another organisation's workspace gets `404 ACCOUNT_NOT_FOUND`. The route param was renamed from `:id` to `:accountId`

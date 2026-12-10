@@ -22,6 +22,11 @@ export interface EmailCampaignRecipient extends Document {
   clickedAt?: Date;
   bouncedAt?: Date;
   unsubscribedAt?: Date;
+  bounceKind?: "hard" | "soft";
+  bounceLabel?: string;
+  bounceSmtp?: string;
+  client?: string;
+  device?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -60,6 +65,11 @@ const schema = new Schema<EmailCampaignRecipient>(
     clickCount: { type: Number, default: 0 },
     lastClickedUrl: String,
     error: String,
+    bounceKind: String,
+    bounceLabel: String,
+    bounceSmtp: String,
+    client: String,
+    device: String,
     queuedAt: Date,
     sentAt: Date,
     deliveredAt: Date,

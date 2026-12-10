@@ -709,6 +709,13 @@ export class LeadService {
     try {
       const data = typeof lead?.toJSON === "function" ? lead.toJSON() : lead;
       const leadId = asEntityId(data?.id || data?._id || lead?._id);
+      // "New lead" email automations (needs an email address).
+      if (data?.email) {
+        const { emailAutomationService } = await import("./email-automation.service.js");
+        await emailAutomationService
+          .enroll(String(accountId), { type: "lead_created" }, [{ email: data.email, name: data.name, leadId }])
+          .catch(() => undefined);
+      }
       const { staffAlertService } = await import(
         "../modules/notifications/services/staff-alert.service.js"
       );
