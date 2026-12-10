@@ -228,6 +228,18 @@ Rule for every area: the UI and its API are fixed together on a `fix/<area>` bra
 | `tsx`, `concurrently`, `cross-env` | Used by npm scripts | Move to `devDependencies` |
 | `@types/*` (8 packages) | Wrong section | Move to `devDependencies` |
 
+### On `fix/settings-workspaces`: workspace create / rename / delete
+
+- [x] **Security:** `GET`, `PUT` and `DELETE /account/:accountId` didn't check the workspace's organisation, and owners pass `requirePermission` for any id. So an owner could read, or **delete**, another organisation's workspace by its id. All three now run `accountGuard("params")`; another organisation's workspace gets `404 ACCOUNT_NOT_FOUND`. The route param was renamed from `:id` to `:accountId`
+- [x] **`PUT /account/:accountId`** was an empty stub that never answered, so the request hung. It now renames the workspace or changes its email (`UpdateAccountDto`), refuses an email another workspace uses (`409 WORKSPACE_EMAIL_TAKEN`) and writes an activity log
+- [x] **Delete:**
+  - The organisation's last workspace can't be deleted (`409 LAST_WORKSPACE`)
+  - Members' access rows (`UserAccount`) for that workspace are removed
+  - The activity log records who deleted it
+- [x] **Create:** input errors were plain 500s; now `400 WORKSPACE_INVALID`. The name is trimmed and must be 2–60 characters; the email is lower-cased and checked. A duplicate email is `409 WORKSPACE_EMAIL_TAKEN` (was "Account is already exists")
+- Check: `npm run test:workspaces` (name/email cleaning, create/update DTOs, organisation guard; no database)
+- [ ] Deleting is still permanent, and the workspace's leads and chats are left in the database. A soft delete (Recycle bin) would be safer
+
 ### On `fix/n1-workspace-invite`: workspace picker + team invitations (Figma "N1" 01–03)
 
 - [x] **`GET /account/workspaces/summary`** (`accounts.view`): one entry per workspace the caller can open, as `{ id, memberCount, plan, lastActiveAt }`.

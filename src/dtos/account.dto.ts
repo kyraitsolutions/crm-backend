@@ -1,3 +1,4 @@
+import { HttpError } from "../utils/http.error.js";
 export class AccountDto {
   id: string;
   createdBy: string;
@@ -29,26 +30,58 @@ export class AccountDto {
   }
 }
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+export const WORKSPACE_NAME_MAX = 60;
+
+/** Trimmed workspace name, 2–60 characters; null when invalid. */
+export const cleanWorkspaceName = (value: unknown) => {
+  const name = typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
+  return name.length >= 2 && name.length <= WORKSPACE_NAME_MAX ? name : null;
+};
+/** Lower-cased email, or null when invalid. */
+export const cleanWorkspaceEmail = (value: unknown) => {
+  const email = typeof value === "string" ? value.trim().toLowerCase() : "";
+  return email.length <= 254 && EMAIL_RE.test(email) ? email : null;
+};
+
+const pickFields = (data: unknown, allowed: string[]) => {
+  const body = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
+  const unknownFields = Object.keys(body).filter((key) => !allowed.includes(key));
+  if (unknownFields.length) throw HttpError.badRequest(`Unknown fields: ${unknownFields.join(", ")}`, undefined, "WORKSPACE_INVALID");
+  return body;
+};
+
 export class CreateAccountDto {
   accountName: string;
   email: string;
-  constructor(data: { accountName: string; email: string }) {
-    const ALLOWED_FIELDS = ["accountName", "email"];
+  constructor(data: unknown) {
+    const body = pickFields(data, ["accountName", "email"]);
+    const accountName = cleanWorkspaceName(body.accountName);
+    const email = cleanWorkspaceEmail(body.email);
+    if (!accountName) throw HttpError.badRequest(`Enter a workspace name (2–${WORKSPACE_NAME_MAX} characters).`, { field: "accountName" }, "WORKSPACE_INVALID");
+    if (!email) throw HttpError.badRequest("Enter a valid email address.", { field: "email" }, "WORKSPACE_INVALID");
+    this.accountName = accountName;
+    this.email = email;
+  }
+}
 
-    const unknownFields = Object.keys(data).filter(
-      (key) => !ALLOWED_FIELDS.includes(key),
-    );
-
-    if (unknownFields.length) {
-      throw new Error(`Unknown fields: ${unknownFields.join(", ")}`);
+/** PUT /account/:accountId: rename and/or change the workspace email. */
+export class UpdateAccountDto {
+  accountName?: string;
+  email?: string;
+  constructor(data: unknown) {
+    const body = pickFields(data, ["accountName", "email"]);
+    if (body.accountName !== undefined) {
+      const accountName = cleanWorkspaceName(body.accountName);
+      if (!accountName) throw HttpError.badRequest(`Enter a workspace name (2–${WORKSPACE_NAME_MAX} characters).`, { field: "accountName" }, "WORKSPACE_INVALID");
+      this.accountName = accountName;
     }
-
-    if (!data.accountName)
-      throw new Error("Account name is required (accountName)");
-    if (!data.email) throw new Error("Email is required (email)");
-
-    this.accountName = data.accountName;
-    this.email = data.email;
+    if (body.email !== undefined) {
+      const email = cleanWorkspaceEmail(body.email);
+      if (!email) throw HttpError.badRequest("Enter a valid email address.", { field: "email" }, "WORKSPACE_INVALID");
+      this.email = email;
+    }
+    if (this.accountName === undefined && this.email === undefined) throw HttpError.badRequest("Nothing to change.", undefined, "WORKSPACE_INVALID");
   }
 }
 

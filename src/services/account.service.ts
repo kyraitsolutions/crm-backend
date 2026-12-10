@@ -7,6 +7,7 @@ import {
   AccountDto,
   CreateAccountDto,
   CreateAccountResponseDto,
+  UpdateAccountDto,
 } from "../dtos/account.dto.js";
 import { AccountRepository } from "../repositories/account.repository.js";
 // import { TeamRepository } from "../repositories/team.repository.js";
@@ -24,6 +25,7 @@ import { TRole } from "../types/roles-permissions.type.js";
 import { ActivityLogService } from "./activityLog.service.js";
 import { Types } from "mongoose";
 import { UserAccount } from "../models/user.accounts.model.js";
+import { AccountModel } from "../models/accounts.model.js";
 import { OrganizationSubscription } from "../models/organization-subscription.model.js";
 import { ConversationModel } from "../models/conversations.model.js";
 
@@ -223,7 +225,7 @@ export class AccountService {
     );
 
     if (existingAccount) {
-      throw HttpError.conflict("Account is already exists");
+      throw HttpError.conflict("A workspace already uses this email. Use a different one.", { field: "email" }, "WORKSPACE_EMAIL_TAKEN");
     }
 
     if (!session) {
@@ -259,20 +261,58 @@ export class AccountService {
     };
   }
 
-  async deleteAccount(id: string): Promise<TApiResponse<{ id: string }>> {
+  /** Rename / change email. The route guard has already checked the organisation. */
+  async updateAccount(id: string, orgId: string, userId: string, dto: UpdateAccountDto): Promise<TApiResponse<TAccount>> {
     const account = await this.accountRepository.findOne(id);
-    if (!account) {
-      throw HttpError.notFound("Account not found");
+    if (!account || String((account as any).organizationId) !== String(orgId)) {
+      throw HttpError.notFound("Workspace not found", undefined, "ACCOUNT_NOT_FOUND");
+    }
+    if (dto.email && dto.email !== account.email) {
+      const taken = await this.accountRepository.findAccountByEmail(dto.email);
+      if (taken && String((taken as any).id ?? (taken as any)._id) !== String(id)) {
+        throw HttpError.conflict("A workspace already uses this email. Use a different one.", { field: "email" }, "WORKSPACE_EMAIL_TAKEN");
+      }
+    }
+    const changes: Partial<TAccount> = {};
+    if (dto.accountName !== undefined) changes.accountName = dto.accountName;
+    if (dto.email !== undefined) changes.email = dto.email;
+    const updated = await AccountModel.findByIdAndUpdate(id, { $set: changes }, { new: true, runValidators: true });
+    const doc = updated?.toJSON() as unknown as TAccount;
+
+    await this.activityLogService.logUpdate({
+      accountId: id,
+      organizationId: orgId,
+      entityType: "account",
+      entityId: id,
+      actor: this.activityLogService.userActor({ id: userId }),
+      oldDoc: { accountName: account.accountName, email: account.email },
+      newDoc: { accountName: doc?.accountName, email: doc?.email },
+    } as never);
+
+    return { doc };
+  }
+
+  /** Deletes a workspace. The organisation's last workspace can't be deleted. */
+  async deleteAccount(id: string, orgId: string, userId?: string): Promise<TApiResponse<{ id: string }>> {
+    const account = await this.accountRepository.findOne(id);
+    if (!account || String((account as any).organizationId) !== String(orgId)) {
+      throw HttpError.notFound("Workspace not found", undefined, "ACCOUNT_NOT_FOUND");
+    }
+    const remaining = await this.accountRepository.countDocuments({ organizationId: (account as any).organizationId });
+    if (remaining <= 1) {
+      throw HttpError.conflict("This is your only workspace, so it can't be deleted.", undefined, "LAST_WORKSPACE");
     }
 
     const result = await this.accountRepository.delete(id);
+    // Nobody keeps access to a workspace that no longer exists.
+    await UserAccount.deleteMany({ accountId: id });
 
     await this.activityLogService.logDelete({
       accountId: id,
       organizationId: String((account as any)?.organizationId || ""),
       entityType: "account",
       entityId: id,
-      actor: { type: "user", name: "" },
+      actor: this.activityLogService.userActor({ id: userId }),
       metadata: { accountName: (account as any)?.accountName },
       deletedData: {
         accountName: (account as any)?.accountName,

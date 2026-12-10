@@ -1,7 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import { handleRouteError } from "../utils/asyncHandler.js";
 import { accountService } from "../container.js";
-import { CreateAccountDto } from "../dtos/account.dto.js";
+import { CreateAccountDto, UpdateAccountDto } from "../dtos/account.dto.js";
 import { TUser } from "../types/user.type.js";
 import httpResponse from "../utils/http.response.js";
 import { TRole } from "../types/roles-permissions.type.js";
@@ -96,15 +96,22 @@ export class AccountController {
 
   deleteAccount = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = routeParam(req.params.id);
-      const result = await accountService.deleteAccount(id);
+      const id = routeParam(req.params.accountId);
+      const result = await accountService.deleteAccount(id, req.user?.organizationId as string, req.user?.id as string);
       httpResponse(req, res, 200, "Account deleted successfully", result);
     } catch (error) {
       handleRouteError("AccountController", error, next, req);
     }
   };
 
-  updateAccount = async () => {
-    return {};
+  /** PUT /account/:accountId: rename / change email (the request used to hang: no response was sent). */
+  updateAccount = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const dto = new UpdateAccountDto(req.body);
+      const result = await accountService.updateAccount(routeParam(req.params.accountId), req.user?.organizationId as string, req.user?.id as string, dto);
+      httpResponse(req, res, 200, "Workspace updated", result);
+    } catch (error) {
+      handleRouteError("AccountController", error, next, req);
+    }
   };
 }

@@ -9,6 +9,7 @@ import { EmailController } from "../controllers/email.controller.js";
 import { AIController } from "../controllers/ai.controller.js";
 import { BroadcastController } from "../controllers/broadcasting.controller.js";
 import { requirePermission } from "../middleware/authorization.middleware.js";
+import { accountGuard } from "../modules/integrations/middleware/account-guard.js";
 import { AccountController } from "../controllers/account.controller.js";
 import { InboxController } from "../controllers/inbox.controller.js";
 import { FollowUpController } from "../controllers/follow-up.controller.js";
@@ -67,6 +68,7 @@ export class AccountRouter {
       "/:accountId",
       AuthMiddleware.authenticate,
       requirePermission("accounts.view"),
+      accountGuard("params"),
       this.accountController.getAccountById.bind(this.accountController),
     );
     this.router.get(
@@ -81,16 +83,20 @@ export class AccountRouter {
       requirePermission("accounts.create"),
       this.accountController.createAccount.bind(this.accountController),
     );
+    // Rename / delete: the workspace must belong to the caller's organisation (owners pass
+    // requirePermission for any id, so without the guard they could change another organisation's).
     this.router.put(
-      "/:id",
+      "/:accountId",
       AuthMiddleware.authenticate,
       requirePermission("accounts.edit"),
+      accountGuard("params"),
       this.accountController.updateAccount.bind(this.accountController),
     );
     this.router.delete(
-      "/:id",
+      "/:accountId",
       AuthMiddleware.authenticate,
       requirePermission("accounts.delete"),
+      accountGuard("params"),
       this.accountController.deleteAccount.bind(this.accountController),
     );
 
