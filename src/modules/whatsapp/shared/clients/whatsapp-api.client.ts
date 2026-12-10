@@ -1,67 +1,48 @@
 import axios from "axios";
 import { config } from "../../../../config/index.js";
 import FormData from "form-data";
+import { toMetaHttpError } from "../utils/meta-error.util.js";
 
+/** Every failure leaves here as an HttpError with a readable message (see meta-error.util). */
 export class WhatsappApiClient {
+  private url(endpoint: string) {
+    return `${config.meta.GRAPH_BASE_URL}/${config.meta.GRAPH_VERSION}${endpoint}`;
+  }
+
   protected async post(endpoint: string, accessToken: string, payload: any) {
     try {
-      const url =
-        `${config.meta.GRAPH_BASE_URL}` +
-        `/${config.meta.GRAPH_VERSION}` +
-        endpoint;
-
-      const { data } = await axios.post(url, payload, {
+      const { data } = await axios.post(this.url(endpoint), payload, {
         headers: {
           Authorization: `Bearer ${accessToken}`,
           "Content-Type": "application/json",
         },
       });
-
       return data;
     } catch (error) {
-      if (axios.isAxiosError(error)) {
-        console.error("Meta API Error:", error.response?.data);
-
-        throw new Error(
-          error?.response?.data?.error?.error_user_msg ||
-            error?.response?.data?.error?.error_msg ||
-            error.response?.data?.error?.message ||
-            "Failed to communicate with Meta.",
-        );
-      }
-
-      throw error;
+      throw toMetaHttpError(error, "send this to WhatsApp");
     }
   }
 
   protected async get(endpoint: string, accessToken: string) {
-    const url =
-      `${config.meta.GRAPH_BASE_URL}` +
-      `/${config.meta.GRAPH_VERSION}` +
-      endpoint;
-
-    const { data } = await axios.get(url, {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
-    });
-
-    return data;
+    try {
+      const { data } = await axios.get(this.url(endpoint), {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      return data;
+    } catch (error) {
+      throw toMetaHttpError(error, "load this from WhatsApp");
+    }
   }
 
   protected async delete(endpoint: string, accessToken: string) {
-    const url =
-      `${config.meta.GRAPH_BASE_URL}` +
-      `/${config.meta.GRAPH_VERSION}` +
-      endpoint;
-
-    const { data } = await axios.delete(url, {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
-    });
-
-    return data;
+    try {
+      const { data } = await axios.delete(this.url(endpoint), {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      return data;
+    } catch (error) {
+      throw toMetaHttpError(error, "update WhatsApp");
+    }
   }
 
   protected async postBinary(
@@ -71,12 +52,7 @@ export class WhatsappApiClient {
     headers: Record<string, string>,
   ) {
     try {
-      const url =
-        `${config.meta.GRAPH_BASE_URL}` +
-        `/${config.meta.GRAPH_VERSION}` +
-        endpoint;
-
-      const { data } = await axios.post(url, payload, {
+      const { data } = await axios.post(this.url(endpoint), payload, {
         headers: {
           Authorization: `Bearer ${accessToken}`,
           ...headers,
@@ -84,20 +60,9 @@ export class WhatsappApiClient {
         maxBodyLength: Infinity,
         maxContentLength: Infinity,
       });
-
       return data;
     } catch (error) {
-      if (axios.isAxiosError(error)) {
-        console.error("Meta API Error:", error.response?.data);
-        throw new Error(
-          error?.response?.data?.error?.error_user_msg ||
-            error?.response?.data?.error?.error_msg ||
-            error?.response?.data?.error?.message ||
-            "Failed to communicate with Meta.",
-        );
-      }
-
-      throw error;
+      throw toMetaHttpError(error, "upload this file to WhatsApp");
     }
   }
 
@@ -107,12 +72,7 @@ export class WhatsappApiClient {
     form: FormData,
   ) {
     try {
-      const url =
-        `${config.meta.GRAPH_BASE_URL}` +
-        `/${config.meta.GRAPH_VERSION}` +
-        endpoint;
-
-      const { data } = await axios.post(url, form, {
+      const { data } = await axios.post(this.url(endpoint), form, {
         headers: {
           Authorization: `Bearer ${accessToken}`,
           ...form.getHeaders(),
@@ -120,36 +80,26 @@ export class WhatsappApiClient {
         maxBodyLength: Infinity,
         maxContentLength: Infinity,
       });
-
       return data;
     } catch (error) {
-      if (axios.isAxiosError(error)) {
-        console.error("Meta API Error:", error.response?.data);
-
-        throw new Error(
-          error?.response?.data?.error?.error_user_msg ||
-            error?.response?.data?.error?.error_msg ||
-            error?.response?.data?.error?.message ||
-            "Failed to communicate with Meta.",
-        );
-      }
-
-      throw error;
+      throw toMetaHttpError(error, "upload this file to WhatsApp");
     }
   }
 
   protected async download(url: string, accessToken: string) {
-    const { data, headers } = await axios.get(url, {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
-      responseType: "arraybuffer",
-    });
+    try {
+      const { data, headers } = await axios.get(url, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        responseType: "arraybuffer",
+      });
 
-    return {
-      buffer: Buffer.from(data),
-      contentType: headers["content-type"],
-      contentLength: headers["content-length"],
-    };
+      return {
+        buffer: Buffer.from(data),
+        contentType: headers["content-type"],
+        contentLength: headers["content-length"],
+      };
+    } catch (error) {
+      throw toMetaHttpError(error, "download this media from WhatsApp");
+    }
   }
 }

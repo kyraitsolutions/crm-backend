@@ -31,6 +31,12 @@ export class TemplateMessageDto {
       throw new Error("Template language is required.");
     }
 
+    // Older clients send Kyra's own labels ("Name" / "Number").
+    if (this.template.parameter_format) {
+      const format = String(this.template.parameter_format).toUpperCase();
+      this.template.parameter_format = (format === "NAME" ? "NAMED" : format === "NUMBER" ? "POSITIONAL" : format) as "NAMED" | "POSITIONAL";
+    }
+
     if (
       this.template.parameter_format &&
       !["POSITIONAL", "NAMED"].includes(this.template.parameter_format)
