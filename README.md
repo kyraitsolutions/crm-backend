@@ -228,6 +228,12 @@ Rule for every area: the UI and its API are fixed together on a `fix/<area>` bra
 | `tsx`, `concurrently`, `cross-env` | Used by npm scripts | Move to `devDependencies` |
 | `@types/*` (8 packages) | Wrong section | Move to `devDependencies` |
 
+### On `fix/whatsapp-settings`: WhatsApp overview API + route checks
+
+- [x] **`GET /whatsapp/account/:accountId/overview?days=7|30|90&tz=Asia/Kolkata`** (`whatsapp/account/services/whatsapp-overview.service.ts`): everything Settings › WhatsApp › Overview shows in one call. Number health (display number, verified name and its status, quality rating, messaging limit, account mode, webhook subscribed), business / WABA, business profile; messages sent / delivered / read / failed / received with rates for this period and the one before; a sent vs received count for every day in the viewer's time zone; chats started and chats with the reply window open now; templates by status; saved replies; last 5 campaigns. Not connected → **424 `WHATSAPP_NOT_CONNECTED`**. Bad `days` → 30, bad zone → UTC
+- [x] **Security:** WhatsApp account and saved-reply routes never checked that the workspace belongs to the caller's organisation (`requirePermission` lets owners through for any id). All now run `accountGuard("params")`. Register number needs `whatsapp.edit` or `integrations.edit` and takes the workspace only from the URL (the body `accountId` was trusted); sync contacts needs `whatsapp.edit` or `contacts.create`; saved replies: read needs `whatsapp.view` or `liveChat.view`, create / edit / delete need `whatsapp.edit`
+- Check: `npx tsx src/scripts/test/whatsapp-overview.check.ts` (period, time zone, every day filled)
+
 ### On `fix/integrations`: integrations overview + workspace checks
 
 - [x] `GET /api/integration/:accountId`: one call for Settings › Integrations. Per integration (whatsapp, facebook, instagram, website_chat, lead_forms, webhooks, email): `status` (connected / not_connected / built_in / needs_attention), `integrationId`, `connectedAt`, `details` (WhatsApp number, display name, quality, messaging limit, business, WABA; Facebook Pages and lead subscription; Instagram accounts; bot / form / token counts, token last use) and `stats` (chats and leads in the last 30 days). Never returns tokens. `services/integration-hub.service.ts`

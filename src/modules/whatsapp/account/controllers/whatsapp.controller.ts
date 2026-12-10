@@ -4,6 +4,7 @@ import httpResponse from "../../../../utils/http.response.js";
 import { RegisterPhoneNumberDto } from "../dtos/whatsapp.dto.js";
 import { WhatsAppService } from "../services/whatsapp.service.js";
 import { routeParam } from "../../../../utils/route-param.js";
+import { whatsappOverviewService } from "../services/whatsapp-overview.service.js";
 
 export class WhatsappAccountController {
   constructor(private service = new WhatsAppService()) {}
@@ -16,7 +17,8 @@ export class WhatsappAccountController {
     try {
       const registerPhoneNumberDtoPayload = new RegisterPhoneNumberDto({
         ...req.body,
-        accountId: req.body?.accountId || routeParam(req.params.accountId),
+        // The URL workspace (checked by accountGuard), never one from the body.
+        accountId: routeParam(req.params.accountId),
       });
 
       const result = await this.service.registerPhoneNumber(
@@ -33,6 +35,20 @@ export class WhatsappAccountController {
         next,
         req,
       );
+    }
+  };
+
+  /** GET /whatsapp/account/:accountId/overview?days=7|30|90&tz=Asia/Kolkata */
+  overview = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await whatsappOverviewService.overview(
+        routeParam(req.params.accountId),
+        { organizationId: req.user?.organizationId },
+        { days: req.query.days, tz: req.query.tz },
+      );
+      httpResponse(req, res, 200, "WhatsApp overview", { doc: result });
+    } catch (error) {
+      handleRouteError("WhatsappAccountController.overview", error, next, req);
     }
   };
 
