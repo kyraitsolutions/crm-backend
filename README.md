@@ -241,6 +241,9 @@ Rule for every area: the UI and its API are fixed together on a `fix/<area>` bra
 
 - Check: `REDIS_HOST=127.0.0.1 REDIS_PORT=1 DATABASE_URL=mongodb://127.0.0.1:1/none npx tsx src/scripts/test/whatsapp-routes.check.ts` (all 11 WhatsApp account and saved-reply routes: sign-in first, another organisation's workspace → 404, own workspace passes, permission check present; no database or Redis used)
 
+- [x] **Template list (Figma N7 "Templates", 2026-12-10):** `GET /whatsapp/account/:accountId/templates` now returns `counts { all, draft, pending, approved, actionRequired }` for the tab pills (same search, any tab), and real paging (`page` was always reported as 1; `limit` capped at 100, page ≥ 1). `status` takes a comma list of known statuses (`REJECTED,PAUSED,DISABLED` = "Action required"); arrays / objects from the query string are ignored. **Search is matched literally** (it went into `$regex` as typed: a pattern like `(a+)+$` could hang the query). New index `{ accountId, status, createdAt }`. Debug `console.log`s removed from template create
+- Check: `npm run test:whatsapp-templates` (status parsing, literal search)
+
 ### On `fix/integrations`: integrations overview + workspace checks
 
 - [x] `GET /api/integration/:accountId`: one call for Settings › Integrations. Per integration (whatsapp, facebook, instagram, website_chat, lead_forms, webhooks, email): `status` (connected / not_connected / built_in / needs_attention), `integrationId`, `connectedAt`, `details` (WhatsApp number, display name, quality, messaging limit, business, WABA; Facebook Pages and lead subscription; Instagram accounts; bot / form / token counts, token last use) and `stats` (chats and leads in the last 30 days). Never returns tokens. `services/integration-hub.service.ts`
