@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { Types } from "mongoose";
 
 import { AiComposeDto, AttachmentUploadDto, SendComposeEmailDto, attachmentPrefix } from "../../dtos/email-compose.dto.js";
-import { allowAiCall, buildAiPrompt, parseAiEmail, senderIdentity } from "../../services/email-compose.service.js";
+import { allowAiCall, buildAiPrompt, ownAddressStatus, parseAiEmail, senderIdentity } from "../../services/email-compose.service.js";
 import { buildRawEmail, destinationsOf, personalise } from "../../services/email-delivery.service.js";
 import { emailHtmlToText, sanitizeEmailHtml } from "../../utils/html-sanitize.js";
 
@@ -86,8 +86,16 @@ assert.equal(allowAiCall("u-limit", 62_000), true, "window resets");
 
 // ── Sender + MIME ──
 const who = senderIdentity({ id: "u", name: "Asha Rao", email: "asha@northstar.in" }, "Northstar");
-assert.equal(who.fromName, "Asha Rao · Northstar");
+assert.equal(who.fromName, "Asha Rao via Northstar", "shared address says who it's really from");
 assert.equal(who.replyTo, "asha@northstar.in");
+assert.equal(who.own, false);
+const own = senderIdentity({ id: "u", name: "Asha Rao", email: "asha@northstar.in" }, "Northstar", true);
+assert.deepEqual([own.fromEmail, own.fromName, own.own], ["asha@northstar.in", "Asha Rao", true], "connected address sends as the person");
+assert.equal(await ownAddressStatus("sumit@gmail.com", async () => ({})), "personal", "gmail can't be verified");
+assert.equal(await ownAddressStatus("a@verified.in", async () => ({ "verified.in": "Success" })), "connected", "domain verified");
+assert.equal(await ownAddressStatus("b@waiting.in", async () => ({ "waiting.in": "Pending" })), "pending");
+assert.equal(await ownAddressStatus("c@nothing.in", async () => ({})), "not_connected");
+assert.equal(await ownAddressStatus("d@denied.in", async () => { throw new Error("AccessDenied"); }), "unknown", "SES refusal doesn't break compose");
 assert.equal(personalise("<p>Hi {{ name }}</p>", ["ananya.rao@x.com"]), "<p>Hi Ananya</p>");
 assert.equal(personalise("<p>Hi {{name}}</p>", ["a@x.com", "b@x.com"]), "<p>Hi there</p>");
 assert.equal(personalise("<p>Hi {{name}}</p>", ["a@x.com"], "Ravi <b>"), "<p>Hi Ravi b</p>");

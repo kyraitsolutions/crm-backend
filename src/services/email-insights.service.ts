@@ -7,6 +7,7 @@ import { EmailCampaignModel } from "../models/email-campaign.model.js";
 import { EmailCampaignRecipientModel } from "../models/email-campaign-recipient.model.js";
 import { EmailEventModel } from "../models/email-event.model.js";
 import { csvLine, sanitizeFormulaCell } from "../modules/contacts/import/parser/csv-format.js";
+import logger from "../utils/logger.js";
 import { HttpError } from "../utils/http.error.js";
 
 /**
@@ -358,7 +359,7 @@ export class EmailInsightsService {
         dkimTokens = dk?.DkimTokens ?? [];
         dkimStatus = dk?.DkimVerificationStatus ?? "NotStarted";
       } catch (error) {
-        sesError = (error as Error).message;
+        sesError = sesProblem(error).message;
       }
     } else sesError = "Amazon SES isn't configured on this server.";
 
@@ -429,8 +430,42 @@ export class EmailInsightsService {
   async setUpDomain(domain: string) {
     if (!this.ses) throw HttpError.badRequest("Amazon SES isn't configured on this server.", undefined, "SES_NOT_CONFIGURED");
     const clean = String(domain ?? "").trim().toLowerCase();
-    await this.ses.send(new VerifyDomainIdentityCommand({ Domain: clean }));
-    await this.ses.send(new VerifyDomainDkimCommand({ Domain: clean }));
+    try {
+      await this.ses.send(new VerifyDomainIdentityCommand({ Domain: clean }));
+      await this.ses.send(new VerifyDomainDkimCommand({ Domain: clean }));
+    } catch (error) {
+      const problem = sesProblem(error);
+      // The full Amazon message (which action is missing) goes to the server log only.
+      logger.warn(`SES domain setup failed for ${clean}: ${(error as Error)?.message}`);
+      throw problem.permission
+        ? new HttpError(503, problem.message, undefined, "SES_PERMISSION")
+        : HttpError.badRequest(problem.message, undefined, "SES_ERROR");
+    }
     return { domain: clean };
   }
+}
+
+/** SES actions the server's AWS user needs for the Deliverability page and own-address sending. */
+export const SES_DOMAIN_ACTIONS = [
+  "ses:VerifyDomainIdentity",
+  "ses:VerifyDomainDkim",
+  "ses:GetIdentityVerificationAttributes",
+  "ses:GetIdentityDkimAttributes",
+];
+
+/**
+ * Amazon's error in words a customer can act on. Never passes on Amazon's own text: it holds the
+ * AWS account id and user name ("arn:aws:iam::…:user/…").
+ */
+export function sesProblem(error: unknown): { permission: boolean; message: string } {
+  const e = error as { name?: string; Code?: string; message?: string };
+  const code = String(e?.name || e?.Code || "");
+  if (/AccessDenied|NotAuthorized|UnauthorizedOperation/i.test(code) || /not authorized to perform/i.test(String(e?.message ?? ""))) {
+    return {
+      permission: true,
+      message: "Domain setup isn't switched on for this workspace yet. Our team has been told; please try again later or contact support.",
+    };
+  }
+  if (/Throttl/i.test(code)) return { permission: false, message: "Amazon is busy. Try again in a minute." };
+  return { permission: false, message: "Amazon SES couldn't do that right now. Try again in a few minutes." };
 }

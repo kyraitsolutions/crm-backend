@@ -1,4 +1,5 @@
 import { promises as dns } from "dns";
+import { domainToASCII, domainToUnicode } from "node:url";
 
 /**
  * Free email checks, before any paid mailbox check:
@@ -23,6 +24,8 @@ export const VERIFY_REASON = {
   TYPO: "typo",
   ROLE: "role",
   NO_MX: "no_mx",
+  INTL_MAILBOX: "intl_mailbox",
+  LOOKALIKE: "lookalike",
   DNS_ERROR: "dns_error",
   HARD_BOUNCE: "hard_bounce",
   SOFT_BOUNCES: "soft_bounces",
@@ -39,6 +42,8 @@ export const VERIFY_REASON_LABEL: Record<VerifyReason, string> = {
   typo: "Looks like a typo",
   role: "Shared inbox (info@, sales@…)",
   no_mx: "Domain doesn't receive email",
+  intl_mailbox: "Non-English letters before the @ (can't be sent to)",
+  lookalike: "Look-alike letters (e.g. Cyrillic \u0430 instead of a)",
   dns_error: "Couldn't check the domain",
   hard_bounce: "Bounced: mailbox missing or suspended",
   soft_bounces: "Bounced several times (full or unavailable)",
@@ -93,11 +98,92 @@ const TYPOS: Record<string, string> = {
   "icloud.co": "icloud.com",
 };
 
-export const normalizeAddress = (email: string) => String(email ?? "").trim().toLowerCase();
+// ── International addresses ─────────────────────────────────────────────────────────────────
+//
+// Lists from other countries often have addresses like ana@compañía.es, josé@empresa.es, or
+// copy-paste junk (full-width ＠, invisible spaces, Cyrillic letters that look Latin).
+// - Domain with accents (compañía.es): valid. Mail servers use its ASCII form (Punycode,
+//   xn--compaa-zwa.es), so it's converted and the domain is then checked like any other.
+// - Accents before the @ (josé@): Amazon SES only sends to plain-ASCII mailbox names, so it can't
+//   be sent to. josé@ and jose@ are different mailboxes, so the plain version is only a suggestion.
+// - Look-alike letters (Cyrillic "а" in "gmаil.com"): almost always a fake or mangled address;
+//   the Latin version is suggested.
+
+const INVISIBLE = /[\u00AD\u200B-\u200F\u2028\u2029\u202A-\u202E\u2060-\u2064\uFEFF]/g;
+const CONFUSABLE: Record<string, string> = {
+  "а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "у": "y", "х": "x", "і": "i", "ј": "j", "ѕ": "s", "һ": "h", "ԁ": "d", "ӏ": "l", "к": "k", "м": "m", "т": "t", "в": "b", "н": "h",
+  "α": "a", "ο": "o", "ρ": "p", "ε": "e", "ι": "i", "κ": "k", "ν": "v", "τ": "t", "υ": "u", "χ": "x",
+};
+const hasLatin = (text: string) => /[a-z]/i.test(text);
+const hasConfusable = (text: string) => [...text].some((ch) => CONFUSABLE[ch]);
+const unconfuse = (text: string) => [...text].map((ch) => CONFUSABLE[ch] ?? ch).join("");
+const stripAccents = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const isAscii = (text: string) => /^[\x00-\x7F]*$/.test(text);
+
+/**
+ * Cleans what a spreadsheet or a paste leaves behind: invisible characters, full-width letters,
+ * "mailto:", angle brackets, quotes, trailing punctuation. Lower case. Domain left as typed.
+ */
+export function cleanAddressText(email: string): string {
+  let value = String(email ?? "").normalize("NFKC").replace(INVISIBLE, "").replace(/\u00A0/g, " ").trim();
+  value = value.replace(/^mailto:/i, "");
+  const angled = /<([^<>]+@[^<>]+)>/.exec(value);
+  if (angled) value = angled[1];
+  value = value.replace(/^["'“”‘’(\[]+|["'“”‘’)\],;:.]+$/g, "").trim();
+  return value.toLowerCase();
+}
+
+/** Address as mail servers need it: cleaned, and an accented domain turned into Punycode. */
+export function sendableAddress(email: string): string {
+  const value = cleanAddressText(email);
+  const at = value.lastIndexOf("@");
+  if (at < 1) return value;
+  const local = value.slice(0, at);
+  const domain = value.slice(at + 1);
+  if (isAscii(domain)) return value;
+  // A Latin domain with look-alike letters is a fake; keep it as typed so the check flags it.
+  if (hasLatin(domain) && hasConfusable(domain)) return value;
+  const ascii = domainToASCII(domain);
+  return ascii ? `${local}@${ascii}` : value;
+}
+
+/** Key used everywhere (groups, health, suppression): the sendable form. */
+export const normalizeAddress = (email: string) => sendableAddress(email);
+
+/** Readable form of a Punycode domain (xn--compaa-zwa.es → compañía.es), for showing people. */
+export function displayAddress(email: string): string {
+  const at = email.lastIndexOf("@");
+  if (at < 1 || !email.includes("xn--")) return email;
+  return `${email.slice(0, at)}@${domainToUnicode(email.slice(at + 1)) || email.slice(at + 1)}`;
+}
+
+/** Problems with letters before / after the @ that aren't plain ASCII. Null when there are none. */
+function internationalCheck(value: string): VerifyResult | null {
+  const at = value.lastIndexOf("@");
+  if (at < 1) return null;
+  const local = value.slice(0, at);
+  const domain = value.slice(at + 1);
+  if (isAscii(local) && isAscii(domain)) return null;
+  if ((hasLatin(local) && hasConfusable(local)) || (hasLatin(domain) && hasConfusable(domain))) {
+    const fixed = `${unconfuse(local)}@${unconfuse(domain)}`;
+    return { status: VERIFY_STATUS.INVALID, reason: VERIFY_REASON.LOOKALIKE, ...(isAscii(fixed) ? { suggestion: fixed } : {}) };
+  }
+  if (!isAscii(local)) {
+    const plain = stripAccents(local);
+    return {
+      status: VERIFY_STATUS.INVALID,
+      reason: VERIFY_REASON.INTL_MAILBOX,
+      ...(isAscii(plain) && plain ? { suggestion: `${plain}@${domain}` } : {}),
+    };
+  }
+  return null;
+}
 
 /** Checks that need no network. Returns null when the address passes them. */
 export function offlineCheck(email: string): VerifyResult | null {
   const value = normalizeAddress(email);
+  const intl = internationalCheck(value);
+  if (intl) return intl;
   if (!value || value.length > 254 || !EMAIL_RE.test(value) || value.split("@")[0].length > 64 || value.includes("..")) {
     return { status: VERIFY_STATUS.INVALID, reason: VERIFY_REASON.SYNTAX };
   }

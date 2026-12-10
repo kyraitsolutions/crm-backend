@@ -77,6 +77,8 @@ export interface EmailGroupMember extends Document {
   accountId: Types.ObjectId;
   groupId: Types.ObjectId;
   email: string;
+  /** The address as it was in the sheet, when cleaning or Punycode changed it (josé@…, compañía.es). */
+  originalEmail?: string;
   name?: string;
   /** Every other column from the upload, as given (company, city…), for export and {{merge}} fields. */
   fields: Record<string, string>;
@@ -93,6 +95,7 @@ const memberSchema = new Schema<EmailGroupMember>(
     accountId: { type: Schema.Types.ObjectId, ref: "Account", required: true },
     groupId: { type: Schema.Types.ObjectId, ref: "EmailGroup", required: true },
     email: { type: String, required: true, lowercase: true, trim: true },
+    originalEmail: { type: String },
     name: { type: String, default: "" },
     fields: { type: Schema.Types.Mixed, default: {} },
     source: { type: String, default: EMAIL_GROUP_SOURCE.UPLOAD },

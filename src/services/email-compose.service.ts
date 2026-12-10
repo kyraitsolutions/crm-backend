@@ -5,6 +5,9 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { Types } from "mongoose";
 
 import { GeminiAIUtil } from "../ai/ai.service.js";
+import { GetIdentityVerificationAttributesCommand } from "@aws-sdk/client-ses";
+
+import { sesClient } from "../config/email.js";
 import { config } from "../config/index.js";
 import { s3Client } from "../config/s3.client.js";
 import { ENV } from "../constants/env.constants.js";
@@ -27,16 +30,58 @@ type TSender = { id: string; name?: string; email?: string };
 
 export const SEND_EMAIL_JOB = "send-email-activity";
 
-/** "Asha Rao · Northstar" <support@…>, replies go to the person who wrote it. */
-export function senderIdentity(user: TSender, workspaceName: string | undefined) {
-  const person = (user.name || user.email?.split("@")[0] || "").trim();
-  const workspace = (workspaceName || "").trim();
-  const fromName = [person, workspace].filter(Boolean).join(" · ").replace(/["<>\r\n]/g, "").slice(0, 120);
-  return {
-    fromEmail: ENV.SMTP.AWS_FROM_EMAIL || ENV.SMTP.FROM_EMAIL || "support@kyraitsolutions.com",
-    fromName: fromName || "Kyra",
-    replyTo: user.email || null,
-  };
+/** Big free inbox providers: nobody can prove they own gmail.com, so these can't send as themselves. */
+const PERSONAL_DOMAINS = new Set(
+  "gmail.com googlemail.com yahoo.com yahoo.co.in yahoo.in ymail.com outlook.com hotmail.com live.com msn.com icloud.com me.com mac.com aol.com rediffmail.com protonmail.com proton.me zoho.com yandex.com gmx.com mail.com".split(" "),
+);
+
+/** connected: your address or its domain is verified in SES, so mail goes out as you. */
+export type SenderStatus = "connected" | "pending" | "not_connected" | "personal" | "unknown";
+export type SenderCheck = (identities: string[]) => Promise<Record<string, string | undefined>>;
+
+const sesCheck: SenderCheck = async (identities) => {
+  const res = await sesClient.send(new GetIdentityVerificationAttributesCommand({ Identities: identities }));
+  return Object.fromEntries(identities.map((id) => [id, res.VerificationAttributes?.[id]?.VerificationStatus]));
+};
+
+const statusCache = new Map<string, { at: number; status: SenderStatus }>();
+const STATUS_TTL = 5 * 60 * 1000;
+
+/** Can this person send as their own address? Cached 5 minutes; "unknown" if SES can't be asked. */
+export async function ownAddressStatus(email: string | undefined, check: SenderCheck = sesCheck): Promise<SenderStatus> {
+  const address = String(email ?? "").trim().toLowerCase();
+  const domain = address.split("@")[1];
+  if (!domain) return "not_connected";
+  if (PERSONAL_DOMAINS.has(domain)) return "personal";
+  const hit = statusCache.get(address);
+  if (hit && Date.now() - hit.at < STATUS_TTL) return hit.status;
+  let status: SenderStatus;
+  try {
+    const found = await check([address, domain]);
+    const states = [found[address], found[domain]];
+    status = states.includes("Success") ? "connected" : states.includes("Pending") ? "pending" : "not_connected";
+  } catch (error) {
+    logger.warn(`SES sender check failed: ${(error as Error)?.message}`);
+    status = "unknown";
+  }
+  statusCache.set(address, { at: Date.now(), status });
+  return status;
+}
+
+/**
+ * Who the email is from.
+ * - Own address connected: "Asha Rao" <asha@northstar.in>.
+ * - Otherwise the shared address: "Asha Rao via Northstar" <support@…>, replies still go to Asha.
+ */
+export function senderIdentity(user: TSender, workspaceName: string | undefined, own = false) {
+  const person = (user.name || user.email?.split("@")[0] || "").trim().replace(/["<>\r\n]/g, "");
+  const workspace = (workspaceName || "").trim().replace(/["<>\r\n]/g, "");
+  const sharedEmail = ENV.SMTP.AWS_FROM_EMAIL || ENV.SMTP.FROM_EMAIL || "support@kyraitsolutions.com";
+  if (own && user.email) {
+    return { fromEmail: user.email, fromName: (person || "Kyra").slice(0, 120), replyTo: user.email, sharedEmail, own: true };
+  }
+  const fromName = (person && workspace ? `${person} via ${workspace}` : person || workspace).slice(0, 120);
+  return { fromEmail: sharedEmail, fromName: fromName || "Kyra", replyTo: user.email || null, sharedEmail, own: false };
 }
 
 // ── AI ───────────────────────────────────────────────────────────────────────────────────
@@ -112,6 +157,22 @@ export class EmailComposeService {
     return { uploadUrl, key, contentType: dto.contentType, name: dto.fileName, size: dto.size };
   }
 
+  /** What the compose window shows on the From line, and whether to offer "Send from your own email". */
+  async sender(accountId: string, user: TSender) {
+    const account = await AccountModel.findById(accountId).select("accountName").lean<{ accountName?: string }>();
+    const status = await ownAddressStatus(user.email);
+    const who = senderIdentity(user, account?.accountName, status === "connected");
+    return {
+      status,
+      fromName: who.fromName,
+      fromEmail: who.fromEmail,
+      replyTo: who.replyTo,
+      sharedEmail: who.sharedEmail,
+      ownEmail: user.email ?? null,
+      domain: user.email?.split("@")[1] ?? null,
+    };
+  }
+
   /** One message to To / Cc / Bcc (like Gmail), recorded once in the lead's email history. */
   async send(accountId: string, user: TSender, dto: SendComposeEmailDto) {
     const account = await AccountModel.findById(accountId).select("accountName").lean<{ accountName?: string }>();
@@ -122,7 +183,7 @@ export class EmailComposeService {
     }
 
     const html = sanitizeEmailHtml(dto.html);
-    const sender = senderIdentity(user, account.accountName);
+    const sender = senderIdentity(user, account.accountName, (await ownAddressStatus(user.email)) === "connected");
     const activity = await EmailActivity.create({
       accountId,
       leadId: dto.leadId,

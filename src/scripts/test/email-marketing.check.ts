@@ -7,7 +7,7 @@ import { deliverabilityScore, kpisOf, ratesOf } from "../../services/email-insig
 import { cleanSignature } from "../../services/email-signature.service.js";
 import { classifyBounce } from "../../utils/email-bounce.js";
 import { emailClientOf } from "../../utils/email-client.js";
-import { estimateValidationCost, offlineCheck, verifyAddresses } from "../../utils/email-verify.js";
+import { displayAddress, estimateValidationCost, offlineCheck, sendableAddress, verifyAddresses } from "../../utils/email-verify.js";
 import { csvToTable, googleSheetCsvUrl, googleSheetToTable, guessMapping } from "../../utils/sheet-rows.js";
 import { cleanDesignedEmailHtml, inlineEditorClasses } from "../../utils/html-sanitize.js";
 import { isSnsUrl, snsStringToSign, verifySnsMessage } from "../../utils/sns-verify.js";
@@ -48,6 +48,19 @@ assert.equal(verdicts.get("x@gone.example")?.reason, "no_mx");
 assert.equal(verdicts.get("y@flaky.example")?.status, "unknown");
 assert.equal(verdicts.get("bad")?.reason, "syntax");
 assert.equal(verdicts.size, 6, "case-insensitive duplicates merged");
+
+// International lists (e.g. a Spanish client's sheet).
+assert.equal(sendableAddress("ana@compañía.es"), "ana@xn--compaa-7va5a.es", "accented domain → Punycode");
+assert.equal(displayAddress("ana@xn--compaa-7va5a.es"), "ana@compañía.es", "shown readable again");
+assert.equal(offlineCheck("ana@compañía.es"), null, "accented domain is fine");
+assert.deepEqual(offlineCheck("josé@empresa.es"), { status: "invalid", reason: "intl_mailbox", suggestion: "jose@empresa.es" }, "accented mailbox can't be sent; plain one suggested");
+assert.equal(offlineCheck("sumit@gmаil.com")?.reason, "lookalike", "Cyrillic а in gmail.com caught");
+assert.equal(offlineCheck("jоhn@gmail.com")?.suggestion, "john@gmail.com");
+assert.equal(sendableAddress("＂Ana＂ <Ana＠Empresa.es>;"), "ana@empresa.es", "full-width, brackets, quotes cleaned");
+assert.equal(sendableAddress("​mailto:raj@kyra.in "), "raj@kyra.in", "invisible characters and mailto: removed");
+const intl = await verifyAddresses(["ana@compañía.es", "ANA@XN--COMPAA-7VA5A.ES"], { lookup: async (d) => (d === "xn--compaa-7va5a.es" ? "ok" : "none") });
+assert.equal(intl.size, 1, "same address in both spellings merged");
+assert.equal(intl.get("ana@xn--compaa-7va5a.es")?.status, "valid", "domain checked in its Punycode form");
 assert.equal(estimateValidationCost(2500), 25, "SES validation: $0.01 per address");
 
 // ── Bounces: hard vs soft, in plain words ──

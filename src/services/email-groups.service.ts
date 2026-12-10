@@ -14,6 +14,7 @@ import { SOFT_BOUNCE_LIMIT } from "../utils/email-bounce.js";
 import {
   VERIFY_REASON,
   VERIFY_REASON_LABEL,
+  displayAddress,
   VERIFY_STATUS,
   estimateValidationCost,
   normalizeAddress,
@@ -32,7 +33,7 @@ const ERR = "GROUP_INVALID";
 const BATCH = 1000;
 
 type Ctx = { organizationId: string; accountId: string; userId?: string };
-export type GroupRow = { email: string; name?: string; fields?: Record<string, string> };
+export type GroupRow = { email: string; originalEmail?: string; name?: string; fields?: Record<string, string> };
 export type ExportKind = "all" | "working" | "invalid";
 
 export function cleanGroupInput(body: Record<string, unknown>, partial = false) {
@@ -180,7 +181,8 @@ export class EmailGroupsService {
         continue;
       }
       seen.add(email);
-      unique.push({ ...row, email });
+      const typed = String(row.email ?? "").trim();
+      unique.push({ ...row, email, ...(typed.toLowerCase() !== email ? { originalEmail: typed.slice(0, 320) } : {}) });
     }
 
     let added = 0;
@@ -200,6 +202,7 @@ export class EmailGroupsService {
                   accountId: this.oid(ctx.accountId),
                   groupId: group._id,
                   email: row.email,
+                  ...(row.originalEmail ? { originalEmail: row.originalEmail } : {}),
                   name: row.name ?? "",
                   fields: row.fields ?? {},
                   source: source.type,
@@ -286,7 +289,11 @@ export class EmailGroupsService {
     return {
       docs: docs.map((d) => {
         const json = d.toJSON() as Record<string, unknown> & { verification?: { reason?: VerifyReason } };
-        return { ...json, reasonLabel: json.verification?.reason ? VERIFY_REASON_LABEL[json.verification.reason] : undefined };
+        return {
+          ...json,
+          displayEmail: displayAddress(String(json.email ?? "")),
+          reasonLabel: json.verification?.reason ? VERIFY_REASON_LABEL[json.verification.reason] : undefined,
+        };
       }),
       pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
     };
@@ -365,7 +372,8 @@ export class EmailGroupsService {
     if (kind === "working") filter["verification.status"] = { $in: [VERIFY_STATUS.VALID, VERIFY_STATUS.RISKY, VERIFY_STATUS.UNKNOWN, "unchecked"] };
     if (kind === "invalid") filter["verification.status"] = VERIFY_STATUS.INVALID;
     const columns = group.columns;
-    const header = ["Email", "Name", ...columns.filter((c) => !/^name$/i.test(c)), "Status", "Reason", "Checked at"];
+    // "Email" is the address as imported; "Sending address" is what mail servers get (Punycode domain).
+    const header = ["Email", "Name", ...columns.filter((c) => !/^name$/i.test(c)), "Status", "Reason", "Did you mean", "Checked at", "Sending address"];
     const lines: string[] = [csvLine(header)];
     const cursor = EmailGroupMemberModel.find(filter).sort({ createdAt: 1 }).lean().cursor();
     for await (const m of cursor) {
@@ -374,12 +382,14 @@ export class EmailGroupsService {
       lines.push(
         csvLine(
           [
-            m.email,
+            m.originalEmail || displayAddress(m.email),
             m.name ?? "",
             ...columns.filter((c) => !/^name$/i.test(c)).map((c) => fields[c] ?? ""),
             m.verification?.status ?? "unchecked",
             reason ? VERIFY_REASON_LABEL[reason] : "",
+            m.verification?.suggestion ?? "",
             m.verification?.checkedAt ? new Date(m.verification.checkedAt).toISOString() : "",
+            m.email,
           ].map((v) => sanitizeFormulaCell(String(v))),
         ),
       );

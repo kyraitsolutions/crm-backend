@@ -42,7 +42,7 @@ export async function csvToTable(buffer: Buffer): Promise<SheetTable> {
 function withHeader(all: string[][]): SheetTable {
   const width = Math.max(...all.map((r) => r.length));
   const first = all[0];
-  const headerless = first.some((cell) => LOOKS_LIKE_EMAIL.test(cell));
+  const headerless = first.some((cell) => LOOKS_LIKE_EMAIL.test(String(cell ?? "").normalize("NFKC")));
   const columns = headerless
     ? Array.from({ length: width }, (_, i) => `Column ${i + 1}`)
     : Array.from({ length: width }, (_, i) => first[i]?.trim() || `Column ${i + 1}`);
@@ -84,7 +84,7 @@ export function guessMapping(table: SheetTable): SheetMapping {
     let best = -1;
     let bestHits = 0;
     table.columns.forEach((_, i) => {
-      const hits = table.rows.slice(0, 50).filter((r) => LOOKS_LIKE_EMAIL.test(r[i] ?? "")).length;
+      const hits = table.rows.slice(0, 50).filter((r) => LOOKS_LIKE_EMAIL.test(String(r[i] ?? "").normalize("NFKC"))).length;
       if (hits > bestHits) {
         best = i;
         bestHits = hits;

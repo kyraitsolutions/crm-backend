@@ -52,6 +52,7 @@ export class EmailRouter {
     // Compose window. send-email had no permission or workspace check: any signed-in user
     // could send from any workspace.
     this.router.post("/:accountId/send-email", AuthMiddleware.authenticate, requirePermission(CAN_SEND), accountGuard("params"), this.compose.send);
+    this.router.get("/:accountId/sender", AuthMiddleware.authenticate, requirePermission(CAN_SEND), accountGuard("params"), this.compose.senderInfo);
     this.router.post("/:accountId/attachments", AuthMiddleware.authenticate, requirePermission(CAN_SEND), accountGuard("params"), this.compose.attachmentUrl);
     this.router.post("/:accountId/ai/compose", AuthMiddleware.authenticate, requirePermission(CAN_SEND), accountGuard("params"), this.compose.ai);
     this.router.post("/:accountId/emails/:emailId/cancel", AuthMiddleware.authenticate, requirePermission(CAN_SEND), accountGuard("params"), this.compose.cancel);

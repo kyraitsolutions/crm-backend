@@ -23,6 +23,15 @@ export class EmailComposeController {
     }
   };
 
+  senderInfo = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const doc = await emailComposeService.sender(routeParam(req.params.accountId), sender(req));
+      httpResponse(req, res, 200, "Sender", { doc });
+    } catch (error) {
+      handleRouteError("EmailComposeController", error, next, req);
+    }
+  };
+
   attachmentUrl = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const result = await emailComposeService.attachmentUploadUrl(routeParam(req.params.accountId), new AttachmentUploadDto(req.body));

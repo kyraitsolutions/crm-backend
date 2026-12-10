@@ -268,6 +268,20 @@ Rule for every area: the UI and its API are fixed together on a `fix/<area>` bra
   - address health (suppressed, hard / soft bounces, last delivered)
   - activity
 - Check: `npm run test:email-marketing` (sanitizer, `cleanDesignedEmailHtml`, `inlineEditorClasses`, bounces, verify, sheets, SNS, merge tags; no database or AWS)
+- [x] **International addresses** (`utils/email-verify.ts`): lists from other countries are cleaned and checked, not thrown out
+  - Copy-paste junk is removed: invisible characters, full-width `＠`, `mailto:`, `Name <a@b.com>`, quotes, trailing commas
+  - An accented domain (`ana@compañía.es`) is valid: it is stored in the form mail servers use (Punycode, `ana@xn--compaa-7va5a.es`), then its domain is checked as usual. The group shows it readable, and the export gives the address as imported plus the sending address
+  - Accents before the @ (`josé@empresa.es`) can't be sent through Amazon SES (it only takes plain-ASCII mailbox names). It is marked "Not working" with "Did you mean jose@empresa.es?", but it isn't changed automatically, because that could be someone else's mailbox
+  - Look-alike letters (Cyrillic `а` in `gmаil.com`) are marked as fake, with the Latin spelling suggested
+- [x] **Send from your own email:** `GET /email/:accountId/sender` says whether the person's address (or its domain) is verified in SES (`connected`, `pending`, `not_connected`, `personal` for Gmail-type addresses, or `unknown`). Cached for 5 minutes
+  - Once connected, compose emails go out as `"Asha Rao" <asha@northstar.in>`
+  - Until then they go from the shared address as `"Asha Rao via Northstar"`, and replies still go to Asha
+- [x] **Domain setup errors:** Amazon's raw error, which held the AWS account id and user name, was shown to customers. It now says "Domain setup isn't switched on…" (`503 SES_PERMISSION`); the full error goes to the server log only
+- **AWS permission needed** for domain setup and "send from your own email". Add these actions to the IAM user the server uses (the one in `AWS_ACCESS_KEY_ID`):
+  ```json
+  { "Version": "2012-10-17", "Statement": [{ "Effect": "Allow", "Resource": "*",
+    "Action": ["ses:VerifyDomainIdentity", "ses:VerifyDomainDkim", "ses:GetIdentityVerificationAttributes", "ses:GetIdentityDkimAttributes"] }] }
+  ```
 - To finish in AWS: subscribe the SES configuration set's bounce / complaint / delivery SNS topic to `https://<api>/api/email-marketing/webhooks/ses`
 
 ### On `fix/settings-workspaces`: workspace create / rename / delete
