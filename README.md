@@ -228,6 +228,21 @@ Rule for every area: the UI and its API are fixed together on a `fix/<area>` bra
 | `tsx`, `concurrently`, `cross-env` | Used by npm scripts | Move to `devDependencies` |
 | `@types/*` (8 packages) | Wrong section | Move to `devDependencies` |
 
+### On `fix/email`: one-to-one email (compose window)
+
+- [x] **Security:** `POST /email/:accountId/send-email` had no permission or workspace check: anyone signed in could send from any workspace. All new routes use `requirePermission` (`leads.edit`, `contacts.edit` or `emailMarketing.send`) and `accountGuard`. `POST /campaigns/start` and `/template` were also unguarded; they now need `emailMarketing.send` / `emailMarketing.create`
+- [x] **`POST /email/:accountId/send-email`** (`SendComposeEmailDto`):
+  - To / Cc / Bcc (50 people in all, de-duplicated), subject, HTML, attachments, optional `scheduledAt` (1 minute to 30 days ahead), lead or contact id
+  - The HTML is cleaned on the server (`utils/html-sanitize.ts`: no scripts, event handlers or `javascript:` links; Quill classes become inline styles)
+  - Saves one `EmailActivity` and queues it (3 tries, backing off). Answers `202 { id, status, scheduledAt }`
+- [x] **Delivery** (`services/email-delivery.service.ts`): builds a proper MIME email with attachments (read from S3) and sends it with SES `SendRawEmail`. Bcc goes to SES as a recipient but never appears in the headers. From is "Name · Workspace", Reply-To is the sender's own address. `{{name}}` becomes the lead's name
+- [x] **Fixes in the email worker:** SES failures were saved as "sent"; the failure status was misspelt (`faild`, not a valid status); only the first `{{name}}` was replaced. Now a failure is retried and marked `failed` only after the last try
+- [x] **`POST /email/:accountId/attachments`:** a 10-minute S3 upload link under `email-attachments/<workspace>/`. Office files, PDF, images, CSV, TXT and ZIP only; 7 MB in total per email (SES limit). Sending refuses keys outside the workspace's folder
+- [x] **`POST /email/:accountId/ai/compose`:** write from a prompt, or rewrite / shorten / elaborate / formal / friendly / fix grammar. Uses the lead's name and company when given. Returns `{ subject, html }` (cleaned). 12 calls a minute per user; `400 AI_NOT_CONFIGURED` without `OPENAI_API_KEY`
+- [x] **`POST /email/:accountId/emails/:emailId/cancel`:** cancels a scheduled email that hasn't gone yet (new status `cancelled`)
+- [x] `EmailActivity` now stores cc, bcc, replyTo, attachments and scheduledAt
+- Check: `npm run test:email-compose` (DTO rules, sanitizer, MIME build without a Bcc header, `{{name}}`, AI reply parsing; no database or AWS)
+
 ### On `fix/settings-workspaces`: workspace create / rename / delete
 
 - [x] **Security:** `GET`, `PUT` and `DELETE /account/:accountId` didn't check the workspace's organisation, and owners pass `requirePermission` for any id. So an owner could read, or **delete**, another organisation's workspace by its id. All three now run `accountGuard("params")`; another organisation's workspace gets `404 ACCOUNT_NOT_FOUND`. The route param was renamed from `:id` to `:accountId`

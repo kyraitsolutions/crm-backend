@@ -3,6 +3,8 @@ import logger from "../utils/logger.js";
 import { EmailUtils } from "../utils/email.utils.js";
 import { QUEUE_JOBS } from "../constants/queue-jobs.constant.js";
 import { EmailRepository } from "../repositories/email.repository.js";
+import { SEND_EMAIL_JOB } from "../services/email-compose.service.js";
+import { deliverComposeEmail } from "../services/email-delivery.service.js";
 
 const emailUtils = new EmailUtils();
 const emailRepository = new EmailRepository();
@@ -57,30 +59,29 @@ async function registerProcessors() {
     );
   });
 
-  emailQueue.process("send-email-activity",async (job) => {
-    console.log("Job data",job.data)
-      const { emailActivityId, to, name, subject, html, fromEmail, } = job.data;
+  emailQueue.process(SEND_EMAIL_JOB, async (job) => {
+    const { emailActivityId } = job.data as { emailActivityId: string; v?: number };
+    const final = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
 
+    // v2 (compose window): the activity holds recipients, body and attachments.
+    if (job.data?.v === 2) {
+      await deliverComposeEmail(String(emailActivityId), { final });
+      return;
+    }
+
+    // v1 jobs already in the queue (one recipient each).
+    const { to, name, subject, html, fromEmail } = job.data;
     try {
-      const personalizedHtml = html.replace("{{name}}", name || "there");
-
-        // send email
-        const result = await emailUtils.sendEmail(to, subject, personalizedHtml, undefined, fromEmail);
-        console.log("send email result",result)
-        // update DB success
-        console.log("email activity id",emailActivityId);
-        const messageId=result?.messageId??"";
-        console.log("Messageid",messageId)
-        await emailRepository.updateEmailStatus(emailActivityId,"sent",messageId,null);
-
-      } catch (error: any) {
-        console.log("Error:",error)
-
-        // update DB failed
-        await emailRepository.updateEmailStatus(emailActivityId,"faild","",error);
-
-        throw error;
-      }
+      const personalizedHtml = String(html).replace(/\{\{\s*name\s*\}\}/gi, name || "there");
+      const result = await emailUtils.sendEmail(to, subject, personalizedHtml, undefined, fromEmail);
+      // sendEmail reports failure instead of throwing: it was recorded as "sent" before.
+      if (!result.status) throw new Error("SES rejected the email");
+      await emailRepository.updateEmailStatus(emailActivityId, "sent", result.messageId ?? "", null);
+    } catch (error) {
+      // "faild" was not a valid status, so failures were never saved.
+      if (final) await emailRepository.updateEmailStatus(emailActivityId, "failed", "", error);
+      throw error;
+    }
   });
 
   emailQueue.process(QUEUE_JOBS.LEAD_NOTIFICATION_EMAIL, async (job) => {

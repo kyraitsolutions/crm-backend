@@ -42,6 +42,7 @@
     "test:whatsapp-templates": "tsx src/scripts/test/whatsapp-templates.check.ts",
     "test:invitations": "tsx src/scripts/test/invitations.check.ts",
     "test:workspaces": "tsx src/scripts/test/workspaces.check.ts",
+    "test:email-compose": "tsx src/scripts/test/email-compose.check.ts",
     "migrate:lead-form-indexes": "tsx src/scripts/migrate/lead-form-indexes.ts"
   },
   "type": "module",

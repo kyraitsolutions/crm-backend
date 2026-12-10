@@ -7,6 +7,7 @@ export enum EmailStatus {
     DELIVERED = "delivered",
     OPENED = "opened",
     BOUNCED = "bounced",
+    CANCELLED = "cancelled",
 }
 
 export enum EmailType {
@@ -39,6 +40,12 @@ export interface IEmailActivity extends Document {
     openedAt?: Date;
 
     createdBy?: Types.ObjectId;
+    // Compose window (v2): one message to several people, files, schedule.
+    cc?: string[];
+    bcc?: string[];
+    replyTo?: string | null;
+    attachments?: { key: string; name: string; size: number; contentType: string }[];
+    scheduledAt?: Date | null;
 }
 
 const emailActivitySchema = new Schema<IEmailActivity>(
@@ -129,6 +136,14 @@ const emailActivitySchema = new Schema<IEmailActivity>(
             ref: "User",
             default: null,
         },
+        cc: { type: [String], default: undefined },
+        bcc: { type: [String], default: undefined },
+        replyTo: { type: String, default: null },
+        attachments: {
+            type: [{ _id: false, key: String, name: String, size: Number, contentType: String }],
+            default: undefined,
+        },
+        scheduledAt: { type: Date, default: null },
     },
     {
     timestamps: true,

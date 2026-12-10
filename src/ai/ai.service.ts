@@ -41,19 +41,18 @@ export class GeminiAIUtil {
     }
   }
 
-  public async runOpenAI(prompt: string, systemPropmt: string) {
+  public async runOpenAI(prompt: string, systemPropmt: string, options: { maxTokens?: number; temperature?: number } = {}) {
     const res = await this.openAi.chat.completions.create({
       model: "gpt-4o-mini",
       messages: [
         { role: "system", content: systemPropmt },
         { role: "user", content: prompt },
       ],
-      temperature: 0.3,
-      max_tokens: 300,
+      temperature: options.temperature ?? 0.3,
+      max_tokens: options.maxTokens ?? 300,
       response_format: { type: "json_object" },
     });
 
-    console.log("bhhj", res.choices[0].message.content);
     return res.choices[0].message.content;
   }
 
