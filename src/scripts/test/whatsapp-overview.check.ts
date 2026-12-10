@@ -34,3 +34,30 @@ assert.equal(safeTimeZone(["Asia/Kolkata"]), "UTC");
 }
 
 console.log("ok  whatsapp overview: period, time zone, daily trend");
+
+// ── Live check helpers ──
+import { isAppSubscribed, isStale, liveCheckError, mapPhoneNumber } from "../../modules/whatsapp/account/utils/whatsapp-overview.utils.js";
+{
+  const apps = { data: [{ whatsapp_business_api_data: { id: "123", name: "Kyra" } }] };
+  assert.equal(isAppSubscribed(apps, "123"), true);
+  assert.equal(isAppSubscribed(apps, "999"), false, "another app subscribed is not us");
+  assert.equal(isAppSubscribed({ data: [] }, "123"), false);
+  assert.equal(isAppSubscribed(apps, undefined), true);
+  assert.equal(isAppSubscribed(null, "123"), false);
+
+  const now = new Date("2026-12-10T10:00:00Z");
+  assert.equal(isStale(null, now), true);
+  assert.equal(isStale("2026-12-10T09:58:00Z", now), false);
+  assert.equal(isStale("2026-12-10T09:50:00Z", now), true);
+
+  assert.deepEqual(
+    mapPhoneNumber({ display_phone_number: "+91 1", quality_rating: "GREEN", account_mode: "LIVE", throughput: { level: "STANDARD" }, is_official_business_account: false }),
+    { displayPhoneNumber: "+91 1", qualityRating: "GREEN", accountMode: "LIVE", throughputLevel: "STANDARD", isOfficialBusinessAccount: false },
+  );
+  assert.deepEqual(mapPhoneNumber(null), {});
+
+  assert.match(liveCheckError({ response: { data: { error: { code: 190 } } } }), /expired/);
+  assert.match(liveCheckError({ code: "ETIMEDOUT" }), /too long/);
+  assert.doesNotMatch(liveCheckError({ response: { data: { error: { message: "token EAAB..." } } } }), /EAAB/);
+}
+console.log("ok  whatsapp overview: live check helpers");

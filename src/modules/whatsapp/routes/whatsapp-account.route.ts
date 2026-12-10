@@ -31,6 +31,14 @@ export class WhatsappAccountRouter {
     );
 
     this.router.post(
+      "/webhook/subscribe",
+      AuthMiddleware.authenticate,
+      accountGuard("params"),
+      requirePermission(["whatsapp.edit", "integrations.edit"]),
+      c.resubscribeWebhook,
+    );
+
+    this.router.post(
       "/register-phone-number",
       AuthMiddleware.authenticate,
       accountGuard("params"),

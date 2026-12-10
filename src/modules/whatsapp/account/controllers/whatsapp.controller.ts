@@ -44,11 +44,21 @@ export class WhatsappAccountController {
       const result = await whatsappOverviewService.overview(
         routeParam(req.params.accountId),
         { organizationId: req.user?.organizationId },
-        { days: req.query.days, tz: req.query.tz },
+        { days: req.query.days, tz: req.query.tz, refresh: req.query.refresh },
       );
       httpResponse(req, res, 200, "WhatsApp overview", { doc: result });
     } catch (error) {
       handleRouteError("WhatsappAccountController.overview", error, next, req);
+    }
+  };
+
+  /** POST /whatsapp/account/:accountId/webhook/subscribe: let messages reach Kyra again. */
+  resubscribeWebhook = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await whatsappOverviewService.resubscribeWebhook(routeParam(req.params.accountId), { organizationId: req.user?.organizationId });
+      httpResponse(req, res, 200, "Kyra is receiving WhatsApp messages again", { doc: result });
+    } catch (error) {
+      handleRouteError("WhatsappAccountController.resubscribeWebhook", error, next, req);
     }
   };
 

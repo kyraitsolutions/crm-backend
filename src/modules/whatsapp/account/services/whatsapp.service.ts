@@ -42,14 +42,12 @@ export class WhatsAppService {
       pin: String(payload.pin),
     });
 
-    // if (result?.success) {
-    //   await this.whatsappRepo.updateByIntegrationId(
-    //     String(whatsappIntegration._id),
-    //     {
-    //       "phoneNumberInfo.platformType": "CLOUD_API",
-    //     },
-    //   );
-    // }
+    // Registered: the page shows it straight away (the overview's live check confirms later).
+    if (result?.success) {
+      await this.whatsappRepo.updateByIntegrationId(String(whatsappIntegration._id), {
+        "phoneNumberInfo.platformType": "CLOUD_API",
+      });
+    }
 
     return {
       doc: {

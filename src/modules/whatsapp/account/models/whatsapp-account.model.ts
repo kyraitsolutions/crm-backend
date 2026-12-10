@@ -119,6 +119,18 @@ const PhoneNumberInfoSchema = new Schema(
       default: null,
     },
 
+    /** Meta `status` (CONNECTED, PENDING, FLAGGED, RESTRICTED, …), refreshed by the overview. */
+    status: {
+      type: String,
+      default: null,
+    },
+
+    /** Meta `throughput.level` (STANDARD / HIGH). */
+    throughputLevel: {
+      type: String,
+      default: null,
+    },
+
     isOfficialBusinessAccount: {
       type: Boolean,
       default: false,
