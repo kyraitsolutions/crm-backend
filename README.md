@@ -239,6 +239,8 @@ Rule for every area: the UI and its API are fixed together on a `fix/<area>` bra
 - [x] Registering the number with a PIN now saves `platformType: CLOUD_API` (the update was commented out, so the page kept asking to register)
 - [x] **Saved-reply media:** checked against what WhatsApp sends (image JPG/PNG 5 MB; video MP4/3GP 16 MB; audio AAC/AMR/MP3/M4A/OGG 16 MB; PDF/Word/Excel/PowerPoint/TXT 100 MB; https link), text 4096 / caption 1024. Upload whitelist now allows AAC, AMR, M4A, OGG audio and 3GP video. Audio sends no caption (WhatsApp rejects it)
 
+- Check: `REDIS_HOST=127.0.0.1 REDIS_PORT=1 DATABASE_URL=mongodb://127.0.0.1:1/none npx tsx src/scripts/test/whatsapp-routes.check.ts` (all 11 WhatsApp account and saved-reply routes: sign-in first, another organisation's workspace → 404, own workspace passes, permission check present; no database or Redis used)
+
 ### On `fix/integrations`: integrations overview + workspace checks
 
 - [x] `GET /api/integration/:accountId`: one call for Settings › Integrations. Per integration (whatsapp, facebook, instagram, website_chat, lead_forms, webhooks, email): `status` (connected / not_connected / built_in / needs_attention), `integrationId`, `connectedAt`, `details` (WhatsApp number, display name, quality, messaging limit, business, WABA; Facebook Pages and lead subscription; Instagram accounts; bot / form / token counts, token last use) and `stats` (chats and leads in the last 30 days). Never returns tokens. `services/integration-hub.service.ts`
