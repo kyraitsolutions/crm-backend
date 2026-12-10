@@ -228,6 +228,24 @@ Rule for every area: the UI and its API are fixed together on a `fix/<area>` bra
 | `tsx`, `concurrently`, `cross-env` | Used by npm scripts | Move to `devDependencies` |
 | `@types/*` (8 packages) | Wrong section | Move to `devDependencies` |
 
+### On `fix/n1-workspace-invite`: workspace picker + team invitations (Figma "N1" 01–03)
+
+- [x] **`GET /account/workspaces/summary`** (`accounts.view`): one entry per workspace the caller can open, as `{ id, memberCount, plan, lastActiveAt }`.
+  - `memberCount` counts the creator plus the members assigned to the workspace
+  - `plan` is the organisation's plan, e.g. "Pro" or "Starter trial"
+  - `lastActiveAt` is the newest conversation update in that workspace
+- [x] **Team invitations:** a new member now gets an **invitation email** (`team-invite-email`, HTML-escaped) instead of the welcome email.
+  - The email names who invited them, the workspace and an accept link: `FRONTEND_URL/invite#token=…`, a 7-day token with purpose `team_invite`
+  - Members created this way start as `inviteStatus: PENDING`. Older members have no `inviteStatus` and count as accepted
+- [x] **Public invitation endpoints** (`routes/invitation.routes.ts`; the token goes in the POST body, never the URL):
+  - `POST /invitations/check` returns `{ email, inviterName, workspaceName, roleName, status }`
+  - `POST /invitations/accept` returns `{ needsPassword, setPasswordToken? }`. A new user gets a 60-minute set-password token
+  - `POST /invitations/decline` deactivates the member and removes their workspace access
+  - Bad token → `404 INVITE_INVALID`; expired → `410 INVITE_EXPIRED`; a declined invite can't be accepted
+- [x] **Bug:** `OrganizationMemberDto` saved the **invitee's** user id as `invitedBy`; it now saves the inviter
+- [x] `utils/reset-token.util.ts`: reset-token helpers shared by password reset and invitations. `HttpError.gone` (410) added
+- Check: `npm run test:invitations` (token purpose, expiry, wrong secret, malformed tokens; plan labels)
+
 ### On `fix/whatsapp-settings`: WhatsApp overview API + route checks
 
 - [x] **`GET /whatsapp/account/:accountId/overview?days=7|30|90&tz=Asia/Kolkata`** (`whatsapp/account/services/whatsapp-overview.service.ts`): everything Settings › WhatsApp › Overview shows in one call. Number health (display number, verified name and its status, quality rating, messaging limit, account mode, webhook subscribed), business / WABA, business profile; messages sent / delivered / read / failed / received with rates for this period and the one before; a sent vs received count for every day in the viewer's time zone; chats started and chats with the reply window open now; templates by status; saved replies; last 5 campaigns. Not connected → **424 `WHATSAPP_NOT_CONNECTED`**. Bad `days` → 30, bad zone → UTC

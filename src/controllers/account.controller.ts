@@ -20,6 +20,16 @@ export class AccountController {
     }
   };
 
+  /** GET /account/workspaces/summary: members, plan and last activity per workspace (picker cards). */
+  getWorkspaceSummaries = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await accountService.getWorkspaceSummaries(req.user as TUser, req.user?.role as TRole);
+      httpResponse(req, res, 200, "Workspace summaries fetched", result);
+    } catch (error) {
+      handleRouteError("AccountController", error, next, req);
+    }
+  };
+
   getAccountById = async (
     req: Request,
     res: Response,

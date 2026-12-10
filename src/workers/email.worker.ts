@@ -23,6 +23,13 @@ async function registerProcessors() {
     await emailUtils.sendWelcomeEmail(email, url);
   });
 
+  emailQueue.process("team-invite-email", async (job) => {
+    // Never log job.data: it holds the invitation link.
+    const { email, inviterName, workspaceName, url } = job.data;
+    logger.info(`Processing team invite email for ${email}`);
+    await emailUtils.sendTeamInviteEmail(email, { inviterName, workspaceName, url });
+  });
+
   emailQueue.process("otp-email", async (job) => {
     // Never log job.data: it holds the code and the reset link.
     const { email, otp, resetUrl } = job.data;

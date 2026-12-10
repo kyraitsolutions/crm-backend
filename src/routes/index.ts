@@ -1,3 +1,4 @@
+import { InvitationRouter } from "./invitation.routes.js";
 import { AccountRouter } from "./account.routes.js";
 import { PublicFormRouter } from "./public-form.routes.js";
 import { ChatBotRouter } from "./chat-bot.routes.js";
@@ -140,6 +141,7 @@ export class AppRoutes {
     this.router.use("/health", this.healthRouter.getRouter());
     this.router.use("/geo", this.geoRouter.getRouter());
     this.router.use("/public/forms", new PublicFormRouter().getRouter());
+    this.router.use("/invitations", new InvitationRouter().getRouter());
   }
 
   public getRouter(): Router {

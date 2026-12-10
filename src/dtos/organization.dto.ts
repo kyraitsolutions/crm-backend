@@ -137,6 +137,7 @@ export class CreateOrganizationMemberDto {
   invitedBy: string;
   isActive?: boolean;
   roleId: string;
+  inviteStatus?: "PENDING" | "ACCEPTED" | "DECLINED";
 
   constructor(data: {
     userId: string;
@@ -144,14 +145,17 @@ export class CreateOrganizationMemberDto {
     invitedBy: string;
     isActive?: boolean;
     roleId: string;
+    inviteStatus?: "PENDING" | "ACCEPTED" | "DECLINED";
   }) {
     if (!data.userId) throw new Error("userId is required");
     if (!data.organizationId) throw new Error("organizationId is required");
     if (!data.roleId) throw new Error("roleId is required");
 
     this.userId = data.userId;
-    this.invitedBy = data.userId;
+    // Was `data.userId`: every member was recorded as having invited themselves.
+    this.invitedBy = data.invitedBy;
     this.isActive = data?.isActive;
+    if (data.inviteStatus) this.inviteStatus = data.inviteStatus;
     this.organizationId = data.organizationId;
     this.roleId = data.roleId;
   }

@@ -56,6 +56,13 @@ export class AccountRouter {
       requirePermission("accounts.view"),
       this.accountController.getAccounts.bind(this.accountController),
     );
+    // Before "/:accountId", or "workspaces" would be read as an account id.
+    this.router.get(
+      "/workspaces/summary",
+      AuthMiddleware.authenticate,
+      requirePermission("accounts.view"),
+      this.accountController.getWorkspaceSummaries.bind(this.accountController),
+    );
     this.router.get(
       "/:accountId",
       AuthMiddleware.authenticate,

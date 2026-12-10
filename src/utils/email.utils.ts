@@ -230,6 +230,24 @@ export class EmailUtils {
     return result.status;
   }
 
+  /** Team invitation: who invited you, to which workspace, and the Accept link. */
+  async sendTeamInviteEmail(email: string, data: { inviterName: string; workspaceName: string; url: string }): Promise<boolean> {
+    const esc = (v: string) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
+    const inviter = esc(data.inviterName || "Your team");
+    const workspace = esc(data.workspaceName || "Kyra");
+    const subject = `${data.inviterName || "Your team"} invited you to ${data.workspaceName || "Kyra"}`;
+    const html = `
+            <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; color: #1f2937;">
+                <h2 style="margin: 0 0 12px;">${inviter} invited you to ${workspace}</h2>
+                <p style="margin: 0 0 20px; color: #4b5563;">Accept to join the ${workspace} workspace on Kyra CRM.</p>
+                <p style="margin: 0 0 24px;"><a href="${esc(data.url)}" style="display: inline-block; background: #d6336c; color: #ffffff; padding: 12px 22px; border-radius: 10px; text-decoration: none; font-weight: 600;">View invitation</a></p>
+                <p style="margin: 0; font-size: 13px; color: #6b7280;">The link works for 7 days. If you weren't expecting this, you can ignore this email.</p>
+            </div>
+        `;
+    const result = await this.sendEmail(email, subject, html);
+    return result.status;
+  }
+
   async sendAccountCreationEmail(
     accountEmail: string,
     accountName: string,

@@ -1,4 +1,3 @@
-import crypto from "crypto";
 import { HttpError } from "../utils/http.error.js";
 import { parsePhoneInput } from "../utils/phone.util.js";
 import mongoose, { ClientSession } from "mongoose";
@@ -16,6 +15,7 @@ import { UserProfileRepository } from "../repositories/userprofile.repository.js
 import { TGoogleUser, TUser, TUserLogin } from "../types/index.js";
 import { JwtUtil, PasswordUtil } from "../utils/index.js";
 import type { ShortJwtPayload } from "../utils/jwt.util.js";
+import { issueResetToken, passwordFingerprint } from "../utils/reset-token.util.js";
 import { SubscriptionRepository } from "./../repositories/subscription.repository.js";
 import { EmailService } from "./email.service.js";
 import { otpService } from "../container.js";
@@ -272,14 +272,11 @@ export class UserService {
   }
 
   private passwordFingerprint(user: TUser): string {
-    return crypto.createHash("sha256").update(String(user.password ?? "")).digest("hex").slice(0, 16);
+    return passwordFingerprint(user);
   }
 
   private issueResetToken(user: TUser, ttl: `${number}m`): string {
-    return JwtUtil.shortLivedToken(
-      { email: user.email, purpose: "password_reset", pwv: this.passwordFingerprint(user) },
-      ttl,
-    );
+    return issueResetToken(user, ttl);
   }
 
   private buildResetUrl(token: string): string | undefined {
