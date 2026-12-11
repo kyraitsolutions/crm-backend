@@ -13,7 +13,7 @@ import { WebhookRepository, type TTokenScope } from "../repository/webhook.repos
 //   (it used to overwrite the only token, so every existing integration stopped).
 // - Each token can be paused and resumed, renamed or deleted.
 // - The full token is shown once when created. To see it again the user confirms a code sent
-//   to their email; after that, tokens can be shown for WEBHOOK_REVEAL_MINUTES without a new code.
+//   to their own login email (the email says what the code is for); after that, tokens can be shown for WEBHOOK_REVEAL_MINUTES without a new code.
 // - Only a SHA-256 hash is used to check requests; the encrypted copy is only for showing it.
 
 export type TTokenUser = { id: string; email?: string };
@@ -25,13 +25,15 @@ type Deps = {
     status(organizationId: string): Promise<{ used: number; limit: number } | null>;
   };
   otp: { issue(key: string): Promise<string>; verify(key: string, code: string): Promise<boolean> };
-  mail: { sendCode(email: string, code: string): Promise<void> };
+  mail: { sendCode(email: string, code: string, workspace?: string): Promise<void> };
   cache: {
     get(key: string): Promise<unknown>;
     set(key: string, value: string, ttlSeconds: number): Promise<void>;
     hit(key: string, windowMs: number): Promise<number>;
   };
   accountInOrg(accountId: string, organizationId: string): Promise<boolean>;
+  /** For the code email ("…of the Sales workspace"). Optional in checks. */
+  workspaceName?(accountId: string): Promise<string | undefined>;
 };
 
 // Loaded on first use, so the checks can run without Mongo, Redis or the mail queue.
@@ -59,13 +61,21 @@ const defaultDeps = async (): Promise<Deps> => {
       },
     },
     otp: { issue: (key) => otp.issueOTP(key), verify: (key, code) => otp.verifyOTP(key, code) },
-    mail: { sendCode: (to, code) => email.queueOTPEmail(to, code) },
+    mail: {
+      sendCode: (to, code, workspace) =>
+        email.queueOTPEmail(to, code, undefined, {
+          subject: "Your code to show a webhook token",
+          title: "Show a webhook token",
+          reason: `You asked to see an API token${workspace ? ` of the ${workspace} workspace` : ""} in Settings › Webhooks.`,
+        }),
+    },
     cache: {
       get: (key) => redis.get(key),
       set: (key, value, ttl) => redis.set(key, value, ttl),
       hit: (key, windowMs) => redis.incrementRateLimit(key, windowMs),
     },
     accountInOrg: async (accountId, organizationId) => Boolean(await AccountModel.exists({ _id: accountId, organizationId })),
+    workspaceName: async (accountId) => (await AccountModel.findById(accountId).select("accountName").lean<{ accountName?: string }>())?.accountName,
   };
 };
 
@@ -198,8 +208,11 @@ export class WebhookService {
       throw HttpError.tooManyRequests("Too many codes requested. Try again in a few minutes.", undefined, "OTP_RATE_LIMITED");
     }
     const code = await d.otp.issue(this.codeKey(scope, user));
-    await d.mail.sendCode(user.email, code);
-    return { sentTo: maskEmail(user.email), expiresInSeconds: config.auth.otpTtlSeconds };
+    const workspace = d.workspaceName ? await d.workspaceName(scope.accountId).catch(() => undefined) : undefined;
+    await d.mail.sendCode(user.email, code, workspace);
+    // Always the signed-in user's own login email: the code proves the person asking controls
+    // the account (there is no verified phone for users, so no SMS / WhatsApp code yet).
+    return { sentTo: maskEmail(user.email), channel: "email" as const, expiresInSeconds: config.auth.otpTtlSeconds };
   }
 
   /** The full token. Needs a code from sendRevealCode, unless one was confirmed in the last few minutes. */

@@ -398,11 +398,101 @@ export const kyraSwaggerPaths = {
       responses: { 200: ok("Logs with pagination") },
     },
   },
+  "/account/{accountId}/storage/media": {
+    get: {
+      tags: ["Data"],
+      summary: "Media files of one kind",
+      description:
+        "Newest first: WhatsApp chat files and uploads (kind image | video | audio | document) or email attachments (emailAttachment). S3 files come with a signed `url` (15 minutes); WhatsApp files kept by Meta with a `proxyPath`. Page with `before` = the last item's createdAt (`nextBefore`). Needs storage.view.",
+      security: user,
+      parameters: [
+        accountId,
+        { name: "kind", in: "query", required: true, schema: { type: "string", enum: ["image", "video", "audio", "document", "emailAttachment"] } },
+        { name: "before", in: "query", schema: { type: "string", format: "date-time" } },
+        { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 60, default: 24 } },
+      ],
+      responses: {
+        200: ok("Files", {
+          type: "object",
+          properties: {
+            docs: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  id: { type: "string", description: "wa_<message> · up_<upload> · em_<email>_<key>" },
+                  kind: { type: "string" },
+                  source: { type: "string", enum: ["whatsapp", "upload", "email"] },
+                  name: { type: "string" },
+                  mimeType: { type: "string", nullable: true },
+                  size: { type: "integer", nullable: true },
+                  createdAt: { type: "string", format: "date-time" },
+                  url: { type: "string" },
+                  proxyPath: { type: "string" },
+                  direction: { type: "string", enum: ["received", "sent"] },
+                  conversationId: { type: "string" },
+                  subject: { type: "string" },
+                },
+              },
+            },
+            nextBefore: { type: "string", nullable: true },
+          },
+        }),
+        400: error("Unknown kind", "MEDIA_KIND_INVALID"),
+      },
+    },
+    post: {
+      tags: ["Data"],
+      summary: "Record an uploaded file (verifies it)",
+      description:
+        "Step 2 of an upload. Checks the object in S3: it exists, its type is allowed, its size is within the type's limit and its first bytes match the type. A file that fails is deleted. Needs storage.edit.",
+      security: user,
+      parameters: [accountId],
+      requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["key"], properties: { key: { type: "string" }, name: { type: "string" } } } } } },
+      responses: {
+        201: ok("The recorded file", undefined, 201),
+        400: error("Not uploaded, wrong type, too large, or content doesn't match the type", "MEDIA_VERIFY_FAILED"),
+      },
+    },
+  },
+  "/account/{accountId}/storage/media/upload-url": {
+    post: {
+      tags: ["Data"],
+      summary: "Signed upload for a media file",
+      description:
+        "Step 1 of an upload. Photos (JPG, PNG, WebP) up to 5 MB, videos (MP4, 3GP, WebM, MOV) and documents (PDF, Word, Excel, PowerPoint, text) up to 100 MB, audio (MP3, M4A, AAC, OGG, AMR, WAV) up to 16 MB. PUT the file to `uploadUrl` with exactly `contentType`, then POST /storage/media with the key. Needs storage.edit.",
+      security: user,
+      parameters: [accountId],
+      requestBody: {
+        required: true,
+        content: { "application/json": { schema: { type: "object", required: ["fileName", "mimeType", "fileSize"], properties: { fileName: { type: "string" }, mimeType: { type: "string" }, fileSize: { type: "integer" } } } } },
+      },
+      responses: {
+        200: ok("Upload URL", { type: "object", properties: { doc: { type: "object", properties: { uploadUrl: { type: "string" }, key: { type: "string" }, contentType: { type: "string" }, kind: { type: "string" }, maxSize: { type: "integer" } } } } }),
+        400: error("Type not allowed, empty or too large", "MEDIA_TYPE_NOT_ALLOWED"),
+      },
+    },
+  },
+  "/account/{accountId}/storage/media/{fileId}": {
+    delete: {
+      tags: ["Data"],
+      summary: "Delete a media file",
+      description:
+        "Moves the file to the recycle bin (hidden from the list and totals, restorable for 30 days, then deleted for good). With ?permanent=1 it is deleted for good now: uploads and email attachments are deleted from storage; WhatsApp files are removed from Kyra (and our S3 copy) and the message stays, marked as removed. Attachments of emails not sent yet are kept (409). Needs storage.edit.",
+      security: user,
+      parameters: [accountId, path("fileId", "Id from the media list"), { name: "permanent", in: "query", schema: { type: "string", enum: ["1"] }, description: "Skip the recycle bin" }],
+      responses: {
+        200: ok("Deleted", { type: "object", properties: { doc: { type: "object", properties: { removed: { type: "integer" }, bytes: { type: "integer" }, permanent: { type: "boolean" } } } } }),
+        404: error("No such file in this workspace", "MEDIA_NOT_FOUND"),
+        409: error("The email hasn't been sent yet", "MEDIA_EMAIL_PENDING"),
+      },
+    },
+  },
   "/account/{accountId}/storage": {
     get: {
       tags: ["Data"],
       summary: "Records per module",
-      description: "Record count and approximate size per module (collection average × count). Cached 2 minutes; ?fresh=1 recounts. Needs storage.view.",
+      description: "Record count and approximate size per module (collection average × count), plus media files (chat photos, videos, audio, documents, email attachments). Cached 2 minutes; ?fresh=1 recounts. Needs storage.view.",
       security: user,
       parameters: [accountId, { name: "fresh", in: "query", schema: { type: "string", enum: ["1"] } }],
       responses: {
@@ -414,6 +504,17 @@ export const kyraSwaggerPaths = {
               properties: {
                 modules: { type: "array", items: { type: "object", properties: { key: { type: "string" }, label: { type: "string" }, group: { type: "string" }, count: { type: "integer" }, approxBytes: { type: "integer" } } } },
                 totals: { type: "object", properties: { records: { type: "integer" }, approxBytes: { type: "integer" } } },
+                media: {
+                  type: "object",
+                  description: "Files in WhatsApp chats (image, video, audio, document) and email attachments. bytes sums the files that recorded a size (withSize of count).",
+                  properties: {
+                    kinds: {
+                      type: "array",
+                      items: { type: "object", properties: { key: { type: "string" }, label: { type: "string" }, count: { type: "integer" }, bytes: { type: "integer" }, withSize: { type: "integer" } } },
+                    },
+                    totals: { type: "object", properties: { files: { type: "integer" }, bytes: { type: "integer" } } },
+                  },
+                },
                 recycleBin: { type: "integer" },
                 updatedAt: { type: "string", format: "date-time" },
               },

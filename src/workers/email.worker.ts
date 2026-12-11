@@ -34,9 +34,9 @@ async function registerProcessors() {
 
   emailQueue.process("otp-email", async (job) => {
     // Never log job.data: it holds the code and the reset link.
-    const { email, otp, resetUrl } = job.data;
+    const { email, otp, resetUrl, purpose } = job.data;
     logger.info(`Processing otp email for ${email}`);
-    await emailUtils.sendOTPEmail(email, otp, resetUrl);
+    await emailUtils.sendOTPEmail(email, otp, resetUrl, purpose);
   });
 
   emailQueue.process("account-creation-email", async (job) => {

@@ -191,11 +191,12 @@ export class EmailService {
     logger.info(`Team invite email queued for ${email}`);
   }
   /** `resetUrl` turns the code email into a password-reset email (link + the same code). */
-  async queueOTPEmail(email: string, otp: string, resetUrl?: string): Promise<void> {
+  async queueOTPEmail(email: string, otp: string, resetUrl?: string, purpose?: { subject: string; title: string; reason: string }): Promise<void> {
     await emailQueue.add("otp-email", {
       email,
       otp,
       ...(resetUrl ? { resetUrl } : {}),
+      ...(purpose ? { purpose } : {}),
     });
     logger.info(`OTP email queued for ${email}`);
   }

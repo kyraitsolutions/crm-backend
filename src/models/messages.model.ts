@@ -118,6 +118,8 @@ const MessageSchema = new Schema(
         type: String,
         enum: ["image", "video", "audio", "document"],
       },
+      /** Set when the file was deleted in Settings › Storage (recycle bin, or for good once link/id are gone); the message stays. */
+      removedAt: Date,
       image: {
         id: String,
         link: String,

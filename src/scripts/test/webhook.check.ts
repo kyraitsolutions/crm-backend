@@ -53,7 +53,7 @@ let limit = 3;
 const cache = new Map<string, string>();
 const hits = new Map<string, number>();
 const codes = new Map<string, string>();
-const mails: { to: string; code: string }[] = [];
+const mails: { to: string; code: string; workspace?: string }[] = [];
 const service = new WebhookService({
   repo: repo as never,
   limits: {
@@ -75,7 +75,7 @@ const service = new WebhookService({
       return ok;
     },
   },
-  mail: { sendCode: async (to, code) => void mails.push({ to, code }) },
+  mail: { sendCode: async (to, code, workspace) => void mails.push({ to, code, workspace }) },
   cache: {
     get: async (key) => cache.get(key) ?? null,
     set: async (key, value) => void cache.set(key, value),
@@ -85,6 +85,7 @@ const service = new WebhookService({
     },
   },
   accountInOrg: async (accountId, org) => accountId === ACC && org === ORG,
+  workspaceName: async (accountId) => (accountId === ACC ? "Sales" : undefined),
 });
 
 console.log("tokens");
@@ -120,6 +121,7 @@ console.log("show again with an email code");
 await rejects(() => service.revealToken(scope, user, id, {}), 403, "showing a token needs a code first", "REVEAL_CODE_REQUIRED");
 const sent = await service.sendRevealCode(scope, user);
 assert(mails.at(-1)?.to === user.email && sent.sentTo.endsWith("@example.com") && !sent.sentTo.startsWith("owner"), "the code goes to the user's email (masked in the reply)");
+assert(sent.channel === "email" && (mails.at(-1) as { workspace?: string })?.workspace === "Sales", "only to the signed-in user's own email, naming the workspace in the email");
 await rejects(() => service.revealToken(scope, user, id, { otp: "000000" }), 400, "a wrong code is refused", "OTP_INVALID");
 const shown = await service.revealToken(scope, user, id, { otp: "123456" });
 assert(shown.token === first.token, "the right code shows the full token");

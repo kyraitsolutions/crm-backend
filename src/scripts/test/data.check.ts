@@ -26,6 +26,16 @@ const service = new StorageService(
       return accountId === "w1" ? counts[model.modelName] ?? 0 : 0;
     },
     avgSize: async (model: any) => (model.modelName === "Message" ? 400 : 1000),
+    media: async (accountId: string) =>
+      accountId === "w1"
+        ? [
+            { key: "image", count: 40, bytes: 8_000_000, withSize: 38 },
+            { key: "document", count: 5, bytes: 2_500_000, withSize: 5 },
+            { key: "emailAttachment", count: 3, bytes: 600_000, withSize: 3 },
+          ]
+        : accountId === "broken"
+          ? Promise.reject(new Error("aggregate failed"))
+          : [],
     now: () => now,
   },
 );
@@ -34,6 +44,11 @@ assert(first.modules.find((m) => m.key === "leads")?.count === 120, "counts the 
 assert(first.modules.find((m) => m.key === "messages")?.approxBytes === 2_000_000, "size = count × average document size");
 assert(first.modules.find((m) => m.key === "broken")?.count === 0, "a failing module shows 0 instead of failing the page");
 assert(first.totals.records === 5123 && first.recycleBin === 3, "totals and recycle bin count");
+const media = first.media;
+assert(media.kinds.map((k) => k.key).join() === "image,video,audio,document,emailAttachment", "media: every kind listed, in order");
+assert(media.kinds.find((k) => k.key === "image")?.bytes === 8_000_000 && media.kinds.find((k) => k.key === "video")?.count === 0, "media: counts and sizes per kind, 0 when none");
+assert(media.totals.files === 48 && media.totals.bytes === 11_100_000, "media: totals");
+assert((await service.summary("broken")).media.totals.files === 0, "media: a failed count shows 0 instead of failing the page");
 const calls = countCalls;
 await service.summary("w1");
 assert(countCalls === calls, "cached for a couple of minutes");
