@@ -418,6 +418,12 @@ export class SubscriptionService {
     return Math.max(0, limit - used);
   }
 
+  /** Used and allowed for a metric (limit -1 = unlimited), e.g. "3 of 5 tokens". */
+  async getLimitStatus(organizationId: string, metric: UsageMetric): Promise<{ used: number; limit: number }> {
+    const { plan } = await this.getResolvedSubscription(organizationId);
+    return { used: await this.getUsage(organizationId, metric), limit: this.getPlanLimit(plan, metric) };
+  }
+
   async checkLimit(organizationId: string, metric: UsageMetric, increment = 1): Promise<void> {
     await this.assertProductAccess(organizationId);
 

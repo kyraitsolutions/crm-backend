@@ -25,6 +25,7 @@
     "test:onboarding": "tsx src/scripts/test/onboarding.check.ts",
     "test:company": "tsx src/scripts/test/company.check.ts",
     "test:configuration": "tsx src/scripts/test/configuration.check.ts",
+    "test:webhook": "tsx src/scripts/test/webhook.check.ts",
     "test:password-reset": "tsx src/scripts/test/password-reset.check.ts",
     "test:phone": "tsx src/scripts/test/phone.check.ts",
     "test:email-marketing": "tsx src/scripts/test/email-marketing.check.ts",

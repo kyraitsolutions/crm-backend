@@ -228,6 +228,14 @@ Rule for every area: the UI and its API are fixed together on a `fix/<area>` bra
 | `tsx`, `concurrently`, `cross-env` | Used by npm scripts | Move to `devDependencies` |
 | `@types/*` (8 packages) | Wrong section | Move to `devDependencies` |
 
+### On `fix/webhooks`: incoming-webhook API tokens
+- [x] **Several tokens per workspace** (`src/modules/webhook/`). `POST /webhook/:accountId/token` used to upsert the only token, so creating one stopped every existing integration. Now: `GET|POST /webhook/:accountId/tokens`, `PATCH|DELETE /tokens/:tokenId`. The organization's plan sets the total (`USAGE_METRIC.WEBHOOKS`, 5 / 20 / 100); the list returns `usage: {used, limit}` (`SubscriptionService.getLimitStatus`).
+- [x] **Pause / resume** (`PATCH {isActive}`, records `pausedAt`); a paused token gets `403 WEBHOOK_TOKEN_PAUSED` on `/lead`, the others keep working.
+- [x] **Show again after an email code**: `POST /tokens/reveal-code` emails the signed-in user a code (OTP key `webhook-reveal:<user>:<workspace>`, send limit as sign-in codes); `POST /tokens/:tokenId/reveal {otp}` returns the token (`Cache-Control: no-store`) and unlocks showing for `WEBHOOK_REVEAL_MINUTES` (default 10). Tokens are checked by SHA-256 hash; an AES-256-GCM copy (`utils/secret-box.util.ts`, key `WEBHOOK_TOKEN_SECRET` or derived from `JWT_SECRET`) exists only to show it. Tokens made before this can't be shown (`409 WEBHOOK_TOKEN_NOT_REVEALABLE`); they keep working.
+- [x] **Security**: `/lead` accepted any valid token for any workspace in the URL; now the token must belong to that workspace. Token queries are scoped to the user's organization (owners skip the workspace check in `requirePermission`). Leads are logged as the token's creator. Removed logs that printed the token hash.
+- [x] Checks: `npm run test:webhook` (31).
+- Env (optional): `WEBHOOK_TOKEN_SECRET` (set a long random value in production and keep it; changing it only hides older tokens), `WEBHOOK_REVEAL_MINUTES`.
+
 ### On `fix/settings-company-config`: company details + configuration
 
 - [x] **Company details** (`POST /api/organization/:id`, `parseOrganizationUpdate` in `dtos/onboarding.dto.ts`): only company fields (name, industry, size, website, phone, tax ID, currency, address, policies, logo), checked with the onboarding rules; `""` clears a field. Unknown fields are dropped (was a 500 `Unknown fields: logoUrl`, so every save failed), and `createdBy` / `email` / `slug` can't be changed any more. Answers with the saved company
