@@ -2,8 +2,11 @@ import { NextFunction, Request, Response } from "express";
 import { handleRouteError } from "../utils/asyncHandler.js";
 import httpResponse from "../utils/http.response.js";
 import { configBootstrapService } from "../container.js";
-import { ConfigurationItemDto } from "../dtos/configuration.dto.js";
+import { ConfigurationItemDto, parseReorder } from "../dtos/configuration.dto.js";
 import { routeParam } from "../utils/route-param.js";
+
+/** The signed-in user's organisation: configurations are only read or changed inside it. */
+const orgOf = (req: Request) => String(req.user?.organizationId ?? "");
 
 export class ConfigurationController {
   getConfigurations = async (
@@ -41,6 +44,7 @@ export class ConfigurationController {
     try {
       const dto = new ConfigurationItemDto(req.body);
       const result = await configBootstrapService.createConfigItem(
+        orgOf(req),
         routeParam(req.params.configId),
         dto,
       );
@@ -66,6 +70,7 @@ export class ConfigurationController {
       const dto = new ConfigurationItemDto(req.body);
 
       const result = await configBootstrapService.updateConfigItem(
+        orgOf(req),
         routeParam(req.params.configId),
         routeParam(req.params.itemId),
         dto,
@@ -90,6 +95,7 @@ export class ConfigurationController {
   ): Promise<void> => {
     try {
       const result = await configBootstrapService.deleteConfigItem(
+        orgOf(req),
         routeParam(req.params.configId),
         routeParam(req.params.itemId),
       );
@@ -113,8 +119,9 @@ export class ConfigurationController {
   ): Promise<void> => {
     try {
       const result = await configBootstrapService.reorderConfigItems(
+        orgOf(req),
         routeParam(req.params.configId),
-        req.body.items,
+        parseReorder(req.body),
       );
 
       httpResponse(req, res, 200, "Configuration reordered successfully", {

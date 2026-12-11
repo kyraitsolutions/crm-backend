@@ -23,6 +23,8 @@
     "report:contact-phone-formats": "tsx src/scripts/migrate/report-contact-phone-formats.ts",
     "worker:import": "tsx src/workers/contact-import.worker.ts",
     "test:onboarding": "tsx src/scripts/test/onboarding.check.ts",
+    "test:company": "tsx src/scripts/test/company.check.ts",
+    "test:configuration": "tsx src/scripts/test/configuration.check.ts",
     "test:password-reset": "tsx src/scripts/test/password-reset.check.ts",
     "test:phone": "tsx src/scripts/test/phone.check.ts",
     "test:email-marketing": "tsx src/scripts/test/email-marketing.check.ts",

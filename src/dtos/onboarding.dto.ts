@@ -109,3 +109,57 @@ export function parseOnboardingRequest(input: unknown): OnboardingInput {
   const first = parsed.error.issues[0];
   throw HttpError.badRequest(first?.message || "Invalid onboarding details", z.flattenError(parsed.error), "ONBOARDING_INVALID");
 }
+
+// POST /api/organization/:organizationId (Settings › Company details).
+// Only the company's own fields: createdBy, email and slug can't be changed here (the old DTO
+// let any of them through). A field sent as "" is cleared; a field not sent is left as it is.
+const COMPANY_FIELDS = {
+  name: true,
+  industry: true,
+  companySize: true,
+  website: true,
+  phone: true,
+  currency: true,
+  taxId: true,
+  address: true,
+  privacyPolicy: true,
+  terms: true,
+} as const;
+
+const OrganizationUpdateSchema = OnboardingSchema.pick(COMPANY_FIELDS)
+  .partial()
+  .extend({
+    // Uploaded through the media service, so always an https file URL.
+    logoUrl: z
+      .string()
+      .trim()
+      .max(1000)
+      .refine((value) => !value || (isUrl(value) && value.startsWith("https://")), "The logo must be an uploaded image")
+      .optional(),
+  })
+  // Was refused unknown fields with a 500 ("Unknown fields: logoUrl"): now they are dropped.
+  .strip();
+
+export type OrganizationUpdateInput = Partial<Record<keyof z.infer<typeof OrganizationUpdateSchema>, unknown>>;
+
+export function parseOrganizationUpdate(input: unknown): OrganizationUpdateInput {
+  const body = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
+  // An empty size was dropped by `.catch` and an unknown one would be too: refuse it instead.
+  if (typeof body.companySize === "string" && body.companySize && !(COMPANY_SIZES as readonly string[]).includes(body.companySize)) {
+    throw HttpError.badRequest("Choose a company size from the list", { field: "companySize" }, "ORGANIZATION_INVALID");
+  }
+  const parsed = OrganizationUpdateSchema.safeParse(body);
+  if (!parsed.success) {
+    const first = parsed.error.issues[0];
+    throw HttpError.badRequest(first?.message || "Invalid company details", z.flattenError(parsed.error), "ORGANIZATION_INVALID");
+  }
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(OrganizationUpdateSchema.shape)) {
+    if (!(key in body)) continue;
+    const value = (parsed.data as Record<string, unknown>)[key];
+    // Sent but empty → clear it (the onboarding rules turn "" into undefined).
+    out[key] = value === undefined ? "" : value;
+  }
+  if ("name" in out && !out.name) throw HttpError.badRequest("Company name is required", { field: "name" }, "ORGANIZATION_INVALID");
+  return out as OrganizationUpdateInput;
+}

@@ -228,6 +228,15 @@ Rule for every area: the UI and its API are fixed together on a `fix/<area>` bra
 | `tsx`, `concurrently`, `cross-env` | Used by npm scripts | Move to `devDependencies` |
 | `@types/*` (8 packages) | Wrong section | Move to `devDependencies` |
 
+### On `fix/settings-company-config`: company details + configuration
+
+- [x] **Company details** (`POST /api/organization/:id`, `parseOrganizationUpdate` in `dtos/onboarding.dto.ts`): only company fields (name, industry, size, website, phone, tax ID, currency, address, policies, logo), checked with the onboarding rules; `""` clears a field. Unknown fields are dropped (was a 500 `Unknown fields: logoUrl`, so every save failed), and `createdBy` / `email` / `slug` can't be changed any more. Answers with the saved company
+- [x] **Organisation scope**: `GET` / `POST /api/organization/:id` only work for your own organisation (404 otherwise). Before, the permission was checked on your organisation but any id in the URL was read or changed
+- [x] **Configuration statuses** (`/api/configuration`): create / edit / delete only inside your organisation (any config id worked before); input checked with zod (name ≤ 40, `#RRGGBB`), a 400 instead of a 500; the key is made from the name on the server; duplicate names refused on rename too; **system statuses can't be deleted** (the API allowed it); the edit answer is awaited (it returned an empty object)
+- [x] **Reorder**: `PATCH /api/configuration/:configId/order` `{ items: [{ id, order }] }`, the full list only (`CONFIG_ORDER_STALE` when it changed meanwhile). The handler existed with no route
+- [x] **Automations**: delete only within the workspace (it deleted by id from any workspace)
+- Checks: `npm run test:company`, `npm run test:configuration` (no DB)
+
 ### On `fix/email`: one-to-one email (compose window)
 
 - [x] **Security:** `POST /email/:accountId/send-email` had no permission or workspace check: anyone signed in could send from any workspace. All new routes use `requirePermission` (`leads.edit`, `contacts.edit` or `emailMarketing.send`) and `accountGuard`. `POST /campaigns/start` and `/template` were also unguarded; they now need `emailMarketing.send` / `emailMarketing.create`

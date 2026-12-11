@@ -46,84 +46,65 @@ export class ConfigBootstrapService {
     };
   }
 
-  async createConfigItem(configId: string, dto: ConfigurationItemDto) {
+  /** The configuration, only when it belongs to the user's organisation (404 otherwise). */
+  private async ownConfig(organizationId: string, configId: string) {
     const config = await this.configRepository.findById(configId);
-
-    if (!config) {
+    if (!config || String((config as { organizationId?: unknown }).organizationId) !== String(organizationId)) {
       throw HttpError.notFound("Configuration not found");
     }
-
-    const labelExists = config.values.some(
-      (item) => item.label.toLowerCase() === dto?.label?.toLowerCase(),
-    );
-
-    if (labelExists) {
-      throw HttpError.conflict("Status label already exists");
-    }
-
-    const keyExists = config.values.some((item) => item.key === dto.key);
-
-    if (keyExists) {
-      throw HttpError.conflict("Status key already exists");
-    }
-
-    if (!dto?.key) {
-      const key = await this.generateKey(String(dto?.label));
-      dto.key = key;
-    }
-
-    if (!dto?.order) {
-      dto.order = config.values.length + 1;
-    }
-
-    return this.configRepository.addItem(configId, dto);
+    return config;
   }
 
-  async updateConfigItem(
-    configId: string,
-    itemId: string,
-    dto: Partial<ConfigurationItemDto>,
-  ) {
-    const config = await this.configRepository.findById(configId);
+  async createConfigItem(organizationId: string, configId: string, dto: ConfigurationItemDto) {
+    const config = await this.ownConfig(organizationId, configId);
+    if (config.values.length >= 50) throw HttpError.badRequest("You can have up to 50 statuses here");
 
-    if (!config) {
-      throw HttpError.notFound("Configuration not found");
+    const label = dto.label.toLowerCase();
+    if (config.values.some((item) => item.label.toLowerCase() === label)) {
+      throw HttpError.conflict("A status with this name already exists");
+    }
+    // The key is made from the name on the server (the client can't choose or reuse one).
+    const key = await this.generateKey(dto.label);
+    if (!key) throw HttpError.badRequest("Use letters or numbers in the status name");
+    if (config.values.some((item) => item.key === key)) {
+      throw HttpError.conflict("A status with a very similar name already exists");
     }
 
-    const item = config.values.find(
-      (value) => value._id?.toString() === itemId,
-    );
-
-    if (!item) {
-      throw HttpError.notFound("Configuration item not found");
-    }
-
-    if (dto?.key && item?.key !== dto?.key) {
-      throw HttpError.forbidden("Cannot update key configuration");
-    }
-
-    const updatedConfig = this.configRepository.updateItem(
-      configId,
-      itemId,
-      dto,
-    );
-
-    return {
-      doc: updatedConfig,
-    };
+    const order = dto.order ?? Math.max(0, ...config.values.map((item) => Number(item.order) || 0)) + 1;
+    return this.configRepository.addItem(configId, { label: dto.label, color: dto.color, order, key });
   }
 
-  async deleteConfigItem(configId: string, itemId: string) {
+  async updateConfigItem(organizationId: string, configId: string, itemId: string, dto: ConfigurationItemDto) {
+    const config = await this.ownConfig(organizationId, configId);
+    const item = config.values.find((value) => value._id?.toString() === itemId);
+    if (!item) throw HttpError.notFound("Status not found");
+    if (item.editable === false) throw HttpError.forbidden("This status can't be changed");
+
+    const label = dto.label.toLowerCase();
+    if (config.values.some((value) => value._id?.toString() !== itemId && value.label.toLowerCase() === label)) {
+      throw HttpError.conflict("A status with this name already exists");
+    }
+
+    // Was returned without `await`: the response carried an empty object.
+    const updated = await this.configRepository.updateItem(configId, itemId, { label: dto.label, ...(dto.color ? { color: dto.color } : {}) });
+    return { doc: updated };
+  }
+
+  async deleteConfigItem(organizationId: string, configId: string, itemId: string) {
+    const config = await this.ownConfig(organizationId, configId);
+    const item = config.values.find((value) => value._id?.toString() === itemId);
+    if (!item) throw HttpError.notFound("Status not found");
+    // The page said system statuses can't be deleted, but the API allowed it.
+    if (item.system || item.deletable === false) throw HttpError.forbidden("System statuses can't be deleted");
     return this.configRepository.removeItem(configId, itemId);
   }
 
-  async reorderConfigItems(
-    configId: string,
-    items: {
-      id: string;
-      order: number;
-    }[],
-  ) {
+  async reorderConfigItems(organizationId: string, configId: string, items: { id: string; order: number }[]) {
+    const config = await this.ownConfig(organizationId, configId);
+    const ids = new Set(config.values.map((value) => value._id?.toString()));
+    if (items.length !== ids.size || items.some((item) => !ids.has(item.id))) {
+      throw HttpError.badRequest("The list changed. Refresh and try again.", undefined, "CONFIG_ORDER_STALE");
+    }
     return this.configRepository.reorderItems(configId, items);
   }
 
