@@ -165,5 +165,13 @@ rows[0].isActive = false;
 const pausedCall = await call(`Bearer ${first.token}`);
 assert(pausedCall.status === 403 && pausedCall.body.code === "WEBHOOK_TOKEN_PAUSED", "a paused token gets a clear 403");
 
+// The email worker must fail a job when SES refuses the code email (it used to show "completed").
+const { requireSent } = await import("../../utils/email.utils.js");
+let threw = "";
+try { requireSent(false, "Code email"); } catch (error) { threw = (error as Error).message; }
+assert(threw.startsWith("Code email was not sent"), "a refused code email fails the queue job, so it is retried and shows as failed");
+requireSent(true, "Code email");
+assert(true, "a sent code email lets the job complete");
+
 console.log("webhook checks passed");
 process.exit(0);

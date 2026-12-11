@@ -1,6 +1,6 @@
 import { emailQueue } from "../queue/queue.js";
 import logger from "../utils/logger.js";
-import { EmailUtils } from "../utils/email.utils.js";
+import { EmailUtils, requireSent } from "../utils/email.utils.js";
 import { QUEUE_JOBS } from "../constants/queue-jobs.constant.js";
 import { EmailRepository } from "../repositories/email.repository.js";
 import { SEND_EMAIL_JOB } from "../services/email-compose.service.js";
@@ -22,27 +22,27 @@ async function registerProcessors() {
   emailQueue.process("welcome-email", async (job) => {
     const { email, url } = job.data;
     logger.info(`Processing welcome email for ${email}`);
-    await emailUtils.sendWelcomeEmail(email, url);
+    requireSent(await emailUtils.sendWelcomeEmail(email, url), "Welcome email");
   });
 
   emailQueue.process("team-invite-email", async (job) => {
     // Never log job.data: it holds the invitation link.
     const { email, inviterName, workspaceName, url } = job.data;
     logger.info(`Processing team invite email for ${email}`);
-    await emailUtils.sendTeamInviteEmail(email, { inviterName, workspaceName, url });
+    requireSent(await emailUtils.sendTeamInviteEmail(email, { inviterName, workspaceName, url }), "Team invitation email");
   });
 
   emailQueue.process("otp-email", async (job) => {
     // Never log job.data: it holds the code and the reset link.
     const { email, otp, resetUrl, purpose } = job.data;
     logger.info(`Processing otp email for ${email}`);
-    await emailUtils.sendOTPEmail(email, otp, resetUrl, purpose);
+    requireSent(await emailUtils.sendOTPEmail(email, otp, resetUrl, purpose), "Code email");
   });
 
   emailQueue.process("account-creation-email", async (job) => {
     const { accountEmail, accountName } = job.data;
     logger.info(`Processing account creation email for ${accountEmail}`);
-    await emailUtils.sendAccountCreationEmail(accountEmail, accountName);
+    requireSent(await emailUtils.sendAccountCreationEmail(accountEmail, accountName), "Account creation email");
   });
 
   emailQueue.process("campaign-email", async (job) => {

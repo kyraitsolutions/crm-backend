@@ -10,6 +10,14 @@ import { config } from "../config/index.js";
 
 /** What a code is for, shown in its email (subject, heading, one sentence). */
 export type TOtpPurpose = { subject: string; title: string; reason: string };
+
+/**
+ * `sendEmail` reports a failed send as `false` instead of throwing. A queue job must throw,
+ * or Bull marks it completed: no retry, and the code or link silently never arrives.
+ */
+export function requireSent(sent: boolean, what: string): void {
+  if (!sent) throw new Error(`${what} was not sent: SES refused it (reason in the "Failed to send email" log above)`);
+}
 // import { ENV } from "../constants/env.constants.js";
 
 const RESET_LINK_MINUTES = config.auth.resetLinkTtlMinutes;
