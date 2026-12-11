@@ -6,13 +6,16 @@ import {
   accountSwaggerPaths,
 } from "./account.swagger.js";
 import { contactImportSwaggerPaths } from "./contact-import.swagger.js";
+import { kyraSwaggerPaths, kyraSwaggerSchemas, kyraSwaggerTags } from "./kyra.swagger.js";
 
 export const swaggerSpec = {
   openapi: "3.0.3",
   info: {
     title: "Kyra CRM API",
     version: ENV.APP.APP_VERSION || "1.0.0",
-    description: "OpenAPI documentation for account-scoped endpoints.",
+    description:
+      "Kyra CRM API. Most endpoints need the signed-in user's token (`Authorization: Bearer <JWT>`). " +
+      "To send leads from your own website or tools, use **Incoming webhook** with an API token from Settings › Developer space › Webhooks.",
   },
   servers: [
     {
@@ -21,6 +24,7 @@ export const swaggerSpec = {
     },
   ],
   tags: [
+    ...kyraSwaggerTags,
     { name: "Accounts", description: "Workspace account CRUD and access" },
     { name: "Account Chatbots", description: "Chatbots under an account" },
     { name: "Account Forms", description: "Lead forms under an account" },
@@ -35,15 +39,26 @@ export const swaggerSpec = {
   paths: {
     ...accountSwaggerPaths,
     ...contactImportSwaggerPaths,
+    ...kyraSwaggerPaths,
   },
   components: {
     ...accountSwaggerComponents,
+    schemas: {
+      ...((accountSwaggerComponents as { schemas?: Record<string, unknown> }).schemas ?? {}),
+      ...kyraSwaggerSchemas,
+    },
     securitySchemes: {
       bearerAuth: {
         type: "http",
         scheme: "bearer",
         bearerFormat: "JWT",
         description: "Paste the JWT from login. Example: Bearer <token>",
+      },
+      webhookToken: {
+        type: "http",
+        scheme: "bearer",
+        bearerFormat: "webhook_…",
+        description: "An API token from Settings › Developer space › Webhooks.",
       },
     },
   },

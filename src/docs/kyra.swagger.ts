@@ -1,0 +1,452 @@
+// OpenAPI paths for the areas rebuilt in the redesign: incoming webhooks + API tokens, sign-in,
+// company details, configuration (statuses) and automations. Served with the rest at /api/docs.
+// Keep in step with the routes (src/routes/*, src/modules/webhook/routes) when they change.
+
+const envelope = (result: Record<string, unknown> = { type: "object" }, status = 200) => ({
+  type: "object",
+  properties: {
+    success: { type: "boolean", example: true },
+    responseStatusCode: { type: "integer", example: status },
+    responseMessage: { type: "string" },
+    result,
+  },
+});
+
+const json = (schema: Record<string, unknown>, example?: unknown) => ({
+  "application/json": { schema, ...(example === undefined ? {} : { example }) },
+});
+
+const ok = (description: string, result?: Record<string, unknown>, status = 200) => ({
+  description,
+  content: json(envelope(result, status)),
+});
+
+const error = (description: string, code?: string) => ({
+  description,
+  content: json(
+    {
+      type: "object",
+      properties: {
+        success: { type: "boolean", example: false },
+        responseStatusCode: { type: "integer" },
+        responseMessage: { type: "string" },
+        code: { type: "string", ...(code ? { example: code } : {}) },
+      },
+    },
+    undefined,
+  ),
+});
+
+const path = (name: string, description?: string) => ({ name, in: "path", required: true, schema: { type: "string" }, ...(description ? { description } : {}) });
+const accountId = path("accountId", "Workspace id");
+const doc = (ref: string) => ({ type: "object", properties: { doc: { $ref: `#/components/schemas/${ref}` } } });
+const user = [{ bearerAuth: [] }];
+
+export const kyraSwaggerTags = [
+  {
+    name: "Incoming webhook",
+    description:
+      "Send leads from your website, forms or other tools. Create an API token in **Settings › Developer space › Webhooks** and send it as `Authorization: Bearer <token>`. One token per website or tool: each can be paused, resumed or deleted without affecting the others.",
+  },
+  { name: "Webhook tokens", description: "Manage API tokens (signed-in users with webhooks.view / webhooks.edit)." },
+  { name: "Sign-in", description: "Register, password and email-code sign-in, password recovery." },
+  { name: "Company", description: "Company details shared by every workspace of an organization." },
+  { name: "Configuration", description: "Lead and conversation statuses of a workspace." },
+  { name: "Automations", description: "When something happens, check conditions, then run actions." },
+  { name: "Data", description: "Activity log and storage of a workspace (recycle bin: see Account Recycle Bin)." },
+];
+
+export const kyraSwaggerSchemas = {
+  WebhookToken: {
+    type: "object",
+    properties: {
+      id: { type: "string" },
+      name: { type: "string", example: "Website contact form" },
+      description: { type: "string" },
+      tokenPrefix: { type: "string", example: "webhook_3fa9c01b2d", description: "First 18 characters; the full token is never listed." },
+      isActive: { type: "boolean", description: "false = paused: requests with it get 403 WEBHOOK_TOKEN_PAUSED." },
+      pausedAt: { type: "string", format: "date-time", nullable: true },
+      lastUsedAt: { type: "string", format: "date-time", nullable: true },
+      createdAt: { type: "string", format: "date-time" },
+    },
+  },
+  WebhookLead: {
+    type: "object",
+    description: "Any extra fields are kept with the lead. Aliases: phoneNumber / phone_number / mobile, email_address, full_name / fullName.",
+    properties: {
+      name: { type: "string", example: "Priya Sharma" },
+      email: { type: "string", format: "email", example: "priya@example.com" },
+      phone: { type: "string", example: "+919876543210" },
+      message: { type: "string", example: "Interested in your service" },
+      company: { type: "string" },
+      website: { type: "string" },
+      customFields: { type: "object", additionalProperties: { type: "string" }, example: { service: "Home visit" } },
+    },
+  },
+  Organization: {
+    type: "object",
+    properties: {
+      id: { type: "string" },
+      name: { type: "string", maxLength: 120 },
+      logoUrl: { type: "string", format: "uri" },
+      industry: { type: "string" },
+      companySize: { type: "string", example: "11-50" },
+      website: { type: "string" },
+      phone: { type: "string", example: "+919876543210" },
+      currency: { type: "string", example: "INR" },
+      taxId: { type: "string", description: "GSTIN in India" },
+      address: {
+        type: "object",
+        properties: { country: { type: "string" }, state: { type: "string" }, city: { type: "string" }, line1: { type: "string" }, line2: { type: "string" }, pincode: { type: "string" } },
+      },
+      privacyPolicy: { type: "string" },
+      terms: { type: "string" },
+      createdAt: { type: "string", format: "date-time" },
+    },
+  },
+  ConfigItem: {
+    type: "object",
+    properties: {
+      _id: { type: "string" },
+      key: { type: "string", example: "follow_up", description: "Made by the server from the label; fixed after creation." },
+      label: { type: "string", maxLength: 40, example: "Follow up" },
+      color: { type: "string", pattern: "^#[0-9A-F]{6}$", example: "#8B5CF6" },
+      order: { type: "integer" },
+      system: { type: "boolean", description: "System statuses can be renamed and recoloured, not deleted." },
+    },
+  },
+  Automation: {
+    type: "object",
+    properties: {
+      id: { type: "string" },
+      name: { type: "string", example: "Assign Facebook leads" },
+      trigger: { type: "string", example: "lead_created" },
+      conditions: { type: "array", items: { type: "object", properties: { field: { type: "string" }, operator: { type: "string" }, values: { type: "array", items: { type: "string" } } } } },
+      actions: { type: "array", items: { type: "object", properties: { type: { type: "string", example: "assign_lead_to_user" }, config: { type: "object" } } } },
+      status: { type: "string", enum: ["draft", "published"] },
+      isActive: { type: "boolean", description: "Published automations can be paused (false)." },
+    },
+  },
+};
+
+export const kyraSwaggerPaths = {
+  // ── Incoming webhook ──────────────────────────────────────────────────────
+  "/webhook/{accountId}/lead": {
+    post: {
+      tags: ["Incoming webhook"],
+      summary: "Add a lead",
+      description: "Creates a lead in the workspace. The token must belong to this workspace and be active.",
+      security: [{ webhookToken: [] }],
+      parameters: [accountId],
+      requestBody: { required: true, content: json({ $ref: "#/components/schemas/WebhookLead" }) },
+      responses: {
+        200: ok("Lead created"),
+        400: error("Invalid lead (e.g. bad email or phone)"),
+        401: error("Token missing, unknown, or for another workspace", "WEBHOOK_TOKEN_INVALID"),
+        403: error("Token paused, or the plan's lead limit reached", "WEBHOOK_TOKEN_PAUSED"),
+      },
+    },
+  },
+
+  // ── Webhook tokens ────────────────────────────────────────────────────────
+  "/webhook/{accountId}/tokens": {
+    get: {
+      tags: ["Webhook tokens"],
+      summary: "List tokens and plan usage",
+      security: user,
+      parameters: [accountId],
+      responses: {
+        200: ok("Tokens", {
+          type: "object",
+          properties: {
+            docs: { type: "array", items: { $ref: "#/components/schemas/WebhookToken" } },
+            usage: { type: "object", nullable: true, properties: { used: { type: "integer" }, limit: { type: "integer", description: "-1 = unlimited" } } },
+            revealUnlocked: { type: "boolean", description: "A code was confirmed in the last few minutes." },
+          },
+        }),
+      },
+    },
+    post: {
+      tags: ["Webhook tokens"],
+      summary: "Create a token",
+      description: "Returns the full token once. Other tokens are not affected. Limited by the plan (WEBHOOK_LIMIT_REACHED).",
+      security: user,
+      parameters: [accountId],
+      requestBody: {
+        required: true,
+        content: json({ type: "object", required: ["name"], properties: { name: { type: "string", maxLength: 60 }, description: { type: "string", maxLength: 200 } } }, { name: "Website contact form" }),
+      },
+      responses: {
+        201: ok("Created", { type: "object", properties: { doc: { $ref: "#/components/schemas/WebhookToken" }, token: { type: "string", example: "webhook_3fa9…" } } }, 201),
+        400: error("Name missing or too long", "WEBHOOK_TOKEN_INVALID"),
+        403: error("Plan limit reached", "WEBHOOK_LIMIT_REACHED"),
+      },
+    },
+  },
+  "/webhook/{accountId}/tokens/{tokenId}": {
+    patch: {
+      tags: ["Webhook tokens"],
+      summary: "Rename, pause or resume a token",
+      security: user,
+      parameters: [accountId, path("tokenId")],
+      requestBody: { required: true, content: json({ type: "object", properties: { name: { type: "string" }, description: { type: "string" }, isActive: { type: "boolean" } } }, { isActive: false }) },
+      responses: { 200: ok("Updated", doc("WebhookToken")), 404: error("Token not found", "WEBHOOK_TOKEN_NOT_FOUND") },
+    },
+    delete: {
+      tags: ["Webhook tokens"],
+      summary: "Delete a token",
+      security: user,
+      parameters: [accountId, path("tokenId")],
+      responses: { 200: ok("Deleted"), 404: error("Token not found", "WEBHOOK_TOKEN_NOT_FOUND") },
+    },
+  },
+  "/webhook/{accountId}/tokens/reveal-code": {
+    post: {
+      tags: ["Webhook tokens"],
+      summary: "Email a code to show tokens",
+      security: user,
+      parameters: [accountId],
+      responses: {
+        200: ok("Code sent", { type: "object", properties: { doc: { type: "object", properties: { sentTo: { type: "string", example: "pr•••@example.com" }, expiresInSeconds: { type: "integer" } } } } }),
+        429: error("Too many codes", "OTP_RATE_LIMITED"),
+      },
+    },
+  },
+  "/webhook/{accountId}/tokens/{tokenId}/reveal": {
+    post: {
+      tags: ["Webhook tokens"],
+      summary: "Show a token",
+      description: "Needs the emailed code, unless one was confirmed in the last WEBHOOK_REVEAL_MINUTES (default 10).",
+      security: user,
+      parameters: [accountId, path("tokenId")],
+      requestBody: { content: json({ type: "object", properties: { otp: { type: "string", example: "123456" } } }) },
+      responses: {
+        200: ok("The token", { type: "object", properties: { doc: { type: "object", properties: { token: { type: "string" }, unlockedForSeconds: { type: "integer" } } } } }),
+        400: error("Wrong or expired code", "OTP_INVALID"),
+        403: error("Code required", "REVEAL_CODE_REQUIRED"),
+        409: error("Token made before tokens could be shown again", "WEBHOOK_TOKEN_NOT_REVEALABLE"),
+      },
+    },
+  },
+
+  // ── Sign-in ───────────────────────────────────────────────────────────────
+  "/auth/register": {
+    post: {
+      tags: ["Sign-in"],
+      summary: "Create an account",
+      requestBody: {
+        required: true,
+        content: json({ type: "object", required: ["email", "password"], properties: { firstName: { type: "string" }, lastName: { type: "string" }, email: { type: "string" }, password: { type: "string" }, phone: { type: "string" } } }),
+      },
+      responses: { 201: ok("Account created; result has the user and token"), 400: error("Invalid details"), 409: error("Email already registered"), 429: error("Too many sign-ups") },
+    },
+  },
+  "/auth/login": {
+    post: {
+      tags: ["Sign-in"],
+      summary: "Sign in with email and password",
+      requestBody: { required: true, content: json({ type: "object", required: ["email", "password"], properties: { email: { type: "string" }, password: { type: "string" } } }) },
+      responses: { 200: ok("Signed in; result has the user and token"), 401: error("Wrong email or password"), 429: error("Too many failed attempts") },
+    },
+  },
+  "/auth/login-otp/request": {
+    post: {
+      tags: ["Sign-in"],
+      summary: "Email a sign-in code",
+      description: "Always 200, whether or not the email is registered.",
+      requestBody: { required: true, content: json({ type: "object", properties: { email: { type: "string" } } }) },
+      responses: { 200: ok("Code sent if the account exists"), 429: error("Too many codes", "OTP_RATE_LIMITED") },
+    },
+  },
+  "/auth/login-otp/verify": {
+    post: {
+      tags: ["Sign-in"],
+      summary: "Sign in with the emailed code",
+      requestBody: { required: true, content: json({ type: "object", properties: { email: { type: "string" }, otp: { type: "string" } } }) },
+      responses: { 200: ok("Signed in"), 400: error("Code expired or too many attempts", "OTP_EXPIRED"), 401: error("Invalid code", "OTP_INVALID") },
+    },
+  },
+  "/auth/forgot-password": {
+    post: {
+      tags: ["Sign-in"],
+      summary: "Email a password-reset link and code",
+      requestBody: { required: true, content: json({ type: "object", properties: { email: { type: "string" } } }) },
+      responses: { 201: ok("Sent if the account exists", undefined, 201), 429: error("Too many requests", "OTP_RATE_LIMITED") },
+    },
+  },
+  "/auth/verify-otp": {
+    post: {
+      tags: ["Sign-in"],
+      summary: "Swap the reset code for a reset token",
+      requestBody: { required: true, content: json({ type: "object", properties: { email: { type: "string" }, otp: { type: "string" } } }) },
+      responses: { 200: ok("result.doc = resetToken"), 400: error("Expired or invalid code") },
+    },
+  },
+  "/auth/reset-password/check": {
+    post: {
+      tags: ["Sign-in"],
+      summary: "Check a reset link is still valid",
+      requestBody: { required: true, content: json({ type: "object", properties: { resetToken: { type: "string" } } }) },
+      responses: { 200: ok("Valid"), 400: error("Used or expired") },
+    },
+  },
+  "/auth/reset-password": {
+    post: {
+      tags: ["Sign-in"],
+      summary: "Set a new password",
+      requestBody: { required: true, content: json({ type: "object", properties: { resetToken: { type: "string" }, newPassword: { type: "string" } } }) },
+      responses: { 200: ok("Password changed"), 400: error("Weak password or expired link") },
+    },
+  },
+  "/auth/me": {
+    get: { tags: ["Sign-in"], summary: "The signed-in user", security: user, responses: { 200: ok("User"), 401: error("Not signed in") } },
+  },
+
+  // ── Company ───────────────────────────────────────────────────────────────
+  "/organization/{organizationId}": {
+    get: {
+      tags: ["Company"],
+      summary: "Company details",
+      description: "Only the signed-in user's own organization (others: 404).",
+      security: user,
+      parameters: [path("organizationId")],
+      responses: { 200: ok("Company", doc("Organization")), 404: error("Not your organization") },
+    },
+    put: {
+      tags: ["Company"],
+      summary: "Update company details",
+      description: "Send only the fields to change; an empty string clears a field. Needs organization.edit.",
+      security: user,
+      parameters: [path("organizationId")],
+      requestBody: { required: true, content: json({ $ref: "#/components/schemas/Organization" }, { name: "Aarohi Retail", website: "https://aarohi.in" }) },
+      responses: { 200: ok("Company details saved", doc("Organization")), 400: error("Invalid field", "ORGANIZATION_INVALID"), 404: error("Not your organization") },
+    },
+  },
+
+  // ── Configuration ─────────────────────────────────────────────────────────
+  "/configuration": {
+    get: {
+      tags: ["Configuration"],
+      summary: "Statuses of a module",
+      security: user,
+      parameters: [
+        { name: "module", in: "query", required: true, schema: { type: "string", enum: ["lead", "conversation"] } },
+        { name: "configType", in: "query", required: true, schema: { type: "string", example: "status" } },
+      ],
+      responses: { 200: ok("Config with values (sorted)", { type: "object", properties: { doc: { type: "object", properties: { id: { type: "string" }, values: { type: "array", items: { $ref: "#/components/schemas/ConfigItem" } } } } } }) },
+    },
+  },
+  "/configuration/{configId}": {
+    post: {
+      tags: ["Configuration"],
+      summary: "Add a status",
+      description: "Up to 50 per list. The key is made from the label.",
+      security: user,
+      parameters: [path("configId")],
+      requestBody: { required: true, content: json({ type: "object", required: ["label", "color"], properties: { label: { type: "string" }, color: { type: "string" } } }, { label: "Follow up", color: "#8B5CF6" }) },
+      responses: { 201: ok("Added", undefined, 201), 400: error("Invalid label or colour", "CONFIG_ITEM_INVALID"), 409: error("Name already used") },
+    },
+  },
+  "/configuration/{configId}/order": {
+    patch: {
+      tags: ["Configuration"],
+      summary: "Save a new order",
+      description: "Send every status id in the new order.",
+      security: user,
+      parameters: [path("configId")],
+      requestBody: { required: true, content: json({ type: "object", properties: { items: { type: "array", items: { type: "object", properties: { _id: { type: "string" }, order: { type: "integer" } } } } } }) },
+      responses: { 200: ok("Saved"), 400: error("Ids missing or changed", "CONFIG_ORDER_STALE") },
+    },
+  },
+  "/configuration/{configId}/{itemId}": {
+    put: {
+      tags: ["Configuration"],
+      summary: "Rename or recolour a status",
+      security: user,
+      parameters: [path("configId"), path("itemId")],
+      requestBody: { required: true, content: json({ type: "object", properties: { label: { type: "string" }, color: { type: "string" } } }) },
+      responses: { 200: ok("Saved"), 409: error("Name already used") },
+    },
+    delete: {
+      tags: ["Configuration"],
+      summary: "Delete a custom status",
+      security: user,
+      parameters: [path("configId"), path("itemId")],
+      responses: { 200: ok("Deleted"), 403: error("System statuses can't be deleted") },
+    },
+  },
+
+  // ── Data ──────────────────────────────────────────────────────────────────
+  "/activity-logs/{accountId}": {
+    get: {
+      tags: ["Data"],
+      summary: "Activity log",
+      description: "Who did what, newest first. Needs activityLogs.view.",
+      security: user,
+      parameters: [
+        accountId,
+        { name: "page", in: "query", schema: { type: "integer", default: 1 } },
+        { name: "limit", in: "query", schema: { type: "integer", default: 20 } },
+        { name: "search", in: "query", schema: { type: "string" } },
+        { name: "entityType", in: "query", schema: { type: "string", example: "lead" } },
+        { name: "entityId", in: "query", schema: { type: "string" } },
+        { name: "action", in: "query", schema: { type: "string", example: "lead.updated" } },
+        { name: "actorType", in: "query", schema: { type: "string", enum: ["user", "system", "chatbot"] } },
+        { name: "startDate", in: "query", schema: { type: "string", format: "date-time" } },
+        { name: "endDate", in: "query", schema: { type: "string", format: "date-time" } },
+      ],
+      responses: { 200: ok("Logs with pagination") },
+    },
+  },
+  "/account/{accountId}/storage": {
+    get: {
+      tags: ["Data"],
+      summary: "Records per module",
+      description: "Record count and approximate size per module (collection average × count). Cached 2 minutes; ?fresh=1 recounts. Needs storage.view.",
+      security: user,
+      parameters: [accountId, { name: "fresh", in: "query", schema: { type: "string", enum: ["1"] } }],
+      responses: {
+        200: ok("Storage", {
+          type: "object",
+          properties: {
+            doc: {
+              type: "object",
+              properties: {
+                modules: { type: "array", items: { type: "object", properties: { key: { type: "string" }, label: { type: "string" }, group: { type: "string" }, count: { type: "integer" }, approxBytes: { type: "integer" } } } },
+                totals: { type: "object", properties: { records: { type: "integer" }, approxBytes: { type: "integer" } } },
+                recycleBin: { type: "integer" },
+                updatedAt: { type: "string", format: "date-time" },
+              },
+            },
+          },
+        }),
+        404: error("Workspace not in your organization"),
+      },
+    },
+  },
+
+  // ── Automations ───────────────────────────────────────────────────────────
+  "/automation/{accountId}": {
+    get: { tags: ["Automations"], summary: "List automations", security: user, parameters: [accountId], responses: { 200: ok("Automations", { type: "object", properties: { docs: { type: "array", items: { $ref: "#/components/schemas/Automation" } } } }) } },
+    post: {
+      tags: ["Automations"],
+      summary: "Create an automation",
+      security: user,
+      parameters: [accountId],
+      requestBody: { required: true, content: json({ $ref: "#/components/schemas/Automation" }) },
+      responses: { 201: ok("Created", doc("Automation"), 201) },
+    },
+  },
+  "/automation/{accountId}/{automationId}": {
+    put: {
+      tags: ["Automations"],
+      summary: "Update, publish, pause or resume",
+      description: "Editing doesn't change isActive unless it is sent.",
+      security: user,
+      parameters: [accountId, path("automationId")],
+      requestBody: { required: true, content: json({ $ref: "#/components/schemas/Automation" }) },
+      responses: { 200: ok("Saved") },
+    },
+    delete: { tags: ["Automations"], summary: "Delete an automation", security: user, parameters: [accountId, path("automationId")], responses: { 200: ok("Deleted"), 404: error("Not in this workspace") } },
+  },
+};

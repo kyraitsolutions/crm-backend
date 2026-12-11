@@ -32,6 +32,7 @@ export class RecyclebinService {
       _id: { $in: ids },
     });
 
+    let restored = 0;
     for (const item of items) {
       if (item.expiresAt && item.expiresAt.getTime() < Date.now()) {
         continue;
@@ -42,9 +43,11 @@ export class RecyclebinService {
         await this.restoreContact(accountId, item);
       }
       await item.deleteOne();
+      restored++;
     }
 
-    return { restored: items.length };
+    // Expired records are skipped (they are purged), so count only what came back.
+    return { restored, skipped: items.length - restored };
   }
 
   async permanentDelete(accountId: string, ids: string[]) {

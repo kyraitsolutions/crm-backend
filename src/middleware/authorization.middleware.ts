@@ -4,6 +4,7 @@ import { ObjectId } from "mongodb";
 import passport from "passport";
 import { ROLES } from "../config/permissions.js";
 import { USERROLE } from "../enums/user.enum.js";
+import { AccountModel } from "../models/accounts.model.js";
 import { OrganizationMember } from "../models/organizationMember.model.js";
 import { RolePermissionModel } from "../models/role-permissions.js";
 import { TeamMember, TeamMemberAccountLeads } from "../models/team.model.js";
@@ -184,6 +185,13 @@ export const accountAccess = async (
  * Require one permission key, or any of several (pass an array).
  * OWNER always bypasses.
  */
+/** True when the workspace exists and is linked to another organization. */
+export const workspaceOutsideOrg = async (accountId: string, organizationId: string): Promise<boolean> => {
+  if (!/^[a-f\d]{24}$/i.test(accountId)) return false;
+  const account = await AccountModel.findById(accountId).select("organizationId").lean<{ organizationId?: unknown }>();
+  return Boolean(account?.organizationId && String(account.organizationId) !== organizationId);
+};
+
 export const requirePermission = (
   permissionKey: string | string[],
   _checkRoleAssign = false,
@@ -218,6 +226,14 @@ export const requirePermission = (
 
       let activeRole: any =
         typeof orgMember.roleId === "object" ? orgMember.roleId : null;
+
+      // A workspace id in the address must belong to the caller's organization. Owners skip
+      // the workspace membership check below, so without this an owner could open another
+      // organization's workspace by changing the id. Only a workspace that clearly belongs to
+      // a different organization is refused (old workspaces without one keep working).
+      if (typeof accountId === "string" && orgId && (await workspaceOutsideOrg(accountId, String(orgId)))) {
+        return httpResponse(req, res, 404, "Workspace not found");
+      }
 
       if (activeRole?.name === ROLES.OWNER) {
         return next();

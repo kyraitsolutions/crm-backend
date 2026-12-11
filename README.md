@@ -236,6 +236,13 @@ Rule for every area: the UI and its API are fixed together on a `fix/<area>` bra
 - [x] Checks: `npm run test:webhook` (31).
 - Env (optional): `WEBHOOK_TOKEN_SECRET` (set a long random value in production and keep it; changing it only hides older tokens), `WEBHOOK_REVEAL_MINUTES`.
 
+### On `fix/settings-data`: API docs, storage, recycle bin, workspace scope
+- [x] **API docs** at `/api/docs` (JSON at `/api/docs.json`): added what was fixed and built recently (`src/docs/kyra.swagger.ts`): Incoming webhook (`POST /webhook/{accountId}/lead` with the `webhookToken` scheme), Webhook tokens (list, create, pause, delete, reveal code, reveal), Sign-in (register, login, login codes, password reset, me), Company, Configuration (incl. reorder), Activity log (all filters), Storage, Automations. `npm run test:docs` checks every `$ref` resolves, every `{param}` is declared and each operation has tags and responses (73 operations).
+- [x] **Storage** `GET /account/:accountId/storage` (`storage.view`, `src/services/storage.service.ts`): records per module (leads, contacts, tasks, forms, conversations, messages, notes, chatbots, chatflows, automations, email templates / campaigns / groups, activity log, recycle bin) and an approximate size (count × the collection's average document size, cached 1 h). The summary is cached 2 min per workspace; `?fresh=1` recounts. A module that fails to count shows 0 instead of failing the page.
+- [x] **Recycle bin**: restore / delete take 1–500 valid ids (`400 RECYCLEBIN_IDS_REQUIRED | RECYCLEBIN_TOO_MANY | RECYCLEBIN_IDS_INVALID` instead of a 500); restore answers `{ restored, skipped }` so the UI can say when some had already expired.
+- [x] **Security (all routes)**: `requirePermission` refuses a workspace id from another organization with 404 (`workspaceOutsideOrg`), before the owner shortcut. Owners skipped the workspace check, so an owner could read or change another company's workspace by putting its id in the URL.
+- [x] Checks: `npm run test:data` (13), `npm run test:docs`.
+
 ### On `fix/settings-company-config`: company details + configuration
 
 - [x] **Company details** (`POST /api/organization/:id`, `parseOrganizationUpdate` in `dtos/onboarding.dto.ts`): only company fields (name, industry, size, website, phone, tax ID, currency, address, policies, logo), checked with the onboarding rules; `""` clears a field. Unknown fields are dropped (was a 500 `Unknown fields: logoUrl`, so every save failed), and `createdBy` / `email` / `slug` can't be changed any more. Answers with the saved company

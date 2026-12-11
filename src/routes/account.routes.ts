@@ -1,5 +1,7 @@
 import { Router } from "express";
 import { AuthMiddleware } from "../middleware/index.js";
+import { storageService } from "../services/storage.service.js";
+import httpResponse from "../utils/http.response.js";
 import { ChatBotController } from "../controllers/chat-bot.controller.js";
 import { FormController } from "../controllers/form.controller.js";
 import { LeadController } from "../controllers/lead.controller.js";
@@ -328,6 +330,21 @@ export class AccountRouter {
     );
 
     // TODO: =============================================================================================
+
+    // Storage: records per module for Settings › Data › Storage (?fresh=1 skips the 2-minute cache)
+    this.router.get(
+      "/:accountId/storage",
+      AuthMiddleware.authenticate,
+      requirePermission("storage.view"),
+      async (req, res, next) => {
+        try {
+          const doc = await storageService.summary(String(req.params.accountId), { fresh: req.query.fresh === "1" });
+          httpResponse(req, res, 200, "Storage fetched", { doc });
+        } catch (error) {
+          next(error);
+        }
+      },
+    );
 
     // Recyclebin
     this.router.get(
