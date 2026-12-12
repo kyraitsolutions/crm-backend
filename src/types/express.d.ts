@@ -9,6 +9,8 @@ declare global {
         accountId: string|Types.ObjectId;
         organizationId:string| Types.ObjectId;
         webhookId: string|Types.ObjectId;
+        /** The user who created the token (leads it adds are logged as theirs). */
+        createdBy?: string|Types.ObjectId;
         // permissions: string[];
       };
     }

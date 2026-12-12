@@ -127,6 +127,9 @@ WhatsappTemplateSchema.index({
   name: 1,
 });
 
+// Settings › WhatsApp › Templates: list by account (newest first) and count per status.
+WhatsappTemplateSchema.index({ accountId: 1, status: 1, createdAt: -1 });
+
 export const WhatsappTemplateModel = model(
   "WhatsappTemplate",
   WhatsappTemplateSchema,

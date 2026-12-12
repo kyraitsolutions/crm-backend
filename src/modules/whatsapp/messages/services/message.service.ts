@@ -12,6 +12,8 @@ import { AccountModel } from "../../../../models/accounts.model.js";
 import { SubscriptionService } from "../../../../services/subscription.service.js";
 import { USAGE_METRIC } from "../../../../constants/subscription.constant.js";
 import { HttpError } from "../../../../utils/http.error.js";
+import { WhatsappTemplateModel } from "../../templates/models/template.model.js";
+import { assertTemplateParams } from "../utils/verify-template-params.js";
 
 export class WhatsappMessageService {
   private integrationRepository = new IntegrationRepository();
@@ -50,7 +52,7 @@ export class WhatsappMessageService {
       );
 
     if (!integration) {
-      throw new Error("WhatsApp integration not found.");
+      throw new HttpError(424, "WhatsApp isn't connected for this account. Connect it from Integrations.", undefined, "WHATSAPP_NOT_CONNECTED");
     }
 
     // 2. Get Access Token
@@ -60,7 +62,7 @@ export class WhatsappMessageService {
       );
 
     if (!credential?.accessToken) {
-      throw new Error("WhatsApp access token not found.");
+      throw new HttpError(424, "The WhatsApp connection is missing its access token. Reconnect WhatsApp from Integrations.", undefined, "WHATSAPP_TOKEN_MISSING");
     }
 
     // 3. Get WhatsApp Account By Phone Number Id
@@ -70,7 +72,7 @@ export class WhatsappMessageService {
       );
 
     if (!whatsappAccount) {
-      throw new Error("WhatsApp account not found.");
+      throw new HttpError(424, "The connected WhatsApp number couldn't be found. Reconnect WhatsApp from Integrations.", undefined, "WHATSAPP_ACCOUNT_MISSING");
     }
 
     // 4. Get Or Create Conversation
@@ -93,6 +95,18 @@ export class WhatsappMessageService {
         status: "open",
       },
     });
+
+    if (payload.type === "template" && payload.template?.name) {
+      const languageCode =
+        typeof payload.template.language === "string" ? payload.template.language : payload.template.language?.code;
+      const name = String(payload.template.name).toLowerCase();
+      const stored =
+        (await WhatsappTemplateModel.findOne({ accountId, name, ...(languageCode ? { language: languageCode } : {}) })
+          .select("components")
+          .lean()) ??
+        (await WhatsappTemplateModel.findOne({ accountId, name }).select("components").lean());
+      assertTemplateParams(stored as any, payload.template.components ?? []);
+    }
 
     let media: any = null;
 
@@ -198,7 +212,7 @@ export class WhatsappMessageService {
 
   async getMedia(accountId: string, mediaId: string) {
     if (!mediaId) {
-      throw new Error("Media ID is required.");
+      throw HttpError.badRequest("Media ID is required.");
     }
 
     // 1. Find WhatsApp Integration
@@ -209,7 +223,7 @@ export class WhatsappMessageService {
       );
 
     if (!integration) {
-      throw new Error("WhatsApp integration not found.");
+      throw new HttpError(424, "WhatsApp isn't connected for this account. Connect it from Integrations.", undefined, "WHATSAPP_NOT_CONNECTED");
     }
 
     // 2. Get Access Token
@@ -219,7 +233,7 @@ export class WhatsappMessageService {
       );
 
     if (!credential?.accessToken) {
-      throw new Error("WhatsApp access token not found.");
+      throw new HttpError(424, "The WhatsApp connection is missing its access token. Reconnect WhatsApp from Integrations.", undefined, "WHATSAPP_TOKEN_MISSING");
     }
 
     // 3. Get Media Details From Meta

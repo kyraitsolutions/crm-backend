@@ -15,8 +15,9 @@ export interface EmailCampaign extends Document {
   templateId?: Types.ObjectId;
   status: string;
   audience: {
-    mode: "contacts" | "filters" | "all";
+    mode: "contacts" | "filters" | "all" | "leads" | "groups";
     contactIds: string[];
+    groupIds?: string[];
     filters: Record<string, unknown>;
   };
   timezone?: string;
@@ -40,6 +41,9 @@ export interface EmailCampaign extends Document {
   failedCount: number;
   validation?: { errors: string[]; warnings: string[] };
   createdBy?: Types.ObjectId;
+  /** Set on the hidden campaign behind an automation's send step. */
+  automationId?: Types.ObjectId;
+  automationStepId?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -74,9 +78,10 @@ const schema = new Schema<EmailCampaign>(
       index: true,
     },
     audience: {
-      mode: { type: String, enum: ["contacts", "filters", "all", "leads"], default: "all" },
+      mode: { type: String, enum: ["contacts", "filters", "all", "leads", "groups"], default: "all" },
       contactIds: { type: [String], default: [] },
       leadIds: { type: [String], default: [] },
+      groupIds: { type: [String], default: [] },
       filters: { type: Schema.Types.Mixed, default: {} },
     },
     timezone: { type: String, default: "UTC" },
@@ -103,6 +108,8 @@ const schema = new Schema<EmailCampaign>(
       warnings: { type: [String], default: [] },
     },
     createdBy: { type: Schema.Types.ObjectId, ref: "User" },
+    automationId: { type: Schema.Types.ObjectId, ref: "EmailAutomation" },
+    automationStepId: String,
   },
   {
     timestamps: true,

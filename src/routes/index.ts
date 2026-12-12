@@ -1,4 +1,6 @@
+import { InvitationRouter } from "./invitation.routes.js";
 import { AccountRouter } from "./account.routes.js";
+import { PublicFormRouter } from "./public-form.routes.js";
 import { ChatBotRouter } from "./chat-bot.routes.js";
 import { UserRouter } from "./user.routes.js";
 import { Router } from "express";
@@ -138,6 +140,8 @@ export class AppRoutes {
     // this.router.use("/twilio",this.twilioRouter.getRouter());
     this.router.use("/health", this.healthRouter.getRouter());
     this.router.use("/geo", this.geoRouter.getRouter());
+    this.router.use("/public/forms", new PublicFormRouter().getRouter());
+    this.router.use("/invitations", new InvitationRouter().getRouter());
   }
 
   public getRouter(): Router {

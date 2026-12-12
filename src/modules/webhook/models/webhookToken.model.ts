@@ -9,6 +9,8 @@ export interface IWebhookToken extends Document {
 
     tokenHash: string;
     tokenPrefix: string;
+    /** The token, encrypted (SecretBox), so it can be shown again after an email code. Older tokens have none. */
+    tokenCipher?: string;
 
     permissions: string[];
 
@@ -18,6 +20,7 @@ export interface IWebhookToken extends Document {
 
     lastUsedAt?: Date;
     regeneratedAt?: Date;
+    pausedAt?: Date | null;
 
     createdAt: Date;
     updatedAt: Date;
@@ -64,6 +67,11 @@ const webhookTokenSchema = new Schema<IWebhookToken>(
             required: true,
         },
 
+        tokenCipher: {
+            type: String,
+            select: false,
+        },
+
         permissions: {
             type: [String],
             default: ["lead:create"],
@@ -83,6 +91,8 @@ const webhookTokenSchema = new Schema<IWebhookToken>(
         lastUsedAt: Date,
 
         regeneratedAt: Date,
+
+        pausedAt: { type: Date, default: null },
     },
     {
         timestamps: true,
@@ -93,14 +103,15 @@ const webhookTokenSchema = new Schema<IWebhookToken>(
               row.id = row._id;
               delete row._id;
               delete row.__v;
+              // Never send the secret parts.
+              delete (row as Record<string, unknown>).tokenHash;
+              delete (row as Record<string, unknown>).tokenCipher;
               return row;
             },
         },
     }
 );
-webhookTokenSchema.index(
-    {accountId:1}
-)
+webhookTokenSchema.index({ organizationId: 1, accountId: 1, createdAt: -1 });
 
 export const WebhookTokenModel = mongoose.model<IWebhookToken>(
     "WebhookToken",

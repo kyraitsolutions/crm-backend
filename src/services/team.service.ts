@@ -1,3 +1,6 @@
+import { buildInviteUrl, issueInviteToken } from "./invitation.service.js";
+import { UserProfileModel } from "../models/userProfile.model.js";
+import { AccountModel } from "../models/accounts.model.js";
 import { HttpError } from "../utils/http.error.js";
 import mongoose, { ClientSession } from "mongoose";
 import { ROLES } from "../config/permissions.js";
@@ -143,6 +146,7 @@ export class TeamService {
         invitedBy: userId as string,
         roleId: roleId as string,
         isActive: true,
+        inviteStatus: "PENDING",
       });
 
       const organizationMember =
@@ -184,10 +188,19 @@ export class TeamService {
       await session.commitTransaction();
 
       // Invitation only once the member really exists (was queued before the commit).
-      const url = `${process.env.FRONTEND_URL}/login`;
-      void Promise.resolve(this.emailService.queueWelcomeEmail(teamMember.email, url)).catch((error) =>
-        console.error("[TeamService] invite email failed", error),
-      );
+      // A link to Accept / Decline (Figma N1); before, a "Thanks for signing up" welcome email.
+      const inviteUrl = buildInviteUrl(issueInviteToken(String(organizationMember.id), teamMember.email));
+      void (async () => {
+        const [inviter, firstAccount] = await Promise.all([
+          UserProfileModel.findOne({ userId }).select({ firstName: 1, lastName: 1 }).lean<{ firstName?: string; lastName?: string } | null>(),
+          teamMember?.accounts?.[0] ? AccountModel.findById(teamMember.accounts[0]).select({ accountName: 1 }).lean<{ accountName?: string } | null>() : null,
+        ]);
+        await this.emailService.queueTeamInviteEmail(teamMember.email, {
+          inviterName: [inviter?.firstName, inviter?.lastName].filter(Boolean).join(" ") || context.userName || "Your team",
+          workspaceName: firstAccount?.accountName || "your team's workspace",
+          url: inviteUrl || `${process.env.FRONTEND_URL}/login`,
+        });
+      })().catch((error) => console.error("[TeamService] invite email failed", error));
 
       return {
         doc: {

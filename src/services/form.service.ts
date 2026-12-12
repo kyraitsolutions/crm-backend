@@ -1,126 +1,216 @@
-import { isValidObjectId } from "mongoose";
+import { Types } from "mongoose";
+
+import { parseLeadFormCreate, parseLeadFormUpdate, parseSubmission, publicFields, type TLeadFormInput } from "../dtos/lead-form.dto.js";
+import { FormModel } from "../models/form.model.js";
+import { LeadModel } from "../models/lead.model.js";
+import { OrganizationMember } from "../models/organizationMember.model.js";
 import { HttpError } from "../utils/http.error.js";
-import { TCreateForm } from "./../types/form.type.js";
-import { CreateFormDto, FormDto } from "../dtos/form.dto.js";
-import { FormRepository } from "../repositories/form.repository.js";
-import { AccountRepository } from "../repositories/account.repository.js";
 import { ActivityLogService } from "./activityLog.service.js";
+import { dashboardService } from "./dashboard.service.js";
+import { LeadService } from "./lead.service.js";
+
+// Lead forms: the builder's CRUD (signed-in team), and the public form a website shows
+// (read + submit, no sign-in). A submission becomes a lead with source "webform" and the
+// form's id, assigned to the form's owner, through the same path as other outside leads
+// (plan limits, contact sync, activity log, automations, "New lead" notification).
+
+type Actor = { id?: string | null; organizationId?: unknown };
+type Lean = Record<string, any>;
+
+const notFound = () => HttpError.notFound("Lead form not found", undefined, "LEAD_FORM_NOT_FOUND");
+const oid = (id: string) => new Types.ObjectId(id);
+
+const view = (form: Lean, stats?: { submissions: number; lastSubmissionAt: Date | null }) => {
+  const { _id, __v, ...rest } = form;
+  return {
+    ...rest,
+    id: String(_id),
+    ownerId: form.ownerId ? String(form.ownerId) : null,
+    buttonText: form.buttonText || "Submit",
+    fields: publicFields(form),
+    ...(stats ? stats : {}),
+  };
+};
 
 export class FormService {
-  // Service methods will go here
-  private formRepository: FormRepository;
-  private accountRepository: AccountRepository;
   private activityLogService = new ActivityLogService();
-  constructor() {
-    this.formRepository = new FormRepository();
-    this.accountRepository = new AccountRepository();
+  private leadService = new LeadService();
+
+  private async account(accountId: string, actor: Actor) {
+    if (!Types.ObjectId.isValid(accountId)) throw HttpError.notFound("Account not found");
+    return dashboardService.assertAccount(accountId, actor.organizationId);
   }
-  async createForm(
-    userId: string,
-    accountId: string,
-    createFormDto: CreateFormDto,
-  ): Promise<FormDto | null> {
-    const isAccountExist = await this.accountRepository.findOne(
-      // userId,
-      accountId,
+
+  private async find(accountId: string, formId: string) {
+    if (!Types.ObjectId.isValid(formId)) throw notFound();
+    const form = await FormModel.findOne({ _id: formId, accountId: oid(accountId) }).lean<Lean>();
+    if (!form) throw notFound();
+    return form;
+  }
+
+  private async assertOwner(ownerId: string | null | undefined, organizationId: unknown) {
+    if (!ownerId) return;
+    const member = await OrganizationMember.findOne({ userId: ownerId, organizationId }).select("_id").lean();
+    if (!member) throw HttpError.badRequest("That person isn't in your team.", { field: "ownerId" }, "INVALID_LEAD_FORM");
+  }
+
+  /** A free name in this workspace: "request-a-demo", then "-2", "-3"… */
+  private async freeName(accountId: string, base: string, exceptId?: string) {
+    const taken = new Set(
+      (
+        await FormModel.find({ accountId: oid(accountId), formName: { $regex: `^${base.replace(/[-]/g, "\\-")}(-\\d+)?$` }, ...(exceptId ? { _id: { $ne: oid(exceptId) } } : {}) })
+          .select("formName")
+          .lean<{ formName: string }[]>()
+      ).map((f) => f.formName),
     );
-    if (!isAccountExist) {
-      throw HttpError.notFound("Account not found for this account id");
+    if (!taken.has(base)) return base;
+    for (let n = 2; n < 500; n++) if (!taken.has(`${base}-${n}`)) return `${base}-${n}`;
+    return `${base}-${Date.now()}`;
+  }
+
+  /** Submissions per form (leads with source.formId), newest first. */
+  private async stats(accountId: string, formIds: string[]) {
+    if (!formIds.length) return new Map<string, { submissions: number; lastSubmissionAt: Date | null }>();
+    const rows = await LeadModel.aggregate<{ _id: string; n: number; last: Date }>([
+      { $match: { accountId: oid(accountId), "source.formId": { $in: formIds }, isDeleted: { $ne: true } } },
+      { $group: { _id: "$source.formId", n: { $sum: 1 }, last: { $max: "$createdAt" } } },
+    ]);
+    return new Map(rows.map((row) => [String(row._id), { submissions: row.n, lastSubmissionAt: row.last ?? null }]));
+  }
+
+  async list(accountId: string, actor: Actor) {
+    await this.account(accountId, actor);
+    const forms = await FormModel.find({ accountId: oid(accountId) }).sort({ updatedAt: -1 }).limit(500).lean<Lean[]>();
+    const stats = await this.stats(accountId, forms.map((f) => String(f._id)));
+    return forms.map((form) => view(form, stats.get(String(form._id)) ?? { submissions: 0, lastSubmissionAt: null }));
+  }
+
+  async get(accountId: string, actor: Actor, formId: string) {
+    await this.account(accountId, actor);
+    const form = await this.find(accountId, formId);
+    const stats = await this.stats(accountId, [formId]);
+    return view(form, stats.get(formId) ?? { submissions: 0, lastSubmissionAt: null });
+  }
+
+  async create(accountId: string, actor: Actor, raw: unknown) {
+    const account = await this.account(accountId, actor);
+    const input = parseLeadFormCreate(raw);
+    await this.assertOwner(input.ownerId, account.organizationId);
+    const explicit = typeof (raw as Lean)?.formName === "string" && (raw as Lean).formName.trim();
+    const formName = explicit ? input.formName : await this.freeName(accountId, input.formName);
+    if (explicit && (await FormModel.exists({ accountId: oid(accountId), formName }))) {
+      throw HttpError.conflict("Another form already uses this name.", { field: "formName" }, "LEAD_FORM_NAME_TAKEN");
     }
-    const formData: TCreateForm = {
-      userId: userId,
-      accountId: accountId,
-      ...createFormDto,
-    };
-    const newForm = await this.formRepository.create(formData);
-    const formId = newForm?._id as string;
+    const created = await FormModel.create({
+      ...input,
+      formName,
+      status: input.status ?? true,
+      userId: actor.id,
+      accountId: oid(accountId),
+      ownerId: input.ownerId ? oid(input.ownerId) : null,
+    });
     await this.activityLogService.logCreate({
       accountId,
-      organizationId: String((isAccountExist as any)?.organizationId || ""),
+      organizationId: String(account.organizationId || ""),
       entityType: "form",
-      entityId: String(formId),
-      actor: this.activityLogService.userActor({ id: userId }),
-      metadata: { name: (newForm as any)?.name },
+      entityId: String(created._id),
+      actor: this.activityLogService.userActor({ id: actor.id ?? undefined }),
+      metadata: { name: input.formTitle },
     });
-    return new FormDto({ ...newForm, _id: formId });
-  }
-  async getForms(userId: string, accountId: string): Promise<FormDto[] | null> {
-    const forms = await this.formRepository.findByAccountId(userId, accountId);
-    return forms?.map((form: any) => new FormDto(form)) ?? [];
+    return view(created.toObject() as Lean, { submissions: 0, lastSubmissionAt: null });
   }
 
-  async getFormById(
-    userId: string,
-    accountId: string,
-    formId: string,
-  ): Promise<FormDto | null> {
-    if (!isValidObjectId(formId)) throw HttpError.notFound("Lead form not found");
-    const form = await this.formRepository.findByFormId(
-      userId,
-      accountId,
-      formId,
-    );
-    if (!form) throw HttpError.notFound("Lead form not found");
-    return new FormDto(form as any);
-  }
-
-  async updateFormById(
-    userId: string,
-    accountId: string,
-    formId: string,
-    form: any,
-  ): Promise<FormDto | null> {
-    if (!isValidObjectId(formId)) throw HttpError.notFound("Lead form not found");
-    const existing = await this.formRepository.findByFormId(
-      userId,
-      accountId,
-      formId,
-    );
-    if (!existing) throw HttpError.notFound("Lead form not found");
-    const updatedForm = await this.formRepository.updateFormById(
-      userId,
-      accountId,
-      formId,
-      form,
-    );
-    const account = await this.accountRepository.findOne(accountId);
+  async update(accountId: string, actor: Actor, formId: string, raw: unknown) {
+    const account = await this.account(accountId, actor);
+    const existing = await this.find(accountId, formId);
+    const patch: Partial<TLeadFormInput> & Lean = parseLeadFormUpdate(raw);
+    if ("ownerId" in patch) {
+      await this.assertOwner(patch.ownerId, account.organizationId);
+      patch.ownerId = patch.ownerId ? (oid(patch.ownerId) as never) : null;
+    }
+    if (patch.formName && patch.formName !== existing.formName && (await FormModel.exists({ accountId: oid(accountId), formName: patch.formName, _id: { $ne: oid(formId) } }))) {
+      throw HttpError.conflict("Another form already uses this name.", { field: "formName" }, "LEAD_FORM_NAME_TAKEN");
+    }
+    const updated = await FormModel.findOneAndUpdate({ _id: oid(formId), accountId: oid(accountId) }, { $set: patch }, { new: true }).lean<Lean>();
+    if (!updated) throw notFound();
     await this.activityLogService.logUpdate({
       oldDoc: existing,
-      newDoc: updatedForm,
+      newDoc: updated,
       accountId,
-      organizationId: String((account as any)?.organizationId || ""),
+      organizationId: String(account.organizationId || ""),
       entityType: "form",
       entityId: formId,
-      actor: this.activityLogService.userActor({ id: userId }),
-      metadata: { name: (updatedForm as any)?.name },
+      actor: this.activityLogService.userActor({ id: actor.id ?? undefined }),
+      metadata: { name: updated.formTitle },
     });
-    return new FormDto(updatedForm as any);
+    const stats = await this.stats(accountId, [formId]);
+    return view(updated, stats.get(formId) ?? { submissions: 0, lastSubmissionAt: null });
   }
 
-  async deleteFormById(
-    userId: string,
-    accountId: string,
-    formId: string,
-  ): Promise<FormDto | null> {
-    // A bad id or a form that is already gone used to crash here (500) when the DTO
-    // read `_id` of null; it is a 404 now.
-    if (!isValidObjectId(formId)) throw HttpError.notFound("Lead form not found");
-    const form = await this.formRepository.deleteByFormId(
-      userId,
-      accountId,
-      formId,
-    );
-    if (!form) throw HttpError.notFound("Lead form not found");
-    const account = await this.accountRepository.findOne(accountId);
+  async remove(accountId: string, actor: Actor, formId: string) {
+    const account = await this.account(accountId, actor);
+    const form = await this.find(accountId, formId);
+    await FormModel.deleteOne({ _id: form._id });
     await this.activityLogService.logDelete({
       accountId,
-      organizationId: String((account as any)?.organizationId || ""),
+      organizationId: String(account.organizationId || ""),
       entityType: "form",
       entityId: formId,
-      actor: this.activityLogService.userActor({ id: userId }),
-      metadata: { name: (form as any)?.formTitle || (form as any)?.formName },
+      actor: this.activityLogService.userActor({ id: actor.id ?? undefined }),
+      metadata: { name: form.formTitle || form.formName },
       deletedData: form,
     });
-    return new FormDto(form as any);
+    return { id: formId };
+  }
+
+  // ── Public (no sign-in) ─────────────────────────────────────────────────────
+
+  private async live(formId: string) {
+    if (!Types.ObjectId.isValid(formId)) throw notFound();
+    const form = await FormModel.findById(formId).lean<Lean>();
+    if (!form) throw notFound();
+    if (form.status === false) throw HttpError.notFound("This form isn't taking responses right now.", undefined, "LEAD_FORM_CLOSED");
+    return form;
+  }
+
+  /** What a website shows: no ids of people, no account details. */
+  async publicForm(formId: string) {
+    const form = await this.live(formId);
+    return {
+      id: String(form._id),
+      formTitle: form.formTitle,
+      formDescription: form.formDescription || "",
+      headerImage: form.headerImage || "",
+      buttonText: form.buttonText || "Submit",
+      fields: publicFields(form),
+    };
+  }
+
+  async submit(formId: string, body: unknown, meta: { ip?: string; userAgent?: string }) {
+    const form = await this.live(formId);
+    const input = (body ?? {}) as Lean;
+    const answers = parseSubmission(publicFields(form), input.values);
+    await this.leadService.createLeadWs(
+      {
+        accountId: form.accountId,
+        name: answers.name,
+        email: answers.email,
+        phone: answers.phone,
+        company: answers.company,
+        message: answers.message,
+        customFields: answers.customFields,
+        source: { name: "webform", formId: String(form._id) },
+        ...(form.ownerId ? { assignedTo: form.ownerId } : {}),
+        meta: { ip: meta.ip || "", userAgent: (meta.userAgent || "").slice(0, 300) },
+      } as never,
+      "web form",
+    );
+    return {
+      successMessage: form.successMessage || "Thanks! We'll be in touch soon.",
+      successCTA: form.successCTA || null,
+      successCTADestination: form.successCTADestination || "",
+    };
   }
 }
+
+export const formService = new FormService();

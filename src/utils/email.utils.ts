@@ -7,6 +7,17 @@ import { EMAIL_TEMPLATES_PATH } from "../constants/path.js";
 import { SendEmailCommand } from "@aws-sdk/client-ses";
 import { sesClient } from "../config/email.js";
 import { config } from "../config/index.js";
+
+/** What a code is for, shown in its email (subject, heading, one sentence). */
+export type TOtpPurpose = { subject: string; title: string; reason: string };
+
+/**
+ * `sendEmail` reports a failed send as `false` instead of throwing. A queue job must throw,
+ * or Bull marks it completed: no retry, and the code or link silently never arrives.
+ */
+export function requireSent(sent: boolean, what: string): void {
+  if (!sent) throw new Error(`${what} was not sent: SES refused it (reason in the "Failed to send email" log above)`);
+}
 // import { ENV } from "../constants/env.constants.js";
 
 const RESET_LINK_MINUTES = config.auth.resetLinkTtlMinutes;
@@ -141,9 +152,13 @@ export class EmailUtils {
     }
   }
 
-  async sendOTPEmail(email: string, otp: string, resetUrl?: string): Promise<boolean> {
+  /**
+   * A 6-digit code. `purpose` names what it unlocks (e.g. showing a webhook token), so a code
+   * for a sensitive action never looks like a plain sign-in code.
+   */
+  async sendOTPEmail(email: string, otp: string, resetUrl?: string, purpose?: TOtpPurpose): Promise<boolean> {
     const isReset = Boolean(resetUrl);
-    const subject = isReset ? "Reset your Kyra CRM password" : "Your Kyra CRM verification code";
+    const subject = isReset ? "Reset your Kyra CRM password" : purpose ? purpose.subject : "Your Kyra CRM verification code";
     const minutes = Math.round(config.auth.otpTtlSeconds / 60);
     const otpDigits = otp.split("");
     const safeUrl = resetUrl ? escapeAttr(resetUrl) : "";
@@ -157,12 +172,14 @@ export class EmailUtils {
               Kyra CRM
             </p>
             <h1 style="margin: 0 0 8px 0; font-size: 20px; font-weight: 600; color: #18181b;">
-              ${isReset ? "Reset your password" : "Verification code"}
+              ${isReset ? "Reset your password" : purpose ? escapeAttr(purpose.title) : "Verification code"}
             </h1>
             <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #71717a;">
               ${isReset
                 ? `Click the button to choose a new password. The link works once and expires in ${RESET_LINK_MINUTES} minutes.`
-                : `Use this code to continue. It expires in ${minutes} minutes.`}
+                : purpose
+                  ? `${escapeAttr(purpose.reason)} Enter this code in Kyra to continue. It expires in ${minutes} minutes.`
+                  : `Use this code to continue. It expires in ${minutes} minutes.`}
             </p>
           </td>
         </tr>
@@ -191,7 +208,9 @@ export class EmailUtils {
         <tr>
           <td style="padding: 0 32px 32px 32px; border-top: 1px solid #f4f4f5; padding-top: 20px;">
             <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #a1a1aa;">
-              Didn't request this? You can safely ignore this email — your account is still secure.
+              ${purpose
+                ? "Didn't ask for this? Someone may be signed in to your account. Change your password now and don't share this code."
+                : "Didn't request this? You can safely ignore this email — your account is still secure."}
             </p>
           </td>
         </tr>
@@ -226,6 +245,24 @@ export class EmailUtils {
             </div>
         `;
 
+    const result = await this.sendEmail(email, subject, html);
+    return result.status;
+  }
+
+  /** Team invitation: who invited you, to which workspace, and the Accept link. */
+  async sendTeamInviteEmail(email: string, data: { inviterName: string; workspaceName: string; url: string }): Promise<boolean> {
+    const esc = (v: string) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
+    const inviter = esc(data.inviterName || "Your team");
+    const workspace = esc(data.workspaceName || "Kyra");
+    const subject = `${data.inviterName || "Your team"} invited you to ${data.workspaceName || "Kyra"}`;
+    const html = `
+            <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; color: #1f2937;">
+                <h2 style="margin: 0 0 12px;">${inviter} invited you to ${workspace}</h2>
+                <p style="margin: 0 0 20px; color: #4b5563;">Accept to join the ${workspace} workspace on Kyra CRM.</p>
+                <p style="margin: 0 0 24px;"><a href="${esc(data.url)}" style="display: inline-block; background: #d6336c; color: #ffffff; padding: 12px 22px; border-radius: 10px; text-decoration: none; font-weight: 600;">View invitation</a></p>
+                <p style="margin: 0; font-size: 13px; color: #6b7280;">The link works for 7 days. If you weren't expecting this, you can ignore this email.</p>
+            </div>
+        `;
     const result = await this.sendEmail(email, subject, html);
     return result.status;
   }

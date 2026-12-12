@@ -81,6 +81,11 @@ export const config = {
     otpSendWindowSeconds: positiveInt(process.env.OTP_SEND_WINDOW_SECONDS, 15 * 60),
     // Password-reset link in the email (one-time; also void once the password changes).
     resetLinkTtlMinutes: positiveInt(process.env.RESET_LINK_TTL_MINUTES, 30),
+    // Webhook API tokens are kept encrypted (AES-256-GCM) so they can be shown again after an
+    // email code. Unset: a key derived from JWT_SECRET. Changing it hides older tokens (they keep working).
+    webhookTokenSecret: process.env.WEBHOOK_TOKEN_SECRET || "",
+    // After an email code, tokens can be shown again without a new code for this long.
+    webhookRevealMinutes: positiveInt(process.env.WEBHOOK_REVEAL_MINUTES, 10),
   },
 
   db: {

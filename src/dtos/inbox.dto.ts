@@ -15,6 +15,17 @@ export type InboxView = (typeof INBOX_VIEWS)[number];
 export const INBOX_PLATFORMS = ["whatsapp", "chatbot", "instagram", "messenger", "telegram", "email"] as const;
 export type InboxPlatform = (typeof INBOX_PLATFORMS)[number];
 
+/**
+ * Meta's 24-hour customer service window: free-form replies only within 24 hours of the
+ * customer's last message (WhatsApp; Instagram messaging has the same standard window).
+ * After that only approved templates (WhatsApp) can be sent.
+ */
+export const WINDOW_PLATFORMS = ["whatsapp", "instagram"] as const;
+export const INBOX_WINDOWS = ["all", "active", "expiring", "expired"] as const;
+export type InboxWindow = (typeof INBOX_WINDOWS)[number];
+/** "Expiring soon" choices, in hours. */
+export const EXPIRING_WITHIN = [1, 3, 12] as const;
+
 const bad = (message: string) => HttpError.badRequest(message, undefined, "INBOX_INVALID");
 
 const listSchema = z.object({
@@ -23,6 +34,16 @@ const listSchema = z.object({
   search: z.string().trim().max(200).default(""),
   page: z.coerce.number().int().min(1).max(1000).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(30),
+  window: z.enum(INBOX_WINDOWS).default("all"),
+  within: z.coerce
+    .number()
+    .refine((n) => (EXPIRING_WITHIN as readonly number[]).includes(n))
+    .default(3),
+  // Expiring soon: only chats waiting on the team (the customer wrote last) unless "false".
+  waiting: z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((v) => v === "true"),
 });
 export type InboxListQuery = z.infer<typeof listSchema>;
 
@@ -99,19 +120,38 @@ export function buildInboxFilter(args: {
   return filter;
 }
 
+/** Mongo condition for a reply-window tab; null for "all". */
+export function windowFilter(args: { window: InboxWindow; within: number; waiting: boolean; now?: Date }): Record<string, unknown> | null {
+  if (args.window === "all") return null;
+  const now = args.now ?? new Date();
+  const platform = { platform: { $in: [...WINDOW_PLATFORMS] } };
+  switch (args.window) {
+    case "active":
+      return { ...platform, customerWindowExpiresAt: { $gt: now } };
+    case "expiring":
+      return {
+        ...platform,
+        customerWindowExpiresAt: { $gt: now, $lte: new Date(now.getTime() + args.within * 3600_000) },
+        ...(args.waiting && { "lastMessage.from": "user" }),
+      };
+    case "expired":
+      return { ...platform, $or: [{ customerWindowExpiresAt: { $lte: now } }, { customerWindowExpiresAt: null }] };
+  }
+}
+
 /** Case-insensitive "contains" match for the search box (escaped: no regex tricks). */
 export const searchRegex = (search: string) => new RegExp(escapeRegex(search.slice(0, 100)), "i");
 
 /**
- * WhatsApp's 24-hour customer window: free-form replies only while it is open.
- * "expiring" in the last 2 hours, so the list can warn. Other channels have no window.
+ * The 24-hour customer window (WhatsApp, Instagram): free-form replies only while it is open.
+ * "expiring" in the last 3 hours, so the list can warn. Other channels have no window.
  */
 export function replyWindow(platform: string, expiresAt: Date | string | null | undefined, now = new Date()) {
-  if (platform !== "whatsapp") return { state: "none" as const, msLeft: null };
+  if (!(WINDOW_PLATFORMS as readonly string[]).includes(platform)) return { state: "none" as const, msLeft: null };
   if (!expiresAt) return { state: "expired" as const, msLeft: 0 };
   const msLeft = new Date(expiresAt).getTime() - now.getTime();
   if (Number.isNaN(msLeft) || msLeft <= 0) return { state: "expired" as const, msLeft: 0 };
-  return { state: msLeft <= 2 * 3600_000 ? ("expiring" as const) : ("open" as const), msLeft };
+  return { state: msLeft <= 3 * 3600_000 ? ("expiring" as const) : ("open" as const), msLeft };
 }
 
 /** "Ananya Rao" from a profile, else the email, else "Teammate". */

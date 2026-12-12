@@ -26,14 +26,14 @@ export class LeadController {
   getLeads = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const accountId = routeParam(req.params.accountId);
-      const { query, docs, totalDocs, statusCounts, summary } = await this.leadListService.list(accountId, req.body);
+      const { query, docs, totalDocs, statusCounts, summary, followUpCounts } = await this.leadListService.list(accountId, req.body);
       httpResponse(req, res, 200, "Leads fetched successfully", {
         docs,
         pagination: {
           ...buildPagination({ page: query.page, limit: query.limit, totalDocs, docsCount: docs.length }),
           skip: query.skip,
         },
-        ...(statusCounts ? { counts: { status: statusCounts }, summary } : {}),
+        ...(statusCounts ? { counts: { status: statusCounts, followUp: followUpCounts }, summary } : {}),
       });
     } catch (error) {
       handleRouteError("LeadController.getLeads", error, next, req);

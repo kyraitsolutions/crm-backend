@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import passport from "passport";
+import multer from "multer";
 import { OrganizationMember } from "../models/organizationMember.model.js";
 import { TUser } from "../types/user.type.js";
 import mongoose from "mongoose";
@@ -9,6 +10,21 @@ import { config } from "../config/index.js";
 import logger from "../utils/logger.js";
 import { buildRequestMeta } from "../utils/http.response.js";
 import { HttpError } from "../utils/http.error.js";
+
+/** Node/OS and programmer errors, whose raw text means nothing to a user. */
+const isSystemError = (err: any) =>
+  Boolean(
+    err &&
+      !(err instanceof HttpError) &&
+      // Node system errors carry syscall/errno; Node internals use ERR_* codes. App codes such
+      // as "EMAIL_EXISTS" have neither, so they are left alone.
+      (typeof err.syscall === "string" ||
+        typeof err.errno === "number" ||
+        (typeof err.code === "string" && err.code.startsWith("ERR_")) ||
+        err instanceof TypeError ||
+        err instanceof ReferenceError ||
+        err instanceof RangeError),
+  );
 
 const isGoogleConfigured = () =>
   Boolean(config.google.clientId && config.google.clientSecret);
@@ -203,20 +219,50 @@ export class ErrorMiddleware {
     } else if (err.name === "TokenExpiredError") {
       statusCode = 401;
       message = "Token expired";
-    } else if (err.response?.data?.error) {
-      statusCode = err.response.status || 400;
+    } else if (err instanceof multer.MulterError) {
+      statusCode = err.code === "LIMIT_FILE_SIZE" ? 413 : 400;
       message =
+        err.code === "LIMIT_FILE_SIZE"
+          ? "This file is too large to upload."
+          : err.code === "LIMIT_UNEXPECTED_FILE"
+            ? "Unexpected file in the upload. Attach one file and try again."
+            : "The upload couldn't be read. Try attaching the file again.";
+    } else if (err?.type === "entity.too.large") {
+      statusCode = 413;
+      message = "This request is too large.";
+    } else if (err?.type === "entity.parse.failed") {
+      statusCode = 400;
+      message = "The request couldn't be read. Refresh the page and try again.";
+    } else if (err.response?.data?.error) {
+      // An upstream API (Meta, etc.) failed. Never pass its 401/403 through: the app treats a
+      // 401 as "your session ended" and signs the user out.
+      const upstream = Number(err.response.status) || 502;
+      statusCode = upstream === 401 || upstream === 403 ? 502 : upstream >= 500 ? 502 : upstream;
+      message =
+        err.response.data.error.error_user_msg ||
         err.response.data.error.error_data?.details ||
-        err.response.data.error.message;
+        err.response.data.error.message ||
+        "An outside service couldn't complete this request. Try again.";
+    } else if (isSystemError(err)) {
+      // "spawn …ffmpeg.exe ENOENT", "Cannot read properties of undefined", "connect ECONNREFUSED":
+      // useless to the user and leaks server paths. Logged in full below.
+      statusCode = 500;
+      message = "Something went wrong on our side. Try again, and contact support if it keeps happening.";
     }
+
+    const systemError = !(err instanceof HttpError) && isSystemError(err);
 
     logger.error("Unhandled request error", {
       message,
+      ...(systemError && { originalMessage: err?.message, originalCode: err?.code }),
       statusCode,
       method: req.method,
       path: req.originalUrl,
       stack: err?.stack,
     });
+
+    // OS codes (ENOENT, ECONNREFUSED) are replaced; app codes pass through as before.
+    const clientCode = systemError ? "INTERNAL_ERROR" : err?.code;
 
     res.status(statusCode).json({
       success: false,
@@ -224,7 +270,7 @@ export class ErrorMiddleware {
       responseMessage: message,
       message,
       request: buildRequestMeta(req),
-      ...(err?.code && { code: err.code }),
+      ...(clientCode && { code: clientCode }),
       ...(errors.length && { errors }),
     });
   }

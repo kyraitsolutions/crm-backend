@@ -117,6 +117,18 @@ export const NOTIFICATION_EVENT_TYPES: NotificationEventTypeDef[] = [
     groupable: true,
   },
   {
+    key: "conversation.window_expiring",
+    module: "conversations",
+    label: "Reply window closing",
+    description: "A customer is waiting and the 24-hour reply window closes within an hour.",
+    defaultChannels: ["in_app"],
+    critical: false,
+    supportedSources: ["whatsapp", "instagram"],
+    supportedFilters: ["sources", "assigned_to_me"],
+    recipientStrategy: "assignee",
+    groupable: true,
+  },
+  {
     key: "conversation.mentioned",
     module: "conversations",
     label: "Mentioned in conversation",

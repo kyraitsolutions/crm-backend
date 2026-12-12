@@ -205,7 +205,8 @@ export class LeadService {
     }
   }
 
-  async createLeadWs(lead: Lead): Promise<Lead> {
+  /** A lead from outside the app (chatbot, public lead form): no signed-in user. */
+  async createLeadWs(lead: Lead, actorName = "chatbot"): Promise<Lead> {
     const account = await this.accountRepository.findOne(String(lead.accountId));
     await this.assertLeadCapacity(account?.organizationId && String(account.organizationId));
     const created = await this.leadRepository.create(lead);
@@ -219,7 +220,7 @@ export class LeadService {
         organizationId: String(account.organizationId),
         entityType: "lead",
         entityId: leadId,
-        actor: { type: "system", name: "chatbot" },
+        actor: { type: "system", name: actorName },
         metadata: {
           leadName: (created as any)?.name,
           source: (created as any)?.source?.name,
@@ -712,7 +713,16 @@ export class LeadService {
     try {
       const data = typeof lead?.toJSON === "function" ? lead.toJSON() : lead;
       const leadId = asEntityId(data?.id || data?._id || lead?._id);
-   
+      // "New lead" email automations (needs an email address).
+      if (data?.email) {
+        const { emailAutomationService } = await import("./email-automation.service.js");
+        await emailAutomationService
+          .enroll(String(accountId), { type: "lead_created" }, [{ email: data.email, name: data.name, leadId }])
+          .catch(() => undefined);
+      }
+      const { staffAlertService } = await import(
+        "../modules/notifications/services/staff-alert.service.js"
+      );
       await staffAlertService.notifyLeadCreated({
         organizationId: asEntityId(organizationId),
         accountId: asEntityId(accountId),

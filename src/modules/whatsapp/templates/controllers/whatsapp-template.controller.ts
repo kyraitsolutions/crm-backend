@@ -28,7 +28,6 @@ export class WhatsappTemplateController {
   async createTemplate(req: Request, res: Response, next: NextFunction) {
     try {
       const accountId = routeParam(req.params.accountId);
-      console.log(accountId)
       const createTemplateDto = new CreateTemplateDto(req.body);
 
       const result = await this.whatsappTemplateService.create({

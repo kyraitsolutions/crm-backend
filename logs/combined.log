@@ -41974,3 +41974,1103 @@
 {"level":"http","message":"GET /api/integration/6a8c7218bccbe3ce030ecd1c/whatsapp 200 201ms","timestamp":"2026-12-09 20:39:20"}
 {"level":"http","message":"GET /api/whatsapp/account/6a8c7218bccbe3ce030ecd1c/templates?page=1&limit=10 200 430ms","timestamp":"2026-12-09 20:39:25"}
 {"level":"http","message":"GET /api/whatsapp/account/6a8c7218bccbe3ce030ecd1c/templates?page=1&limit=10 304 385ms","timestamp":"2026-12-09 20:39:25"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-12-12 14:42:33"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-12-12 14:42:33"}
+{"count":19,"level":"info","message":"Notification event types synced","timestamp":"2026-12-12 14:42:37"}
+{"level":"info","message":"Database connected successfully","timestamp":"2026-12-12 14:42:37"}
+{"level":"info","message":"Server is running on port 3000","timestamp":"2026-12-12 14:42:40"}
+{"level":"http","message":"GET /api/auth/me?includes=organization,permissions 401 51ms","timestamp":"2026-12-12 14:43:26"}
+{"level":"http","message":"POST /api/auth/login 200 399ms","timestamp":"2026-12-12 14:43:47"}
+{"level":"error","message":"UserController membershipActive is not defined","method":"GET","path":"/api/auth/me?includes=organization,permissions","stack":"ReferenceError: membershipActive is not defined\n    at UserAggregateService.getMe (D:\\Kyra\\chat-base-api\\src\\services\\user-aggregate.service.ts:65:9)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async UserController.getMe (D:\\Kyra\\chat-base-api\\src\\controllers\\user.controller.ts:155:22)","timestamp":"2026-12-12 14:43:48"}
+{"level":"error","message":"Unhandled request error Something went wrong on our side. Try again, and contact support if it keeps happening.","method":"GET","originalMessage":"membershipActive is not defined","path":"/api/auth/me?includes=organization,permissions","stack":"ReferenceError: membershipActive is not defined\n    at UserAggregateService.getMe (D:\\Kyra\\chat-base-api\\src\\services\\user-aggregate.service.ts:65:9)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async UserController.getMe (D:\\Kyra\\chat-base-api\\src\\controllers\\user.controller.ts:155:22)","statusCode":500,"timestamp":"2026-12-12 14:43:48"}
+{"level":"http","message":"GET /api/auth/me?includes=organization,permissions 500 438ms","timestamp":"2026-12-12 14:43:48"}
+{"level":"http","message":"GET /api/account 200 602ms","timestamp":"2026-12-12 14:43:48"}
+{"level":"http","message":"GET /api/subscription 200 311ms","timestamp":"2026-12-12 14:43:48"}
+{"level":"http","message":"GET /api/account/workspaces/summary 200 333ms","timestamp":"2026-12-12 14:43:48"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 200 192ms","timestamp":"2026-12-12 14:44:03"}
+{"level":"http","message":"GET /api/account/workspaces/summary 304 328ms","timestamp":"2026-12-12 14:44:03"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/dashboard?range=30d&tz=Asia%2FCalcutta 200 991ms","timestamp":"2026-12-12 14:44:04"}
+{"level":"http","message":"GET /api/team 200 204ms","timestamp":"2026-12-12 14:44:09"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 200 233ms","timestamp":"2026-12-12 14:44:09"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 376ms","timestamp":"2026-12-12 14:44:09"}
+{"level":"http","message":"GET /api/notification/catalog 200 125ms","timestamp":"2026-12-12 14:44:41"}
+{"level":"http","message":"GET /api/notification/settings 200 159ms","timestamp":"2026-12-12 14:44:41"}
+{"level":"http","message":"GET /api/notification/preferences 200 189ms","timestamp":"2026-12-12 14:44:41"}
+{"level":"http","message":"GET /api/account 304 221ms","timestamp":"2026-12-12 14:45:00"}
+{"level":"http","message":"GET /api/account/workspaces/summary 304 293ms","timestamp":"2026-12-12 14:45:00"}
+{"level":"http","message":"GET /api/roles 200 146ms","timestamp":"2026-12-12 14:45:02"}
+{"level":"http","message":"GET /api/team 304 199ms","timestamp":"2026-12-12 14:45:02"}
+{"level":"http","message":"GET /api/roles/permissions/catalog 200 103ms","timestamp":"2026-12-12 14:45:05"}
+{"level":"http","message":"GET /api/roles 304 142ms","timestamp":"2026-12-12 14:45:05"}
+{"level":"http","message":"GET /api/roles/6ac12778f92b3b5f65c5eea0/permissions 200 193ms","timestamp":"2026-12-12 14:45:05"}
+{"level":"http","message":"GET /api/roles/6a7c854042116e6531df0b90/permissions 200 182ms","timestamp":"2026-12-12 14:45:10"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 304 274ms","timestamp":"2026-12-12 14:45:20"}
+{"level":"http","message":"GET /api/configuration?module=conversation&configType=status 200 234ms","timestamp":"2026-12-12 14:45:31"}
+{"level":"http","message":"GET /api/automation/6a7c854242116e6531df0bcb 200 288ms","timestamp":"2026-12-12 14:45:33"}
+{"level":"http","message":"GET /api/team 304 182ms","timestamp":"2026-12-12 14:45:50"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 304 209ms","timestamp":"2026-12-12 14:45:50"}
+{"level":"http","message":"GET /api/integration/6a7c854242116e6531df0bcb 200 419ms","timestamp":"2026-12-12 14:46:02"}
+{"level":"http","message":"GET /api/integration/6a7c854242116e6531df0bcb 200 423ms","timestamp":"2026-12-12 14:46:19"}
+{"level":"http","message":"GET /api/docs 301 4ms","timestamp":"2026-12-12 14:46:25"}
+{"level":"http","message":"GET /api/docs/ 200 5ms","timestamp":"2026-12-12 14:46:25"}
+{"level":"http","message":"GET /api/docs/swagger-ui-init.js 200 9ms","timestamp":"2026-12-12 14:46:25"}
+{"level":"http","message":"GET /api/docs/swagger-ui.css 200 64ms","timestamp":"2026-12-12 14:46:25"}
+{"level":"http","message":"GET /api/docs/swagger-ui-init.js 200 2ms","timestamp":"2026-12-12 14:46:25"}
+{"level":"http","message":"GET /api/docs/swagger-ui-standalone-preset.js 200 153ms","timestamp":"2026-12-12 14:46:25"}
+{"level":"http","message":"GET /api/docs/swagger-ui-bundle.js 200 226ms","timestamp":"2026-12-12 14:46:25"}
+{"level":"http","message":"GET /api/docs/favicon-32x32.png 200 25ms","timestamp":"2026-12-12 14:46:26"}
+{"level":"http","message":"GET /api/docs/swagger-ui-standalone-preset.js 200 5ms","timestamp":"2026-12-12 14:46:26"}
+{"level":"http","message":"GET /api/docs/swagger-ui-bundle.js 200 11ms","timestamp":"2026-12-12 14:46:26"}
+{"level":"http","message":"GET /api/webhook/6a7c854242116e6531df0bcb/tokens 200 682ms","timestamp":"2026-12-12 14:47:01"}
+{"level":"error","message":"Unhandled request error Enter the code we emailed you to see the token","method":"POST","path":"/api/webhook/6a7c854242116e6531df0bcb/tokens/6acb9dc7a6d2cd8deea401a6/reveal","stack":"HttpError: Enter the code we emailed you to see the token\n    at Function.forbidden (D:\\Kyra\\chat-base-api\\src\\utils\\http.error.ts:23:12)\n    at WebhookService.revealToken (D:\\Kyra\\chat-base-api\\src\\modules\\webhook\\service\\webhook.service.ts:226:34)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async revealToken (D:\\Kyra\\chat-base-api\\src\\modules\\webhook\\controller\\webhook.controller.ts:70:19)","statusCode":403,"timestamp":"2026-12-12 14:47:17"}
+{"level":"http","message":"POST /api/webhook/6a7c854242116e6531df0bcb/tokens/6acb9dc7a6d2cd8deea401a6/reveal 403 505ms","timestamp":"2026-12-12 14:47:17"}
+{"level":"error","message":"Unhandled request error Enter the code we emailed you to see the token","method":"POST","path":"/api/webhook/6a7c854242116e6531df0bcb/tokens/6acb9dc7a6d2cd8deea401a6/reveal","stack":"HttpError: Enter the code we emailed you to see the token\n    at Function.forbidden (D:\\Kyra\\chat-base-api\\src\\utils\\http.error.ts:23:12)\n    at WebhookService.revealToken (D:\\Kyra\\chat-base-api\\src\\modules\\webhook\\service\\webhook.service.ts:226:34)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async revealToken (D:\\Kyra\\chat-base-api\\src\\modules\\webhook\\controller\\webhook.controller.ts:70:19)","statusCode":403,"timestamp":"2026-12-12 14:47:23"}
+{"level":"http","message":"POST /api/webhook/6a7c854242116e6531df0bcb/tokens/6acb9dc7a6d2cd8deea401a6/reveal 403 513ms","timestamp":"2026-12-12 14:47:23"}
+{"level":"info","message":"OTP email queued for support@kyraitsolutions.com","timestamp":"2026-12-12 14:47:26"}
+{"level":"http","message":"POST /api/webhook/6a7c854242116e6531df0bcb/tokens/reveal-code 200 1359ms","timestamp":"2026-12-12 14:47:26"}
+{"level":"http","message":"GET /api/activity-logs/6a7c854242116e6531df0bcb?page=1&limit=20 200 413ms","timestamp":"2026-12-12 15:06:31"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/recyclebin 200 430ms","timestamp":"2026-12-12 15:06:40"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/storage 200 2137ms","timestamp":"2026-12-12 15:06:40"}
+{"level":"http","message":"GET /api/subscription/plans 200 164ms","timestamp":"2026-12-12 15:06:46"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/forms 200 294ms","timestamp":"2026-12-12 15:06:53"}
+{"level":"http","message":"GET /api/team 304 196ms","timestamp":"2026-12-12 15:06:55"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/broadcast/audiences/options 200 305ms","timestamp":"2026-12-12 15:09:29"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/broadcast/insights?range=30d&tz=Asia%2FCalcutta 200 474ms","timestamp":"2026-12-12 15:09:30"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/broadcast/context 200 591ms","timestamp":"2026-12-12 15:09:30"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/broadcast/campaigns?page=1&limit=20&status=ALL 200 276ms","timestamp":"2026-12-12 15:09:37"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/broadcast/templates/performance 200 245ms","timestamp":"2026-12-12 15:09:39"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/templates?page=1&limit=20 200 264ms","timestamp":"2026-12-12 15:09:39"}
+{"level":"http","message":"GET /api/integration/6a7c854242116e6531df0bcb/whatsapp 200 231ms","timestamp":"2026-12-12 15:09:41"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/canned-messages 200 322ms","timestamp":"2026-12-12 15:09:42"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/broadcast/optin 200 296ms","timestamp":"2026-12-12 15:09:43"}
+{"level":"http","message":"GET /api/email-marketing/6a7c854242116e6531df0bcb/overview?range=30d 200 562ms","timestamp":"2026-12-12 15:09:56"}
+{"level":"http","message":"GET /api/email-marketing/6a7c854242116e6531df0bcb/campaigns?page=1&limit=20&status=ALL 200 335ms","timestamp":"2026-12-12 15:22:13"}
+{"level":"http","message":"GET /api/email-marketing/6a7c854242116e6531df0bcb/groups 200 316ms","timestamp":"2026-12-12 15:22:14"}
+{"level":"http","message":"GET /api/email-marketing/6a7c854242116e6531df0bcb/templates 200 328ms","timestamp":"2026-12-12 15:24:07"}
+{"level":"http","message":"GET /api/email-marketing/6a7c854242116e6531df0bcb/groups 304 311ms","timestamp":"2026-12-12 15:24:10"}
+{"level":"http","message":"GET /api/email-marketing/6a7c854242116e6531df0bcb/automations 200 315ms","timestamp":"2026-12-12 15:24:10"}
+{"level":"http","message":"GET /api/email-marketing/6a7c854242116e6531df0bcb/deliverability 200 823ms","timestamp":"2026-12-12 15:24:12"}
+{"level":"http","message":"GET /api/email-marketing/6a7c854242116e6531df0bcb/suppression?page=1 200 295ms","timestamp":"2026-12-12 15:24:12"}
+{"level":"http","message":"GET /api/email-marketing/6a7c854242116e6531df0bcb/signatures 200 301ms","timestamp":"2026-12-12 15:24:14"}
+{"level":"http","message":"GET /api/integration/6a7c854242116e6531df0bcb/facebook 200 257ms","timestamp":"2026-12-12 15:24:18"}
+{"level":"http","message":"GET /api/integration/meta/6a7c854242116e6531df0bcb/posts?page=1&limit=12 200 1651ms","timestamp":"2026-12-12 15:24:30"}
+{"level":"http","message":"GET /api/integration/meta/6a7c854242116e6531df0bcb/lead-forms?page=1&limit=25 200 809ms","timestamp":"2026-12-12 15:24:31"}
+{"level":"http","message":"GET /api/integration/meta/6a7c854242116e6531df0bcb/leads?page=1&limit=20&search= 200 452ms","timestamp":"2026-12-12 15:24:32"}
+{"level":"http","message":"GET /api/integration/meta/6a7c854242116e6531df0bcb/insights 200 877ms","timestamp":"2026-12-12 15:24:34"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/dashboard?range=30d&tz=Asia%2FCalcutta 200 948ms","timestamp":"2026-12-12 15:29:31"}
+{"level":"http","message":"GET /api/integration/6a7c854242116e6531df0bcb/whatsapp 304 221ms","timestamp":"2026-12-12 15:30:26"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/overview?days=30&tz=Asia%2FCalcutta 200 4016ms","timestamp":"2026-12-12 15:30:30"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/templates?page=1&limit=20 304 268ms","timestamp":"2026-12-12 15:30:35"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/templates?page=1&limit=20 304 263ms","timestamp":"2026-12-12 15:30:35"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/canned-messages 304 291ms","timestamp":"2026-12-12 15:30:37"}
+{"level":"http","message":"GET /api/team 304 782ms","timestamp":"2026-12-12 15:30:44"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 304 951ms","timestamp":"2026-12-12 15:30:44"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 1083ms","timestamp":"2026-12-12 15:30:44"}
+{"level":"http","message":"GET /api/team 304 196ms","timestamp":"2026-12-12 15:30:47"}
+{"level":"http","message":"GET /api/configuration?module=conversation&configType=status 304 249ms","timestamp":"2026-12-12 15:30:47"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/inbox/conversations?view=all&page=1&limit=30 200 322ms","timestamp":"2026-12-12 15:30:47"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/inbox/conversations/6b1acf9bf86d18c9b7b96085/messages?limit=40 200 1173ms","timestamp":"2026-12-12 15:31:04"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/inbox/conversations/6b1acf9bf86d18c9b7b96085/follow-ups 200 1174ms","timestamp":"2026-12-12 15:31:04"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/inbox/conversations/6b1acf9bf86d18c9b7b96085/lead 200 1206ms","timestamp":"2026-12-12 15:31:04"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/inbox/conversations?view=all&page=1&limit=10&search=8820445101 200 1297ms","timestamp":"2026-12-12 15:31:05"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/inbox/conversations?view=all&page=1&limit=10&search=7497042180 200 704ms","timestamp":"2026-12-12 15:31:22"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/inbox/conversations/6b1a45a4cd5ef20be3f077ab/lead 200 718ms","timestamp":"2026-12-12 15:31:22"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/inbox/conversations/6b1a45a4cd5ef20be3f077ab/follow-ups 200 724ms","timestamp":"2026-12-12 15:31:22"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/inbox/conversations/6b1a45a4cd5ef20be3f077ab/messages?limit=40 200 748ms","timestamp":"2026-12-12 15:31:22"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/inbox/conversations?view=unassigned&page=1&limit=30 200 615ms","timestamp":"2026-12-12 15:31:23"}
+{"level":"http","message":"GET /api/integration/6a7c854242116e6531df0bcb/whatsapp 200 796ms","timestamp":"2026-12-12 15:31:24"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/inbox/conversations?view=unassigned&page=1&limit=30&platform=whatsapp 200 873ms","timestamp":"2026-12-12 15:31:24"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/inbox/conversations?view=unassigned&page=1&limit=30 304 290ms","timestamp":"2026-12-12 15:31:26"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/message/media/2380676982707360 200 6254ms","timestamp":"2026-12-12 15:31:28"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/inbox/conversations?view=mine&page=1&limit=30 200 322ms","timestamp":"2026-12-12 15:31:52"}
+{"level":"http","message":"GET /api/account 304 222ms","timestamp":"2026-12-12 15:32:30"}
+{"level":"http","message":"GET /api/account/workspaces/summary 304 303ms","timestamp":"2026-12-12 15:32:30"}
+{"level":"http","message":"GET /api/subscription/plans 304 149ms","timestamp":"2026-12-12 15:33:10"}
+{"level":"http","message":"GET /api/subscription/plans 304 140ms","timestamp":"2026-12-12 15:33:43"}
+{"level":"http","message":"GET /api/notification/catalog 304 116ms","timestamp":"2026-12-12 15:33:48"}
+{"level":"http","message":"GET /api/notification/preferences 304 165ms","timestamp":"2026-12-12 15:33:48"}
+{"level":"http","message":"GET /api/notification/settings 304 175ms","timestamp":"2026-12-12 15:33:48"}
+{"level":"error","message":"UserController membershipActive is not defined","method":"GET","path":"/api/auth/me?includes=organization,permissions","stack":"ReferenceError: membershipActive is not defined\n    at UserAggregateService.getMe (D:\\Kyra\\chat-base-api\\src\\services\\user-aggregate.service.ts:65:9)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async UserController.getMe (D:\\Kyra\\chat-base-api\\src\\controllers\\user.controller.ts:155:22)","timestamp":"2026-12-12 15:37:12"}
+{"level":"error","message":"Unhandled request error Something went wrong on our side. Try again, and contact support if it keeps happening.","method":"GET","originalMessage":"membershipActive is not defined","path":"/api/auth/me?includes=organization,permissions","stack":"ReferenceError: membershipActive is not defined\n    at UserAggregateService.getMe (D:\\Kyra\\chat-base-api\\src\\services\\user-aggregate.service.ts:65:9)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async UserController.getMe (D:\\Kyra\\chat-base-api\\src\\controllers\\user.controller.ts:155:22)","statusCode":500,"timestamp":"2026-12-12 15:37:12"}
+{"level":"http","message":"GET /api/auth/me?includes=organization,permissions 500 517ms","timestamp":"2026-12-12 15:37:12"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 200 143ms","timestamp":"2026-12-12 15:37:12"}
+{"level":"http","message":"GET /api/account 304 209ms","timestamp":"2026-12-12 15:37:12"}
+{"level":"http","message":"GET /api/subscription 304 285ms","timestamp":"2026-12-12 15:37:12"}
+{"level":"http","message":"GET /api/account 304 217ms","timestamp":"2026-12-12 15:37:26"}
+{"level":"http","message":"GET /api/account/workspaces/summary 304 287ms","timestamp":"2026-12-12 15:37:26"}
+{"level":"http","message":"GET /api/notification/catalog 304 114ms","timestamp":"2026-12-12 15:37:32"}
+{"level":"http","message":"GET /api/notification/preferences 304 159ms","timestamp":"2026-12-12 15:37:32"}
+{"level":"http","message":"GET /api/notification/settings 304 164ms","timestamp":"2026-12-12 15:37:32"}
+{"level":"http","message":"GET /api/account 304 214ms","timestamp":"2026-12-12 15:37:34"}
+{"level":"http","message":"GET /api/account/workspaces/summary 304 307ms","timestamp":"2026-12-12 15:37:34"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/chatbots?limit=100 200 262ms","timestamp":"2026-12-12 15:41:55"}
+{"level":"http","message":"GET /api/chatflow/6a7c854242116e6531df0bcb 200 341ms","timestamp":"2026-12-12 15:41:55"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/chatbot/6a93035db874f632f99017ea 200 256ms","timestamp":"2026-12-12 15:42:03"}
+{"level":"http","message":"GET /api/chatflow/6a7c854242116e6531df0bcb 304 332ms","timestamp":"2026-12-12 15:42:03"}
+{"level":"http","message":"PUT /api/account/6a7c854242116e6531df0bcb/chatbot/6a93035db874f632f99017ea 200 358ms","timestamp":"2026-12-12 15:43:17"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/chatbots?limit=100 304 350ms","timestamp":"2026-12-12 15:43:21"}
+{"level":"http","message":"GET /api/chatflow/6a7c854242116e6531df0bcb 304 413ms","timestamp":"2026-12-12 15:43:21"}
+{"level":"http","message":"GET /api/chatflow/6a7c854242116e6531df0bcb?summary=1&limit=200 200 363ms","timestamp":"2026-12-12 15:43:23"}
+{"level":"http","message":"GET /api/chatflow/6a7c854242116e6531df0bcb/flow/6abf51dd4cb09648ad690cef 200 285ms","timestamp":"2026-12-12 15:43:27"}
+{"level":"http","message":"GET /api/ai-agent/account/6a7c854242116e6531df0bcb 200 510ms","timestamp":"2026-12-12 15:43:47"}
+{"level":"http","message":"GET /api/ai-agent/account/6a7c854242116e6531df0bcb/versions 200 515ms","timestamp":"2026-12-12 15:43:48"}
+{"level":"http","message":"GET /api/ai-agent/account/6a7c854242116e6531df0bcb/knowledge 200 596ms","timestamp":"2026-12-12 15:43:48"}
+{"level":"http","message":"GET /api/integration/6a7c854242116e6531df0bcb/whatsapp 304 222ms","timestamp":"2026-12-12 15:44:05"}
+{"level":"http","message":"GET /api/integration/6a7c854242116e6531df0bcb/instagram 200 248ms","timestamp":"2026-12-12 15:44:08"}
+{"level":"http","message":"GET /api/integration/6a7c854242116e6531df0bcb/facebook 304 218ms","timestamp":"2026-12-12 15:44:08"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/overview?days=30&tz=Asia%2FCalcutta 200 2493ms","timestamp":"2026-12-12 15:44:08"}
+{"level":"http","message":"GET /api/integration/6a7c854242116e6531df0bcb/instagram 304 261ms","timestamp":"2026-12-12 15:44:16"}
+{"level":"http","message":"GET /api/integration/6a7c854242116e6531df0bcb/facebook 304 208ms","timestamp":"2026-12-12 15:44:16"}
+{"level":"http","message":"GET /api/integration/6a7c854242116e6531df0bcb/whatsapp 200 225ms","timestamp":"2026-12-12 15:44:21"}
+{"level":"http","message":"GET /api/whatsapp/account/6a7c854242116e6531df0bcb/overview?days=30&tz=Asia%2FCalcutta 200 407ms","timestamp":"2026-12-12 15:44:21"}
+{"level":"http","message":"GET /api/ai-agent/account/6a7c854242116e6531df0bcb 304 503ms","timestamp":"2026-12-12 15:44:32"}
+{"level":"http","message":"GET /api/ai-agent/account/6a7c854242116e6531df0bcb/versions 304 498ms","timestamp":"2026-12-12 15:44:32"}
+{"level":"http","message":"GET /api/ai-agent/account/6a7c854242116e6531df0bcb/knowledge 304 570ms","timestamp":"2026-12-12 15:44:33"}
+{"level":"http","message":"POST /api/contacts 200 280ms","timestamp":"2026-12-12 15:45:37"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/contacts/imports?limit=20 200 368ms","timestamp":"2026-12-12 15:45:37"}
+{"level":"http","message":"GET /api/team 304 438ms","timestamp":"2026-12-12 15:45:38"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 304 484ms","timestamp":"2026-12-12 15:45:38"}
+{"level":"http","message":"POST /api/account/6a7c854242116e6531df0bcb/leads 200 604ms","timestamp":"2026-12-12 15:45:38"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/forms 200 1556ms","timestamp":"2026-12-12 15:45:42"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/dashboard?range=30d&tz=Asia%2FCalcutta 200 962ms","timestamp":"2026-12-12 15:45:46"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-12-12 15:56:50"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-12-12 15:56:50"}
+{"count":19,"level":"info","message":"Notification event types synced","timestamp":"2026-12-12 15:56:56"}
+{"level":"info","message":"Database connected successfully","timestamp":"2026-12-12 15:56:56"}
+{"level":"info","message":"Server is running on port 3000","timestamp":"2026-12-12 15:56:59"}
+{"error":"read ECONNRESET","level":"error","message":"Redis error","timestamp":"2026-12-12 19:37:31"}
+{"error":"read ECONNRESET","level":"error","message":"Redis client error","timestamp":"2026-12-12 19:37:34"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 19:37:36"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 19:37:36"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 19:37:41"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 19:37:41"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 19:37:41"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 19:37:41"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 19:37:46"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 19:37:46"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 19:37:46"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 19:37:46"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 19:37:51"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 19:37:51"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 19:37:51"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 19:37:51"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 19:37:56"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 19:37:56"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 19:37:56"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 19:37:56"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 19:38:01"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 19:38:01"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 19:38:01"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 19:38:01"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 19:38:06"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 19:38:06"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 19:38:06"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 19:38:06"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 19:38:11"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 19:38:11"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 19:38:11"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 19:38:11"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 19:38:16"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 19:38:16"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 19:38:16"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 19:38:16"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 19:38:21"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 19:38:21"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 19:38:21"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 19:38:21"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 19:38:26"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 19:38:26"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 19:38:26"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 19:38:26"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 19:38:31"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 19:38:31"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 19:38:31"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 19:38:31"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 19:38:36"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 19:38:36"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 19:38:36"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 19:38:36"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 19:38:41"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 19:38:41"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 19:38:41"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 19:38:41"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 19:38:46"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 19:38:46"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 19:38:46"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 19:38:46"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-12-12 19:38:52"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-12-12 19:38:53"}
+{"error":"read ECONNRESET","level":"error","message":"Redis error","timestamp":"2026-12-12 21:39:03"}
+{"error":"read ECONNRESET","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:39:03"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:39:03"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:39:03"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:39:08"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:39:08"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:39:08"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:39:08"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:39:13"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:39:13"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:39:13"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:39:13"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:39:18"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:39:18"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:39:18"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:39:18"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:39:23"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:39:23"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:39:23"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:39:23"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:39:28"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:39:28"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:39:28"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:39:28"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:39:33"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:39:33"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:39:33"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:39:33"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:39:38"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:39:38"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:39:38"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:39:38"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:39:43"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:39:43"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:39:43"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:39:43"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:39:48"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:39:48"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:39:48"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:39:48"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:39:53"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:39:53"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:39:53"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:39:53"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:39:58"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:39:58"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:39:58"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:39:58"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:40:03"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:40:03"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:40:03"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:40:03"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:40:08"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:40:08"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:40:08"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:40:08"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:40:13"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:40:13"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:40:13"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:40:13"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:40:18"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:40:18"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:40:18"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:40:18"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:40:23"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:40:23"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:40:23"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:40:23"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:40:28"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:40:28"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:40:28"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:40:28"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:40:33"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:40:33"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:40:33"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:40:33"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:40:38"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:40:38"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:40:38"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:40:38"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:40:43"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:40:43"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:40:43"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:40:43"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:40:48"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:40:48"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:40:48"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:40:48"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:40:53"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:40:53"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:40:53"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:40:53"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:40:58"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:40:58"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:40:58"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:40:58"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:41:03"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:41:03"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:41:03"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:41:03"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:41:08"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:41:08"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:41:08"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:41:08"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:41:13"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:41:13"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:41:13"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:41:13"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:41:18"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:41:18"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:41:18"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:41:18"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:41:23"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:41:23"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:41:23"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:41:23"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:41:28"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:41:28"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:41:28"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:41:28"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:41:33"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:41:33"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:41:33"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:41:33"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:41:38"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:41:38"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:41:38"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:41:38"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:41:43"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:41:43"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:41:43"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:41:43"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:41:48"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:41:48"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:41:48"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:41:48"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:41:53"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:41:53"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:41:53"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:41:53"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:41:58"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:41:58"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:41:58"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:41:58"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:42:03"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:42:03"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:42:03"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:42:03"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:42:08"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:42:08"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:42:08"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:42:08"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:42:13"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:42:13"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:42:13"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:42:13"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:42:18"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:42:18"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:42:18"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:42:18"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:42:23"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:42:23"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:42:23"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:42:23"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:42:28"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:42:28"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:42:28"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:42:28"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:42:33"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:42:33"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:42:33"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:42:33"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:42:38"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:42:38"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:42:38"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:42:38"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:42:43"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:42:43"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:42:43"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:42:43"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:42:48"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:42:48"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:42:48"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:42:48"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:42:53"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:42:53"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:42:53"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:42:53"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:42:58"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:42:58"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:42:58"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:42:58"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:43:03"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:43:03"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:43:03"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:43:03"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:43:08"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:43:08"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:43:08"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:43:08"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:43:13"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:43:13"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:43:13"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:43:13"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:43:18"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:43:18"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:43:18"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:43:18"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:43:23"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:43:23"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:43:23"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:43:23"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:43:28"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:43:28"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:43:28"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:43:28"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:43:33"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:43:33"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:43:33"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:43:33"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:43:38"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:43:38"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:43:38"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:43:38"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:43:43"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:43:43"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:43:43"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:43:43"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:43:48"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:43:48"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:43:48"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:43:48"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:43:53"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:43:53"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:43:53"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:43:53"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:43:58"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:43:58"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:43:58"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:43:58"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:44:03"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:44:03"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:44:03"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:44:03"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:44:08"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:44:08"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:44:08"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:44:08"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:44:13"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:44:13"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:44:13"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:44:13"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:44:18"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:44:18"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:44:18"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:44:18"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:44:23"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:44:23"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:44:23"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:44:23"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:44:28"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:44:28"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:44:28"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:44:28"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:44:34"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:44:34"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:44:34"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:44:34"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:44:39"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:44:39"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:44:39"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:44:39"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:44:44"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:44:44"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:44:44"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:44:44"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:44:49"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:44:49"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:44:49"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:44:49"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:44:54"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:44:54"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:44:54"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:44:54"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:44:59"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:44:59"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:44:59"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:44:59"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:45:04"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:45:04"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:45:04"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:45:04"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:45:09"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:45:09"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:45:09"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:45:09"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:45:14"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:45:14"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:45:14"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:45:14"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:45:19"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:45:19"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:45:19"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:45:19"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:45:24"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:45:24"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:45:24"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:45:24"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:45:29"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:45:29"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:45:29"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:45:29"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:45:34"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:45:34"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:45:34"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:45:34"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:45:39"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:45:39"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:45:39"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:45:39"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:45:44"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:45:44"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:45:44"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:45:44"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:45:49"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:45:49"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:45:49"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:45:49"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:45:54"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:45:54"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:45:54"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:45:54"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:45:59"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:45:59"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:45:59"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:45:59"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:46:04"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:46:04"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:46:04"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:46:04"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:46:09"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:46:09"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:46:09"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:46:09"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:46:14"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:46:14"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:46:14"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:46:14"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:46:19"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:46:19"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:46:19"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:46:19"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:46:24"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:46:24"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:46:24"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:46:24"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:46:29"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:46:29"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:46:29"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:46:29"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:46:34"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:46:34"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:46:34"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:46:34"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:46:39"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:46:39"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:46:39"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:46:39"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:46:44"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:46:44"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:46:44"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:46:44"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:46:49"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:46:49"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:46:49"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:46:49"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:46:54"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:46:54"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:46:54"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:46:54"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:46:59"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:46:59"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:46:59"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:46:59"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:47:04"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:47:04"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:47:04"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:47:04"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:47:09"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:47:09"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:47:09"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:47:09"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:47:14"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:47:14"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:47:14"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:47:14"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:47:19"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:47:19"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:47:19"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:47:19"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:47:24"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:47:24"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:47:24"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:47:24"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:47:29"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:47:29"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:47:29"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:47:29"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:47:34"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:47:34"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:47:34"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:47:34"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:47:39"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:47:39"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:47:39"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:47:39"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:47:44"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:47:44"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:47:44"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:47:44"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:47:49"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:47:49"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:47:49"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:47:49"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:47:54"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:47:54"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:47:54"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:47:54"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:47:59"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:47:59"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:47:59"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:47:59"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:48:04"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:48:04"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:48:04"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:48:04"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:48:09"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:48:09"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:48:09"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:48:09"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:48:14"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:48:14"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:48:14"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:48:14"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:48:19"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:48:19"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:48:19"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:48:19"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:48:24"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:48:24"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:48:24"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:48:24"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:48:29"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:48:29"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:48:29"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:48:29"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:48:34"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:48:34"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:48:34"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:48:34"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:48:39"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:48:39"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:48:39"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:48:39"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:48:44"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:48:44"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:48:44"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:48:44"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:48:49"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:48:49"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:48:49"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:48:49"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:48:54"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:48:54"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:48:54"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:48:54"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:48:59"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:48:59"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:48:59"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:48:59"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:49:04"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:49:04"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:49:04"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:49:04"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:49:09"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:49:09"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:49:09"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:49:09"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:49:14"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:49:14"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:49:14"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:49:14"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:49:19"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:49:19"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:49:19"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:49:19"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:49:24"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:49:24"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:49:24"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:49:24"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:49:29"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:49:29"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:49:29"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:49:29"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:49:34"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:49:34"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:49:34"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:49:34"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:49:39"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:49:39"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:49:39"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:49:39"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:49:44"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:49:44"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:49:44"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:49:44"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:49:49"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:49:49"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:49:49"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:49:49"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:49:54"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:49:54"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:49:54"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:49:54"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:49:59"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:49:59"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:49:59"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:49:59"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:50:04"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:50:04"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:50:04"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:50:04"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:50:09"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:50:09"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:50:09"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:50:09"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:50:14"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:50:14"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:50:14"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:50:14"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:50:19"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:50:19"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:50:19"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:50:19"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:50:24"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:50:24"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:50:24"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:50:24"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:50:29"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:50:29"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:50:29"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:50:29"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:50:34"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:50:34"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:50:34"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:50:34"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:50:40"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:50:40"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:50:40"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:50:40"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:50:45"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:50:45"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:50:45"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:50:45"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:50:50"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:50:50"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:50:50"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:50:50"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:50:55"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:50:55"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:50:55"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:50:55"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:51:00"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:51:00"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:51:00"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:51:00"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:51:05"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:51:05"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:51:05"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:51:05"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:51:10"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:51:10"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:51:10"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:51:10"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:51:15"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:51:15"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:51:15"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:51:15"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:51:20"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:51:20"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:51:20"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:51:20"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:51:25"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:51:25"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:51:25"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:51:25"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:51:30"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:51:30"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:51:30"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:51:30"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:51:35"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:51:35"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:51:35"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:51:35"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:51:40"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:51:40"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:51:40"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:51:40"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:51:45"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:51:45"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:51:45"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:51:45"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:51:50"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:51:50"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:51:50"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:51:50"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:51:55"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:51:55"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:51:55"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:51:55"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:52:00"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:52:00"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:52:00"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:52:00"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:52:05"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:52:05"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:52:05"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:52:05"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:52:10"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:52:10"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:52:10"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:52:10"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:52:15"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:52:15"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:52:15"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:52:15"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:52:20"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:52:20"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:52:20"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:52:20"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:52:25"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:52:25"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:52:25"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:52:25"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:52:30"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:52:30"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:52:30"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:52:30"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:52:35"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:52:35"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:52:35"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:52:35"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:52:40"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:52:40"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:52:40"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:52:40"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:52:45"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:52:45"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:52:45"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:52:45"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:52:50"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:52:50"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:52:50"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:52:50"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:52:55"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:52:55"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:52:55"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:52:55"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:53:00"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:53:00"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:53:00"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:53:00"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:53:05"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:53:05"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:53:05"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:53:05"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:53:10"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:53:10"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:53:10"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:53:10"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:53:15"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:53:15"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:53:15"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:53:15"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:53:20"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:53:20"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:53:20"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:53:20"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:53:25"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:53:25"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:53:25"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:53:25"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:53:30"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:53:30"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:53:30"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:53:30"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:53:35"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:53:35"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:53:35"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:53:35"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:53:40"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:53:40"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:53:40"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:53:40"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:53:45"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:53:45"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:53:45"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:53:45"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:53:50"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:53:50"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:53:50"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:53:50"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:53:55"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:53:55"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:53:55"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:53:55"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:54:00"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:54:00"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:54:00"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:54:00"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:54:05"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:54:05"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:54:05"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:54:05"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:54:10"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:54:10"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:54:10"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:54:10"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:54:15"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:54:15"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:54:15"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:54:15"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:54:20"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:54:20"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:54:20"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:54:20"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:54:25"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:54:25"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:54:25"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:54:25"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:54:30"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:54:30"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:54:30"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:54:30"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:54:35"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:54:35"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:54:35"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:54:35"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:54:40"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:54:40"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:54:40"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:54:40"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:54:45"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:54:45"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:54:45"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:54:45"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:54:50"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:54:50"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:54:50"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:54:50"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:54:55"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:54:55"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:54:55"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:54:55"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:55:00"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:55:00"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:55:00"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:55:00"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:55:05"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:55:05"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:55:05"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:55:05"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:55:10"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:55:10"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:55:10"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:55:10"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:55:15"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:55:15"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:55:15"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:55:15"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:55:20"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:55:20"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:55:20"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:55:20"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:55:25"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:55:25"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:55:25"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:55:25"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:55:30"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:55:30"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:55:30"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:55:30"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:55:35"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:55:35"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:55:35"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:55:35"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:55:40"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:55:40"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:55:40"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:55:40"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:55:45"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:55:45"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:55:45"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:55:45"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:55:50"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:55:50"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:55:50"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:55:50"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:55:55"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:55:55"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:55:55"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:55:55"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:56:00"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:56:00"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:56:00"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:56:00"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:56:05"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:56:05"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:56:05"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:56:05"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:56:10"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:56:10"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:56:10"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:56:10"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:56:15"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:56:15"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:56:15"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:56:15"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:56:20"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:56:20"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:56:20"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:56:20"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:56:25"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:56:25"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:56:25"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:56:25"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:56:31"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:56:31"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:56:31"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:56:31"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:56:36"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:56:36"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:56:36"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:56:36"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:56:41"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:56:41"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:56:41"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:56:41"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:56:46"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:56:46"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:56:46"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:56:46"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:56:51"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:56:51"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:56:51"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:56:51"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis error","timestamp":"2026-12-12 21:56:56"}
+{"error":"getaddrinfo ENOTFOUND redis-14482.c281.us-east-1-2.ec2.redns.redis-cloud.com","level":"error","message":"Redis client error","timestamp":"2026-12-12 21:56:56"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-12 21:56:56"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-12 21:56:56"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-12-12 21:57:01"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-12-12 21:57:02"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-12-12 22:38:09"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-12-12 22:38:09"}
+{"count":19,"level":"info","message":"Notification event types synced","timestamp":"2026-12-12 22:38:15"}
+{"level":"info","message":"Database connected successfully","timestamp":"2026-12-12 22:38:15"}
+{"level":"info","message":"Server is running on port 3000","timestamp":"2026-12-12 22:38:33"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-12-12 23:38:36"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-12-12 23:38:36"}
+{"count":19,"level":"info","message":"Notification event types synced","timestamp":"2026-12-12 23:38:42"}
+{"level":"info","message":"Database connected successfully","timestamp":"2026-12-12 23:38:42"}
+{"level":"info","message":"Server is running on port 3000","timestamp":"2026-12-12 23:38:45"}
+{"level":"info","message":"Shutting down queues...","timestamp":"2026-12-12 23:38:55"}
+{"level":"info","message":"All queues closed","timestamp":"2026-12-12 23:38:55"}

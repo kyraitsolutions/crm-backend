@@ -8,6 +8,7 @@ import {
   replyWindow,
   searchRegex,
   snippet,
+  windowFilter,
   type InboxListQuery,
   type InboxMessagesQuery,
   type InboxUpdate,
@@ -89,21 +90,34 @@ export class InboxService {
       });
     }
 
-    const scoped = (filter: Record<string, unknown>) => (and.length ? { $and: [filter, ...and] } : filter);
-    const filter = scoped(buildInboxFilter({ accountId, userId: actor.id, view: q.view, platform: q.platform }));
-    const allChannels = scoped(buildInboxFilter({ accountId, userId: actor.id, view: q.view }));
+    const now = new Date();
+    const scoped = (filter: Record<string, unknown>, extra: (Record<string, unknown> | null)[] = []) => {
+      const parts = [...and, ...extra.filter((x): x is Record<string, unknown> => !!x)];
+      return parts.length ? { $and: [filter, ...parts] } : filter;
+    };
+    const win = (window: InboxListQuery["window"]) => windowFilter({ window, within: q.within, waiting: q.waiting, now });
+    const own = win(q.window);
+    const filter = scoped(buildInboxFilter({ accountId, userId: actor.id, view: q.view, platform: q.platform }), [own]);
+    const allChannels = scoped(buildInboxFilter({ accountId, userId: actor.id, view: q.view }), [own]);
+    // Window tab counts follow the channel, view and search (not the window tab itself).
+    const forWindow = (window: InboxListQuery["window"]) =>
+      ConversationModel.countDocuments(scoped(buildInboxFilter({ accountId, userId: actor.id, view: q.view, platform: q.platform }), [win(window)]));
     const skip = (q.page - 1) * q.limit;
+    // Expiring soon: least time left first.
+    const sort: Record<string, 1 | -1> = q.window === "expiring" ? { customerWindowExpiresAt: 1, _id: 1 } : { updatedAt: -1 };
 
-    const [rows, total, perChannel, unread, unassigned, mine] = await Promise.all([
-      ConversationModel.find(filter).select(LIST_FIELDS).sort({ updatedAt: -1 }).skip(skip).limit(q.limit).lean(),
+    const [rows, total, perChannel, unread, unassigned, mine, active, expiring, expired] = await Promise.all([
+      ConversationModel.find(filter).select(LIST_FIELDS).sort(sort).skip(skip).limit(q.limit).lean(),
       ConversationModel.countDocuments(filter),
       ConversationModel.aggregate<{ _id: string; n: number }>([{ $match: allChannels }, { $group: { _id: "$platform", n: { $sum: 1 } } }]),
-      ConversationModel.countDocuments(scoped(buildInboxFilter({ accountId, userId: actor.id, view: "unread", platform: q.platform }))),
-      ConversationModel.countDocuments(scoped(buildInboxFilter({ accountId, userId: actor.id, view: "unassigned", platform: q.platform }))),
-      ConversationModel.countDocuments(scoped(buildInboxFilter({ accountId, userId: actor.id, view: "mine", platform: q.platform }))),
+      ConversationModel.countDocuments(scoped(buildInboxFilter({ accountId, userId: actor.id, view: "unread", platform: q.platform }), [own])),
+      ConversationModel.countDocuments(scoped(buildInboxFilter({ accountId, userId: actor.id, view: "unassigned", platform: q.platform }), [own])),
+      ConversationModel.countDocuments(scoped(buildInboxFilter({ accountId, userId: actor.id, view: "mine", platform: q.platform }), [own])),
+      forWindow("active"),
+      forWindow("expiring"),
+      forWindow("expired"),
     ]);
 
-    const now = new Date();
     const docs = rows.map((row: Record<string, any>) => {
       const match = matches.get(String(row._id));
       return {
@@ -124,7 +138,7 @@ export class InboxService {
 
     return {
       docs,
-      counts: { all, channels, unread, unassigned, mine },
+      counts: { all, channels, unread, unassigned, mine, window: { active, expiring, expired, within: q.within } },
       meta: { page: q.page, limit: q.limit, totalDocs: total, hasNextPage: skip + docs.length < total },
     };
   }

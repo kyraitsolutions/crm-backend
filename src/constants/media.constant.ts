@@ -19,7 +19,7 @@ export const MEDIA: Record<string, MediaConfig> = {
 
   video: {
     maxSize: 100 * 1024 * 1024,
-    mimeTypes: ["video/mp4", "video/webm", "video/quicktime", "mp4", "webm"],
+    mimeTypes: ["video/mp4", "video/3gpp", "video/webm", "video/quicktime", "mp4", "3gp", "webm"],
   },
 
   document: {
@@ -44,8 +44,9 @@ export const MEDIA: Record<string, MediaConfig> = {
     ],
   },
 
+  // WhatsApp audio: AAC, AMR, MP3, M4A (audio/mp4), OGG (Opus), up to 16 MB.
   audio: {
-    maxSize: 10 * 1024 * 1024,
-    mimeTypes: ["audio/mpeg", "audio/wav"],
+    maxSize: 16 * 1024 * 1024,
+    mimeTypes: ["audio/aac", "audio/amr", "audio/mpeg", "audio/mp4", "audio/ogg", "audio/wav"],
   },
 };

@@ -3,17 +3,32 @@ import httpResponse from "../../../../utils/http.response.js";
 import { WhatsappMessageService } from "../services/message.service.js";
 import { SendMessageDto } from "../dtos/send-message.dto.js";
 import { routeParam } from "../../../../utils/route-param.js";
+import { HttpError } from "../../../../utils/http.error.js";
 
 export const parseMultipartJson = (body: Record<string, any>) => {
   const fields = ["text", "image", "video", "document", "audio", "template"];
 
   for (const field of fields) {
-    if (body[field]) {
-      body[field] = JSON.parse(body[field]);
+    if (typeof body[field] === "string" && body[field]) {
+      try {
+        body[field] = JSON.parse(body[field]);
+      } catch {
+        throw HttpError.badRequest(`The "${field}" part of this message isn't valid. Refresh the page and try again.`, undefined, "INVALID_MESSAGE_PAYLOAD");
+      }
     }
   }
 
   return body;
+};
+
+/** DTOs throw plain Errors with readable text; they are the client's fault, so 400 not 500. */
+const validateOrBadRequest = <T>(run: () => T): T => {
+  try {
+    return run();
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+    throw HttpError.badRequest((error as Error)?.message || "This message isn't valid.", undefined, "INVALID_MESSAGE");
+  }
 };
 
 export class MessageController {
@@ -23,10 +38,12 @@ export class MessageController {
     const accountId = routeParam(req.params.accountId);
     const body = parseMultipartJson({ ...req.body });
 
-    const payload = new SendMessageDto({
-      ...body,
-      file: req.file || null,
-    }).validate();
+    const payload = validateOrBadRequest(() =>
+      new SendMessageDto({
+        ...body,
+        file: req.file || null,
+      }).validate(),
+    );
 
     const result = await this.messageService.send(String(accountId), payload, {
       userId: req.user?.id,

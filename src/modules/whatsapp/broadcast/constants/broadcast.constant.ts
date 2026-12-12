@@ -20,6 +20,15 @@ export const WHATSAPP_RECIPIENT_STATUS = {
   OPTED_OUT: "OPTED_OUT",
 } as const;
 
+/** Who a follow-up campaign goes to: people who didn't read, whose message failed (and can be
+ * retried), or who read it but didn't reply. */
+export const RETARGET_SEGMENTS = ["unread", "failed", "no_reply"] as const;
+export type TRetargetSegment = (typeof RETARGET_SEGMENTS)[number];
+
+/** Meta's price per marketing message, for the cost estimate before sending (not billing). */
+export const WHATSAPP_MARKETING_RATE = Number(process.env.WHATSAPP_MARKETING_RATE || 0.78);
+export const WHATSAPP_RATE_CURRENCY = String(process.env.WHATSAPP_RATE_CURRENCY || "INR").toUpperCase();
+
 export const WHATSAPP_CAMPAIGN_BATCH_SIZE = Number(
   process.env.WHATSAPP_CAMPAIGN_BATCH_SIZE || 25,
 );

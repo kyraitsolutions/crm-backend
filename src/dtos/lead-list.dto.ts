@@ -11,6 +11,26 @@ import { HttpError } from "../utils/http.error.js";
 export const LEAD_PAGE_SIZES = [10, 25, 50, 100] as const;
 export const MAX_LEAD_PAGE_SIZE = 100;
 export const UNASSIGNED = "unassigned";
+export const FOLLOW_UP_FILTERS = ["overdue", "today", "week"] as const;
+export type TFollowUpFilter = (typeof FOLLOW_UP_FILTERS)[number];
+
+const DAY_MS = 86_400_000;
+
+/**
+ * Due-date windows in the viewer's time zone. `tzOffset` is the browser's
+ * Date#getTimezoneOffset() (minutes; India is -330). "This week" runs from now to the end of
+ * Sunday (weeks start on Monday), so it includes today but never what is already overdue.
+ */
+export const followUpWindows = (now: Date, tzOffset = 0) => {
+  const local = new Date(now.getTime() - tzOffset * 60_000); // wall-clock time, read with UTC getters
+  const dayStart = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) + tzOffset * 60_000;
+  const daysToSunday = (7 - local.getUTCDay()) % 7;
+  return {
+    overdue: { $lt: now },
+    today: { $gte: new Date(dayStart), $lt: new Date(dayStart + DAY_MS) },
+    week: { $gte: new Date(dayStart), $lt: new Date(dayStart + (daysToSunday + 1) * DAY_MS) },
+  } satisfies Record<TFollowUpFilter, Record<string, Date>>;
+};
 
 // Sortable columns. Anything else (an old client, a typo) falls back to newest first.
 const SORT_FIELDS = new Set(["createdAt", "updatedAt", "name", "email", "phone", "score", "stage", "status", "source.name"]);
@@ -74,6 +94,8 @@ const listSchema = z.object({
     .nullable(),
   // Selected rows (export / bulk actions).
   ids: z.array(token).max(1000).optional(),
+  followUp: blankable(z.enum(FOLLOW_UP_FILTERS).optional().nullable()),
+  tzOffset: z.coerce.number().int().min(-840).max(840).catch(0).optional(),
 });
 
 export type TLeadListQuery = {
@@ -82,6 +104,9 @@ export type TLeadListQuery = {
   skip: number;
   criteria: Record<string, unknown>;
   sort: Record<string, 1 | -1>;
+  /** Leads with an open follow-up due in this window (resolved by the service). */
+  followUp: TFollowUpFilter | null;
+  tzOffset: number;
 };
 
 export const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -166,7 +191,7 @@ export const buildLeadListQuery = (accountId: string, body: unknown): TLeadListQ
 
   const limit = input.limit;
   const page = input.page;
-  return { page, limit, skip: (page - 1) * limit, criteria, sort };
+  return { page, limit, skip: (page - 1) * limit, criteria, sort, followUp: input.followUp ?? null, tzOffset: input.tzOffset ?? 0 };
 };
 
 // ---------- bulk update ----------

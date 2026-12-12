@@ -202,6 +202,13 @@ export class ContactService {
         typeof (contact as any)?.toJSON === "function"
           ? (contact as any).toJSON()
           : contact;
+      if (data?.email) {
+        // "New contact" email automations.
+        const { emailAutomationService } = await import("./email-automation.service.js");
+        await emailAutomationService
+          .enroll(accountId, { type: "contact_created" }, [{ email: data.email, name: data.name, contactId }])
+          .catch(() => undefined);
+      }
       await this.automationEngine.process({
         accountId,
         trigger: AUTOMATION_TRIGGERS.CONTACT_CREATED,

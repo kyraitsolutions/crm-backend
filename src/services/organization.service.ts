@@ -45,7 +45,6 @@ export class OrganizationService {
       session,
     );
 
-    console.log("Org Data",organization)
 
     await this.activityLogService.logUpdate({
       oldDoc: previous,

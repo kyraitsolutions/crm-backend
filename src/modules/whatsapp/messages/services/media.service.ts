@@ -1,4 +1,6 @@
+import { HttpError } from "../../../../utils/http.error.js";
 import { whatsappMediaClient } from "../../shared/clients/whatsapp-media.client.js";
+import { baseMimeType } from "../utils/media-validator.js";
 import { audioConverterService } from "./audio-converter.service.js";
 
 type ResolveMediaParams = {
@@ -13,6 +15,9 @@ type ResolveMediaParams = {
   accessToken: string;
   phoneNumberId: string;
 };
+
+/** Browser recordings WhatsApp won't take as-is; they go out as OGG Opus voice notes. */
+const NEEDS_OGG = new Set(["audio/wav", "audio/x-wav", "audio/x-pn-wav", "audio/webm"]);
 
 export class MediaService {
   async resolve({
@@ -37,15 +42,11 @@ export class MediaService {
 
     // Upload new file to Meta
     if (file) {
-      let uploadFile = file;
+      const mime = baseMimeType(file.mimetype);
+      let uploadFile: Express.Multer.File = { ...file, mimetype: mime || file.mimetype };
 
-      if (
-        file.mimetype === "audio/wav" ||
-        file.mimetype === "audio/x-wav" ||
-        file.mimetype === "audio/x-pn-wav" ||
-        file.mimetype === "audio/webm"
-      ) {
-        uploadFile = await audioConverterService.convertWavToOgg(file);
+      if (NEEDS_OGG.has(mime)) {
+        uploadFile = await audioConverterService.convertWavToOgg(uploadFile);
       }
 
       const uploaded = await whatsappMediaClient.uploadMedia({
@@ -54,12 +55,16 @@ export class MediaService {
         file: uploadFile,
       });
 
+      if (!uploaded?.id) {
+        throw new HttpError(502, "WhatsApp didn't accept the file. Try attaching it again.", undefined, "MEDIA_UPLOAD_FAILED");
+      }
+
       return {
         id: uploaded.id,
       };
     }
 
-    throw new Error("Media is required.");
+    throw HttpError.badRequest("Attach a file to send.", undefined, "MEDIA_REQUIRED");
   }
 }
 

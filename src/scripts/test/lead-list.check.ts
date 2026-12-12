@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { buildLeadBulkUpdate, buildLeadListQuery, csvCell, escapeRegex } from "../../dtos/lead-list.dto.js";
+import { buildLeadBulkUpdate, buildLeadListQuery, csvCell, escapeRegex, followUpWindows } from "../../dtos/lead-list.dto.js";
 import { HttpError } from "../../utils/http.error.js";
 
 // Lead list query rules. Run: npm run test:lead-list
@@ -103,5 +103,36 @@ assert.equal(csvCell("=HYPERLINK(1)"), `"'=HYPERLINK(1)"`);
 assert.equal(csvCell("+91 98765"), `"'+91 98765"`);
 assert.equal(csvCell(null), '""');
 console.log("csv ok");
+
+// Follow-up filter: parsed, blank means none, junk refused; tzOffset clamped.
+{
+  const q = buildLeadListQuery(ACCOUNT, { followUp: "today", tzOffset: -330 });
+  assert.equal(q.followUp, "today");
+  assert.equal(q.tzOffset, -330);
+  assert.equal(buildLeadListQuery(ACCOUNT, { followUp: "" }).followUp, null);
+  assert.equal(buildLeadListQuery(ACCOUNT, {}).tzOffset, 0);
+  assert.equal(buildLeadListQuery(ACCOUNT, { tzOffset: 99999 }).tzOffset, 0);
+  fails(() => buildLeadListQuery(ACCOUNT, { followUp: { $ne: null } }), "INVALID_LEAD_QUERY");
+}
+
+// Windows in the viewer's time zone.
+{
+  // Wed 9 Dec 2026, 20:00 UTC = Thu 10 Dec 01:30 in India.
+  const now = new Date("2026-12-09T20:00:00Z");
+  const india = followUpWindows(now, -330);
+  assert.equal(india.today.$gte.toISOString(), "2026-12-09T18:30:00.000Z"); // Thu 00:00 IST
+  assert.equal(india.today.$lt.toISOString(), "2026-12-10T18:30:00.000Z");
+  assert.equal(india.week.$lt.toISOString(), "2026-12-13T18:30:00.000Z"); // end of Sun 13 Dec IST
+  assert.equal(india.overdue.$lt, now);
+  const utc = followUpWindows(now, 0);
+  assert.equal(utc.today.$gte.toISOString(), "2026-12-09T00:00:00.000Z");
+  assert.equal(utc.week.$lt.toISOString(), "2026-12-14T00:00:00.000Z");
+  // On a Sunday "this week" is just today.
+  const sunday = followUpWindows(new Date("2026-12-13T10:00:00Z"), 0);
+  assert.equal(sunday.week.$lt.toISOString(), sunday.today.$lt.toISOString());
+  // New York (UTC-5): 03:00 UTC on Thu is still Wed evening.
+  const ny = followUpWindows(new Date("2026-12-10T03:00:00Z"), 300);
+  assert.equal(ny.today.$gte.toISOString(), "2026-12-09T05:00:00.000Z");
+}
 
 console.log("lead list checks passed");
