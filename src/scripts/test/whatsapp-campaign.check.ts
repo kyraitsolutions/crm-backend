@@ -14,6 +14,7 @@ import { FAILURE_GROUPS, failureCodeOf, failureGroup } from "../../modules/whats
 import { missingTemplateParams } from "../../modules/whatsapp/messages/utils/verify-template-params.js";
 import { CreateWhatsAppCampaignDto, parseCampaignUpdate, parseRetarget, searchPattern } from "../../modules/whatsapp/broadcast/dtos/broadcast.dto.js";
 import { HttpError } from "../../utils/http.error.js";
+import { insightRates, parseInsightRange, validTimeZone } from "../../modules/whatsapp/broadcast/services/whatsapp-insights.service.js";
 
 let passed = 0;
 const expect = (label: string, cond: boolean, detail?: unknown) => {
@@ -125,5 +126,12 @@ expect("update: empty name refused", throws(() => parseCampaignUpdate({ name: " 
 expect("retarget segment", parseRetarget({ segment: "unread" }).segment === "unread" && throws(() => parseRetarget({ segment: "all" }))?.statusCode === 400);
 expect("search is escaped", searchPattern("+91 (98") === "\\+91 \\(98" && searchPattern("   ") === "");
 expect("search is capped", searchPattern("a".repeat(500)).length === 80);
+
+// ── Overview (insights) ──────────────────────────────────────────────────────
+const r = insightRates({ queued: 120, sent: 100, delivered: 80, read: 40, replied: 8, failed: 20, optedOut: 2 });
+expect("insight rates", r.deliveredRate === 80 && r.readRate === 50 && r.replyRate === 10 && r.failRate === 16.7 && r.optOutRate === 2.5, r);
+expect("insight rates with nothing sent are 0", Object.values(insightRates({ queued: 0, sent: 0, delivered: 0, read: 0, replied: 0, failed: 0, optedOut: 0 })).every((v) => v === 0));
+expect("range defaults to 30d", parseInsightRange("7d") === "7d" && parseInsightRange("1y") === "30d" && parseInsightRange(undefined) === "30d");
+expect("time zone checked", validTimeZone("Asia/Kolkata") === "Asia/Kolkata" && validTimeZone("Mars/Base") === "UTC" && validTimeZone("") === "UTC");
 
 console.log(`\n${passed} checks passed`);

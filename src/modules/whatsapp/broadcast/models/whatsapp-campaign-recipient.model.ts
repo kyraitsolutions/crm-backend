@@ -82,8 +82,9 @@ const schema = new Schema<WhatsAppCampaignRecipient>(
 
 schema.index({ campaignId: 1, phone: 1 }, { unique: true });
 schema.index({ campaignId: 1, status: 1 });
+// Marketing overview: messages of a workspace in a period.
+schema.index({ accountId: 1, createdAt: -1 });
 schema.index({ idempotencyKey: 1 }, { unique: true });
-schema.index({ providerMessageId: 1 }, { sparse: true });
 
 export const WhatsAppCampaignRecipientModel = model<WhatsAppCampaignRecipient>(
   "WhatsAppCampaignRecipient",

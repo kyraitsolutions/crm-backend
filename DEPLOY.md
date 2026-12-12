@@ -106,7 +106,10 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
   (it used to resend to the whole audience), and a send whose template has unfilled slots (header
   photo link, named variables, link endings) is refused with `CAMPAIGN_VARIABLES_MISSING` instead
   of failing at Meta for every recipient. Deploy the frontend soon after: the old campaign screen
-  can't fill header photos or link endings.
+  can't fill header photos or link endings. A new index on WhatsApp campaign recipients
+  (`accountId` + `createdAt`, for the marketing Overview) builds by itself on first boot; on a
+  large recipients collection, start the deploy at a quiet hour. A duplicate
+  `providerMessageId` index declaration was removed from the code (the index itself stays).
 - Never point a local `npm run dev:worker` / `dev:all` at production Redis: it would pick up live
   campaign and WhatsApp jobs.
 

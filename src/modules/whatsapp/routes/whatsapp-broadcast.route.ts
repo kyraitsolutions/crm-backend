@@ -25,6 +25,18 @@ export class WhatsappBroadcastRouter {
       this.controller.overview,
     );
     this.router.get(
+      "/insights",
+      AuthMiddleware.authenticate,
+      requirePermission("whatsappMarketing.view"),
+      this.controller.insights,
+    );
+    this.router.get(
+      "/templates/performance",
+      AuthMiddleware.authenticate,
+      requirePermission("whatsappMarketing.view"),
+      this.controller.templatePerformance,
+    );
+    this.router.get(
       "/templates",
       AuthMiddleware.authenticate,
       requirePermission("whatsappMarketing.view"),

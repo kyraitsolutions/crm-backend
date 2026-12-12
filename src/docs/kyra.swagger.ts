@@ -610,6 +610,31 @@ export const kyraSwaggerPaths = {
     delete: { tags: ["Automations"], summary: "Delete an automation", security: user, parameters: [accountId, path("automationId")], responses: { 200: ok("Deleted"), 404: error("Not in this workspace") } },
   },
   // ── WhatsApp campaigns ────────────────────────────────────────────────────
+  "/whatsapp/account/{accountId}/broadcast/insights": {
+    get: {
+      tags: ["WhatsApp campaigns"],
+      summary: "Marketing overview for a period",
+      description:
+        "Totals, rates and change vs the previous period of the same length (sent growth %, rate changes in points), funnel, a row per day, reads and replies by hour and weekday (in `tz`), time to read / reply, failure reasons, top campaigns, template results, active campaigns and estimated cost (`WHATSAPP_MARKETING_RATE`).",
+      security: user,
+      parameters: [
+        accountId,
+        { name: "range", in: "query", required: false, schema: { type: "string", enum: ["7d", "30d", "90d"], default: "30d" } },
+        { name: "tz", in: "query", required: false, description: "IANA time zone for days and hours; UTC when missing or unknown.", schema: { type: "string", example: "Asia/Kolkata" } },
+      ],
+      responses: { 200: ok("Overview (`doc`); an unknown range falls back to 30d") },
+    },
+  },
+  "/whatsapp/account/{accountId}/broadcast/templates/performance": {
+    get: {
+      tags: ["WhatsApp campaigns"],
+      summary: "Campaign results per template",
+      description: "One row per template used by a non-draft campaign: campaigns, sent, delivered, read, replied, failed, last used, and the rates.",
+      security: user,
+      parameters: [accountId],
+      responses: { 200: ok("Rows (`docs`)") },
+    },
+  },
   "/whatsapp/account/{accountId}/broadcast/templates": {
     get: {
       tags: ["WhatsApp campaigns"],
