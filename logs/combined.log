@@ -43074,3 +43074,16 @@
 {"level":"info","message":"Server is running on port 3000","timestamp":"2026-12-12 23:38:45"}
 {"level":"info","message":"Shutting down queues...","timestamp":"2026-12-12 23:38:55"}
 {"level":"info","message":"All queues closed","timestamp":"2026-12-12 23:38:55"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-12-13 01:07:59"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-12-13 01:07:59"}
+{"count":19,"level":"info","message":"Notification event types synced","timestamp":"2026-12-13 01:08:05"}
+{"level":"info","message":"Database connected successfully","timestamp":"2026-12-13 01:08:05"}
+{"level":"info","message":"Server is running on port 3000","timestamp":"2026-12-13 01:08:09"}
+{"level":"error","message":"UserController membershipActive is not defined","method":"GET","path":"/api/auth/me?includes=organization,permissions","stack":"ReferenceError: membershipActive is not defined\n    at UserAggregateService.getMe (D:\\Kyra\\chat-base-api\\src\\services\\user-aggregate.service.ts:65:9)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async UserController.getMe (D:\\Kyra\\chat-base-api\\src\\controllers\\user.controller.ts:155:22)","timestamp":"2026-12-13 01:12:06"}
+{"level":"error","message":"Unhandled request error Something went wrong on our side. Try again, and contact support if it keeps happening.","method":"GET","originalMessage":"membershipActive is not defined","path":"/api/auth/me?includes=organization,permissions","stack":"ReferenceError: membershipActive is not defined\n    at UserAggregateService.getMe (D:\\Kyra\\chat-base-api\\src\\services\\user-aggregate.service.ts:65:9)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async UserController.getMe (D:\\Kyra\\chat-base-api\\src\\controllers\\user.controller.ts:155:22)","statusCode":500,"timestamp":"2026-12-13 01:12:06"}
+{"level":"http","message":"GET /api/auth/me?includes=organization,permissions 500 900ms","timestamp":"2026-12-13 01:12:06"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/access 200 309ms","timestamp":"2026-12-13 01:12:06"}
+{"level":"http","message":"GET /api/account 200 458ms","timestamp":"2026-12-13 01:12:07"}
+{"level":"http","message":"GET /api/subscription 200 615ms","timestamp":"2026-12-13 01:12:07"}
+{"level":"http","message":"GET /api/account/workspaces/summary 200 617ms","timestamp":"2026-12-13 01:12:07"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/dashboard?range=30d&tz=Asia%2FCalcutta 200 1380ms","timestamp":"2026-12-13 01:12:08"}
