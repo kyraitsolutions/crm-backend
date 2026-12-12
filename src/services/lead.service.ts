@@ -1,3 +1,4 @@
+import { isValidObjectId } from "mongoose";
 import { LeadRespository } from "../repositories/lead.respository.js";
 import { Lead, LeadModel } from "../models/lead.model.js";
 import { GeminiAIUtil } from "../ai/ai.service.js";
@@ -428,132 +429,18 @@ export class LeadService {
     return results;
   }
 
-  async getLeads(_userId: string,accountId: string,payload: Record<string, any>,skip: number): Promise<any | null> {
-    if (!accountId) {
-      throw HttpError.badRequest("Account id is required");
+  // The lead list moved to LeadListService (validated query, owners, counts).
+  /** One lead of this account; 404 for a bad id or a lead in another account. */
+  async getLead(accountId: string, leadId: string): Promise<any> {
+    if (!isValidObjectId(leadId) || !isValidObjectId(accountId)) {
+      throw HttpError.notFound("Lead not found");
     }
-    const {
-      page = 1,
-      limit = 10,
-      search,
-      filters = {},
-      assignedTo,
-      form,
-      dateRange,
-      read,
-      sort = {},
-    } = payload;
-    console.log(page, read);
-    const criteria: any = {
-      // userId,
-      accountId,
-    };
-
-    // SEARCH===============================================
-    if (search?.trim()) {
-      criteria.$or = [
-        {
-          name: {
-            $regex: search,
-            $options: "i",
-          },
-        },
-        {
-          email: {
-            $regex: search,
-            $options: "i",
-          },
-        },
-        {
-          phone: {
-            $regex: search,
-            $options: "i",
-          },
-        },
-        {
-          company: {
-            $regex: search,
-            $options: "i",
-          },
-        },
-      ];
-    }
-    // FILTERS===================================
-
-    if (filters.stage) {
-      criteria.stage = filters.stage;
-    }
-
-    if (filters.status) {
-      criteria.status = filters.status;
-    }
-
-    if (filters.source) {
-      criteria["source.name"] = filters.source;
-    }
-
-    // assignedTo
-    if (assignedTo) {
-      criteria.assignedTo = assignedTo;
-    }
-
-    // form
-    if (form) {
-      criteria["source.formId"] = form;
-    }
-
-    // tags
-    if (filters.tags?.length) {
-      criteria.tags = {
-        $in: filters.tags,
-      };
-    }
-
-    // DATE RANGE
-    // -------------------------
-    if (dateRange?.startDate && dateRange?.endDate) {
-      const start = new Date(dateRange.startDate);
-      const end = new Date(dateRange.endDate);
-      if (
-        end.getUTCHours() === 0 &&
-        end.getUTCMinutes() === 0 &&
-        end.getUTCSeconds() === 0 &&
-        end.getUTCMilliseconds() === 0
-      ) {
-        end.setUTCHours(23, 59, 59, 999);
-      }
-      criteria.createdAt = {
-        $gte: start,
-        $lte: end,
-      };
-    }
-
-    // SORTING
-    // -------------------------
-    const sortQuery: any = {};
-
-    if (sort?.field) {
-      sortQuery[sort.field] = sort.order === "asc" ? 1 : -1;
-    } else {
-      sortQuery.createdAt = -1;
-    }
-
-    return await Promise.all([
-      this.leadRepository.find(criteria, limit, skip, sortQuery),
-      this.leadRepository.countDocuments(criteria),
-    ]);
-    // const leads = await this.leadRepository.find(criteria, paginationOptions);
-
-    // return {
-    //   leads:leads||[],
-    //   totalDocs: count,
-    // };
-  }
-  async getLead(accountId: string, leadId: string): Promise<any | null> {
-    return await this.leadRepository.getLeadById(accountId, leadId);
+    const lead = await this.leadRepository.getLeadById(accountId, leadId);
+    if (!lead) throw HttpError.notFound("Lead not found");
+    return lead;
   }
   async getLeadSummary(accountId: string, leadId: string): Promise<any> {
-    const lead = await this.leadRepository.getLeadById(accountId, leadId);
+    const lead = await this.getLead(accountId, leadId);
 
     // For Gemini
     const prompt = leadSummaryPrompt(lead);
@@ -627,6 +514,11 @@ export class LeadService {
       "accountId",
       "organizationId",
       "__v",
+      // Set by the system only (recycle bin, creator), never by an edit request.
+      "isDeleted",
+      "deletedAt",
+      "deletedBy",
+      "userId",
     ]);
 
     const updateData: Record<string, any> = {};

@@ -9,12 +9,21 @@ Node.js + TypeScript, Express 5, MongoDB (Mongoose), Passport (local, Google, JW
 
 ```bash
 npm install
-# .env at the repo root (git-ignored). Required: PORT, DATABASE_URL, JWT_SECRET, JWT_EXPIRES_IN
-# Google OAuth: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_CALLBACK_URL, FRONT_END_CALLBACK_URL
+cp .env.example .env   # every variable is listed and grouped there
 npm run dev            # API with watch (tsx)
 npm run worker         # background workers
 npm run build && npm start   # production
 ```
+
+### Environment ("env washer")
+
+- Loading: `.env.<NODE_ENV>` first, then `.env` as a fallback (`src/constants/env.constants.ts`). Before, only `.env.development` was read, so a checkout with just `.env` booted with **zero** variables and crashed in the Razorpay client.
+- `src/config/env.washer.ts` runs once at boot:
+  - trims stray spaces/quotes from keys and values;
+  - **stops** with one readable list if `DATABASE_URL` or `JWT_SECRET` is missing, or if the database name in `DATABASE_URL` contains `/` (e.g. `/KyraCRM/kyra_prod`: Mongo rejects every query with "Invalid namespace");
+  - warns when `DATABASE_URL` looks like production while `NODE_ENV` isn't `production`;
+  - warns (never crashes) when an optional feature is off: Razorpay, Twilio, Meta, S3, Google sign-in.
+- Optional providers are created lazily: Razorpay on the first payment call, Google only when its keys exist. A missing key disables that feature, not the server.
 
 ## Project conventions
 
@@ -29,12 +38,52 @@ npm run build && npm start   # production
 
 | Endpoint | Body | Success |
 | --- | --- | --- |
+| `POST /api/auth/register` | `{ firstName, lastName?, email, phone?, password }` | `201`, `result.doc = { ...user, token }` (never includes the password hash) |
 | `POST /api/auth/login` | `{ email, password }` | `200`, `result.doc = { ...user, token }` |
-| `GET /api/auth/google` → `/api/auth/google/callback` | – | redirects to `FRONT_END_CALLBACK_URL` with the token |
+| `GET /api/auth/google` → `/api/auth/google/callback` | – | redirects to `FRONT_END_CALLBACK_URL?token=…`; on failure `?error=google_failed` (or `google_not_configured`) |
 | `GET /api/auth/me?includes=organization,permissions` | Bearer token | `result.doc = user` |
-| `POST /api/auth/forgot-password` → `verify-otp` → `reset-password` | see controller | `201` |
+| `POST /api/auth/forgot-password` | `{ email }` | `201`, `result.doc = {}` (same reply whether or not the email exists). Emails a one-time link **and** a 6-digit code |
+| `POST /api/auth/verify-otp` | `{ email, otp }` | `201`, `result.doc = resetToken` (string, 15 min) |
+| `POST /api/auth/reset-password/check` | `{ resetToken }` | `200`, `result.doc = { email }` (used by the link page before showing the form) |
+| `POST /api/auth/reset-password` | `{ resetToken, newPassword }` | `201`, `result.doc = { email }` |
+| `POST /api/auth/login-otp/request` | `{ email }` | `200`, `result.doc = {}` (same reply whether or not the email exists) |
+| `POST /api/auth/login-otp/verify` | `{ email, otp }` | `200`, `result.doc = { ...user, token }` (same as login) |
 
 Wrong email or password returns `401 "Invalid credentials"`. The frontend reads `result.doc.token` and stores it as the auth cookie.
+
+Error codes: register `400 INVALID_EMAIL | FIRST_NAME_REQUIRED | WEAK_PASSWORD | INVALID_PHONE`, `409 EMAIL_ALREADY_REGISTERED`, `429 REGISTER_RATE_LIMITED`; login `429 LOGIN_RATE_LIMITED`; OTP `401 OTP_INVALID`, `400 OTP_EXPIRED | OTP_TOO_MANY_ATTEMPTS`, `429 OTP_RATE_LIMITED`; reset `400 INVALID_EMAIL | WEAK_PASSWORD`, `401 RESET_LINK_INVALID | RESET_LINK_EXPIRED | RESET_LINK_USED`, `429 OTP_RATE_LIMITED`.
+
+### Password recovery
+
+- Email link: `FRONTEND_URL/reset-password#token=…`. The token is in the `#fragment`, so it never reaches a server log or a `Referer` header. If `FRONTEND_URL` is unset the email carries the code only.
+- Reset tokens are **one-time**: they carry a fingerprint of the current password hash (`pwv`), so a token dies the moment the password changes, whichever way it was changed.
+- Reset tokens can't be used as session tokens (the JWT strategy rejects any token with `purpose`), and session tokens can't reset a password.
+- New passwords follow the sign-up rules (`WEAK_PASSWORD`). A reset clears the sign-in lockout for that email.
+- Release compatibility: reset tokens issued before this release (no `pwv`) are honoured for 15 min after issue, then rejected. Codes already sent keep working (same Redis key).
+- Check: `npm run test:password-reset` (in-memory Redis and a fake repository; no DB, no email sent).
+
+Emails: new accounts are stored lowercase. Lookup tries the exact email first, then lowercase, so existing mixed-case accounts keep working and nobody is locked out.
+
+### Limits (all env-configurable, see `.env.example`)
+
+| What | Default | Env |
+| --- | --- | --- |
+| Wrong guesses per sign-in/reset code | 5 (then the code is burned) | `MAX_ATTEMPTS` |
+| Code lifetime | 600 s | `OTP_TTL_SECONDS` |
+| Code sends per email | 5 per 15 min | `OTP_MAX_SENDS`, `OTP_SEND_WINDOW_SECONDS` |
+| Failed password sign-ins per email | 10 per 15 min, then `429` | `LOGIN_MAX_FAILURES`, `LOGIN_FAILURE_WINDOW_SECONDS` |
+| Sign-ups per IP | 10 per hour | `REGISTER_MAX_PER_HOUR` |
+| Reset emails per email | 5 per 15 min (shares the code-send window) | `OTP_MAX_SENDS`, `OTP_SEND_WINDOW_SECONDS` |
+| Reset link lifetime | 30 min | `RESET_LINK_TTL_MINUTES` |
+| Proxy hops for real client IP | 1 (Render) | `TRUST_PROXY_HOPS` |
+
+Rate limits live in Redis and **fail open**: if Redis is down, sign-in and sign-up still work (only the limit is skipped).
+
+### Phone numbers (for SMS OTP later)
+
+- Email sign-up collects phone (optional) → `userprofiles.phone`, normalised to `+` and digits.
+- Google sign-up has no phone. Users add it in Profile (`POST /api/auth/profile/update` → same `userprofiles.phone`), so there is one source of truth.
+- When SMS OTP ships: look up by `userprofiles.phone`, verify ownership once with a code before allowing phone sign-in, add a unique sparse index on phone, and use `MAX_ATTEMPTS=3` for SMS (codes cost money and are easier to intercept).
 
 ## Status tracker
 
@@ -42,18 +91,123 @@ Wrong email or password returns `401 "Invalid credentials"`. The frontend reads 
 
 - Auth (local, Google, JWT), RBAC, organizations and accounts, teams, leads, contacts and import, live chat and WhatsApp, email marketing, chatbots and chatflows, AI agent, notifications, subscriptions and payments (see git history and `docs/`)
 
-### In progress (branch `fix/login`)
+### In progress (branch `fix/login`): login + registration
 
-- [x] Login contract documented and covered by frontend tests (`crm-frontend/src/pages/Auth/Login/__tests__`)
-- No backend code changed on this branch so far
+- [x] Login contract documented and covered by frontend tests (`crm-frontend/src/pages/Auth/**/__tests__`)
+- [x] Sign in with OTP (email): `login-otp/request` + `login-otp/verify`, separate Redis namespace (`login:<email>`) so a reset code can't sign anyone in
+- [x] Server boots with only `.env`; env washer; Razorpay + Google created only when configured
+- [x] **Security:** removed `console.log` of the full user (password hash) in `findByEmail` / `findByGoogleId`, and of OTP Redis keys
+- [x] **Security:** `register` returned the raw user document including the password hash. Now returns `UserDto` + token
+- [x] **Security:** unset `MAX_ATTEMPTS` became `NaN` → unlimited OTP guesses. Safe defaults now (5 attempts, 600 s, 6 digits); OTP compared in constant time
+- [x] Brute-force limit on `POST /auth/login` (per email, fails open)
+- [x] Registration: server-side validation (email, first name, password rules = the form's rules, phone), saves phone, duplicate-email race mapped to `409`, per-IP limit, welcome email queued without blocking. `RegisterDto` no longer throws plain `Error` (was a `500`)
+- [x] Email lookup tolerant of case without locking anyone out (see above)
+- [x] Google: failure redirects to the frontend "Google sign-in failed" screen (was a 404 backend path)
+- [x] Speed: `authenticate` (runs on **every** API call) went from ~5 DB round trips to 2. It reuses the profile from the JWT lookup and drops a `lastUsedAt` write that Mongoose strict mode was discarding anyway. Sign-up runs hash/role/plan lookups in parallel and caches the default plan for 5 min
+- [x] `app.set("trust proxy", 1)` so per-IP limits see the real client behind Render
 
-### Next / known issues (login-related, need a decision before changing)
+### Done on `fix/login`: password recovery
 
-- [ ] **Security:** `UserRepository.findByEmail` does `console.log("User found by email:", user)`, which writes the full user record (including the password hash) to the logs on every login. Remove it.
-- [ ] Email lookup is case-sensitive (`findOne({ email })`, and the model has no `lowercase: true`). `Priya@x.com` and `priya@x.com` are different accounts today. Fix with a collation/case-insensitive lookup, plus a migration check for duplicate emails, **before** normalising, so no existing user is locked out.
-- [ ] No rate limiting on `POST /auth/login`
-- [ ] `LoginDto` does not validate with Zod like other inputs do
-- [ ] `development.md` says Jest is present but `npm test` is not wired (the `*.check.ts` scripts are used instead)
+- [x] **Security:** reset tokens said "10m" but lived **7 days** (`JwtUtil.shortLivedToken` ignored its TTL). Now 15 min (code path) / 30 min (link)
+- [x] **Security:** a reset token could be reused any number of times. Now one-time (password-hash fingerprint)
+- [x] **Security:** `reset-password` accepted any password (even 1 character). Now the sign-up rules
+- [x] **Security:** `forgot-password` said "This email is not registered", letting anyone check whether an email has an account. Same reply either way now
+- [x] **Security:** no limit on reset emails (mail bombing / SES cost). 5 per email per 15 min
+- [x] **Security:** the email worker and `sendOTPEmail` logged every code in plain text. Removed
+- [x] Reset email: one-click link + the same code; copy said "expires in 5 minutes" while codes lived 10; now reads the real value
+- [x] `reset-password/check` endpoint; codes mapped to `OTP_EXPIRED` / `OTP_TOO_MANY_ATTEMPTS` (was a generic 400); dropped a needless Mongo transaction around one update
+- [x] Existing request/response shapes unchanged, so the production frontend keeps working during the deploy
+
+### Done on `fix/onboarding`: workspace setup + uploads + team invites
+
+- [x] `POST /organization/onboarding` validated with Zod (`dtos/onboarding.dto.ts`, code `ONBOARDING_INVALID`). It accepts the old flat payload **and** the new one (profile: first/last name, job title, photo, phone; goals → `organization.useCases`; currency; GSTIN). Unknown fields are dropped (no mass assignment, no 500)
+- [x] Onboarding runs in one transaction: organization, trial, roles, owner membership, account, profile and the `onboarding` flag. The welcome email goes **after** the commit, with the real name. A second onboarding gets `409 ORGANIZATION_EXISTS`; duplicate email/slug races get `409` (were 500). Unique slug (`-xxxx` suffix when taken). An empty company email falls back to the owner's (was `""`)
+- [x] **Security (uploads):** the presigned PUT is now signed for the exact `Content-Type` and `Content-Length`, so a URL for a 1 KB PNG can't upload a 5 GB HTML file. File names are sanitised (no `../`); `userId` can no longer be overridden from the body; extension-only types (`"png"`) still work. Bad input → `400` (was 500)
+- [x] **Team invites:** validation errors are `400 TEAM_INVALID` (were plain `Error` → 500); email normalised; "already has an account" → `409 TEAM_MEMBER_EXISTS`. The transaction session is now always closed (it leaked). `abortTransaction` was un-awaited and ran even with no transaction (unhandled rejection when the seat limit failed). The invite email goes after the commit; the response shows the role actually given
+- [x] **Onboarding draft:** `GET` / `PUT /organization/onboarding/draft` (signed in). One row per user in the new `onboardingdrafts` collection (unique `userId`): step, personal, company, goals. Zod-cleaned (unknown fields dropped, bad values ignored, goals limited to the known list); an unreadable body → `400 ONBOARDING_DRAFT_INVALID`; saving after the workspace exists → `409 ORGANIZATION_EXISTS`. Deleted inside the onboarding transaction
+- [x] **Phone numbers:** `toContactPhone` keeps the country of a number sent with "+" (the app now sends E.164 from a country picker). Before, any 10-digit number became Indian, so Iceland `+3541234567` was stored as `+913541234567`. Numbers without "+" behave as before. `npm run test:phone`
+- [x] **Phone validation, one place** (`utils/phone.util.ts`): `parsePhoneInput()` for controllers/DTOs, `phoneSchema()` for zod, `checkPhone()`. Refuses wrong lengths and country codes with `400 INVALID_PHONE` and `details { field, reason }` (`TOO_SHORT`, `TOO_LONG`, `INVALID_COUNTRY`, `NOT_A_NUMBER`, `REQUIRED`, `INVALID`), with a message naming the country. Stores E.164. Older shapes still accepted ("9876543210" → India, "919876543210", "0044…"), so the current production frontend keeps working
+- [x] Applied to: register, onboarding (company + profile phone), profile update, team member update, organization details, contact create/update, `makeCall` (number to call, required), WhatsApp broadcast test (required). Non-string input (e.g. `{ "$gt": "" }`) is refused
+- [x] **Leads are not validated server-side on purpose:** they also arrive from Facebook, webhooks and website forms, which must not be rejected. The app's Add lead form validates before sending
+- [x] libphonenumber loader moved to `utils/libphonenumber-cjs.ts` (the import pipeline path re-exports it). `npm run test:phone` covers the rules
+- [x] **Address helpers** (`routes/geo.routes.ts`): `GET /api/geo/cities?country=IN&state=WB` (public, cached a week; city index built on first call, ~10 MB) and `GET /api/geo/postal-code?country=IN&code=700001&state=WB` (signed in, 60/min per user, cached a day): `{ status, valid, places, stateMatches }`. India via India Post (free, no key); other countries via Google Geocoding when `GOOGLE_MAPS_API_KEY` is set, else `unavailable` (format check only). Never throws on a provider failure
+- [x] PIN / ZIP format checked for the country (`utils/address.util.ts`, `postcode-validator`) on onboarding (`ONBOARDING_INVALID`) and company details (`400 INVALID_POSTAL_CODE`). Countries without postal codes and unknown countries aren't checked. `npm run test:geo`
+- [x] Added `country-state-city` + `postcode-validator`. Installed with `--legacy-peer-deps`: `@langchain/community` already has a zod peer conflict (unrelated, pre-existing)
+- [x] **`npm run seed:plans` did nothing**: the script only defined `seedPlans()` and never called it, so a fresh database had no trial plan and every onboarding failed with a 500 ("Trial plan is not configured"). It runs now when started directly (`app.ts` can still import it without seeding). A missing trial plan is now `503 TRIAL_PLAN_MISSING`. **Run it once per new database** (seeded `kyra_dev` on 2026-12-06)
+- [x] Speed: indexes on `organizations.createdBy` and `userprofiles.userId` (looked up on every request)
+- [x] Google sign-up welcome email links to `FRONTEND_URL` (was hard-coded production)
+- [x] `npm run test:onboarding`: payloads, transaction order, errors, uploads, team DTO, draft DTO + cleanup (no DB, S3 or email needed)
+- [x] **Deploy:** backend first. The old frontend's payload still works; the new frontend needs the new backend. The new indexes (two lookups + the `onboardingdrafts.userId` unique index) build on boot (`autoIndex`)
+
+
+- [ ] **Your `.env`:** `DATABASE_URL` ends in `/KyraCRM/kyra_prod`. Mongo names can't contain `/`, so every query fails. It also looks like **production** data. Point local dev at a dev database, e.g. `/kyra_dev`
+- [ ] `CreateUserDto` ignores the `role` the service passes (it only copies `roleId`), so new users never get the ADMIN role id on the user doc. Behaviour is unchanged by this branch; decide whether anything reads it before fixing
+- [ ] Phone/SMS OTP: needs Twilio keys + the plan above
+- [ ] Backend doesn't send `ACCOUNT_LOCKED` / `EMAIL_NOT_VERIFIED` yet (frontend is ready)
+- [ ] Mongoose warns about duplicate schema indexes on boot (several models); harmless, clean up per module
+- [ ] Inputs still validated by hand in DTOs; move auth DTOs to Zod like other modules
+- [ ] Local dev: onboarding needs the trial plan. Run `npm run seed:plans` once on a fresh database (`kyra_dev`)
+- [ ] `drizzle-kit` scripts in `package.json` have no config (the app is Mongo-only through `repositories/`); remove or wire up
+- [ ] `development.md` says Jest is present but `npm test` is not wired
+
+### Done on `fix/sidebar-settings`: settings + speed
+
+- [x] **Speed:** `GET /subscription` ran **61 queries** (~2.6 s): every feature flag and usage figure re-loaded the subscription, plan and add-on. Now resolved once, seat counts in parallel, one usage-period read: 16 queries, ~0.3 s. Output checked identical against the old code for every organization in `kyra_dev`
+- [x] **Speed:** `GET /auth/me` (~2.85 s → ~0.4 s): embeds the same snapshot, so it got the fix above; user, organization and permissions now load in parallel, and the legacy per-user subscription is only read when it is the fallback. Response shape unchanged (mobile clients may read `subscription`)
+- [x] `POST /user/profile/update` is now a partial update: only the fields sent change (address as `address.city` …). Before, a form that didn't send the address blanked it. Inputs validated with Zod (`dtos/profile-update.dto.ts`): name lengths, photo must be an http(s) URL (`javascript:` refused), phone → E.164 (`INVALID_PHONE`), unknown fields ignored. 400 `INVALID_PROFILE` with a readable message
+- [x] Profile `timeZone` (IANA name, validated) and `jobTitle` returned by `/auth/me`
+- [x] `npm run test:profile`
+
+### Done on `fix/leads`: Leads Centre list API
+
+- [x] `POST /account/:id/leads` rebuilt on a validated query (`dtos/lead-list.dto.ts`, `services/lead-list.service.ts`). Fixes:
+  - leads in the recycle bin (`isDeleted`) were listed
+  - search text went into a regex as-is (`a.*(` broke the query, a long pattern could stall it): now literal text, max 100 characters; "98765 43210" finds "+919876543210"
+  - any page size was accepted (`limit: 1000000`): now 1–100
+  - any field could be sorted on: now name, email, phone, score, stage, status, source, created, updated (others fall back to newest), with `_id` as tie-breaker so pages never repeat a lead
+  - a filter value could be an object (`{ "$ne": null }`): now plain text only, 400 `INVALID_LEAD_QUERY`
+- [x] Same endpoint, same response, and the old payload still works. New: lists in `filters.status/stage/source` and `assignedTo` (`"unassigned"` too), open-ended date ranges, `withCounts: true` → `counts.status` for the filter panel, and each row carries `owner { id, name, avatar }` (one profile query per page). Notes/emails no longer sent with list rows
+- [x] `POST /account/:id/leads/export` (`leads.export`): CSV of the filtered or selected leads, up to 10,000 rows (`EXPORT_TOO_LARGE` above), formula cells neutralised (`=`, `+`, `-`, `@`), UTF-8 BOM for Excel
+- [x] `POST /account/:id/leads/bulk-update` (`leads.edit`): stage / status / owner for up to 100 selected leads. Each lead goes through the normal update, so the activity log, contact sync and automations (stage changed, lead assigned) still run, 5 at a time
+- [x] Owner must be on the workspace's team (organization member or workspace creator), in bulk and in `PUT /lead/:id/update` (`INVALID_ASSIGNEE`). The single update also refuses `isDeleted`, `deletedAt`, `deletedBy`, `userId`
+- [x] Indexes for the list: `{accountId, createdAt, _id}`, `{accountId, updatedAt}`, `{accountId, score}`, `{accountId, assignedTo, createdAt}`. Mongoose builds them when the server starts (in the background on MongoDB 4.2+); on a large `leads` collection the first start after deploy may take a little longer
+- [x] With `withCounts: true` the list also returns `summary { total, byStatus, byStage }` for the cards (same filters, without status/stage, one `$facet`)
+- [x] `POST /account/:id/leads/report` (`leads.view`): totals, average score, converted, and counts by status, stage, source, owner (top 25) and day, for the same filters. Days follow `timeZone` from the request; the range is the chosen one or the last 30 days, at most 92 days
+- [x] `npm run test:lead-list`
+
+### Done on `fix/notifications`: bell panel API
+
+- [x] Reviewed `GET /notifications`, `PATCH /notifications/:id/read`, `POST /notifications/read-all`: scoped to the signed-in user's organization (the `:organizationId` in the URL is ignored when the token has one), list capped at 100, no change needed
+- [x] Indexes `{ organizationId, createdAt: -1 }` and `{ organizationId, isRead }`: the panel's list and unread count filter by organization only, so the existing `organizationId + accountId + …` indexes could not serve the sort (in-memory sort of every notification in the organization). Mongoose builds them on start-up (`autoIndex` is not turned off anywhere)
+
+### Done on `fix/notification-settings`: notification preferences, Notifications page API, lead form fixes
+
+- [x] **Personal notifications no longer go to everyone:** `GET /notification`, unread count, `PATCH /:id/read` and `POST /read-all` cover the organization's shared notifications plus the signed-in user's own (`recipientId`). Before, "Lead assigned to you" showed in every teammate's bell and "Mark all read" marked it for them
+- [x] `GET /notification/:orgId?page=&limit=&module=&unread=1&q=` for the Notifications page: 20 per page (max 50, page ≤ 1000), category filter (older rows matched by event key / type), unread only, search in title and body (escaped, ≤ 100 chars). Returns `docs, total, hasMore, unreadCount, unreadByModule`. Without those params the bell's list is unchanged
+- [x] Preference channels `popup`, `sound`, `browser` next to `in_app` / `email` (`CLIENT_CHANNELS`): played by the user's browser, stored so they follow the user across devices, ignored by dispatch. Defaults on for new lead, assignment, messages, mentions, SLA, hand-off, WhatsApp disconnected. Critical events stay locked on for in-app / email only
+- [x] `PUT /notification/preferences`: at most 500 rows per request; filters cleaned (known sources, booleans, score 0–100) instead of stored as sent. `PUT /notification/settings`: quiet hours must be `HH:mm`, digest instant / hourly / daily, time zone must exist
+- [x] **Lead forms:** delete, view and update of a missing form (or a bad id) returned 500 (the DTO read `_id` of null); now 404 "Lead form not found". Activity log names the deleted form by its title
+- [x] `npm run test:notification-list` (visibility, page query, module grouping, channels). Note: `test:notification-email` hangs before and after this change (it waits on a connection), so it is not part of this pass
+
+### On `fix/lead-detail`: lead details API
+
+- [x] `GET /account/:accountId/lead/:leadId/details` returns 404 "Lead not found" for a bad id or a lead in another account (a bad id threw a 500 cast error; a missing lead returned 200 with no data)
+- [x] `GET /account/:accountId/lead/:leadId/ai-summary` now needs the `leads.view` permission (any signed-in user could call it) and returns 404 instead of sending an empty lead to the AI
+- [x] N10 / N11 recheck (frontend): no API change needed. `GET /subscription` always sends `billing`; the My plan crash came from the page assuming it, now fixed in the frontend
+
+## Work plan (one area per day, backend fixed alongside the UI)
+
+| Day | Area | Backend focus |
+| --- | --- | --- |
+| 1 (done) | Login + registration | env, auth security, limits, speed of `authenticate` |
+| 2 (done) | Sidebar + Settings | `GET /auth/me` payload size, settings/profile endpoints, phone in profile, cache org/permissions per request |
+| 3 (done) | Leads Centre list | validated list query, export, bulk update, indexes |
+| 4 (done) | Notification bell panel | notification list/unread indexes |
+| 5 (done) | Notification settings + Notifications page | per-user visibility, paged list, browser channels, validation |
+| 6 | Lead detail | 404 for missing leads, permission on AI summary |
+| next | Inbox, Contacts, Campaigns, Dashboard home | audit that module's routes for N+1 queries, missing indexes, unbounded lists (add pagination), and secrets in logs |
+
+Rule for every area: the UI and its API are fixed together on a `fix/<area>` branch, README tracker updated, never pushed to `main`.
 
 ## Package audit (Dec 2026)
 
@@ -65,3 +219,24 @@ Wrong email or password returns `401 "Invalid credentials"`. The frontend reads 
 | `pdf-parse` | Used indirectly | Needed by LangChain `PDFLoader`; keep |
 | `tsx`, `concurrently`, `cross-env` | Used by npm scripts | Move to `devDependencies` |
 | `@types/*` (8 packages) | Wrong section | Move to `devDependencies` |
+
+### On `fix/inbox`: inbox API + live chat security
+
+- [x] `GET /account/:accountId/inbox/conversations` (view, channel, search incl. message text, counts per channel/view, paging), `GET .../:id`, `GET .../:id/messages` (40 per page, newest first, `before` cursor, notes included; marks read), `POST .../:id/read`, `POST .../:id/notes`, `PATCH .../:id` (status, assignee, block; writes activity events). Socket event `INBOX_NOTE`
+- [x] Security: the old conversation list was public and readable for any account; delete/update had no account check; search ran an unescaped regex across every account. All now require sign-in, the `liveChat` permission and the caller's own account
+- [x] The public widget history only serves chatbot conversations, newest 200, no longer clears the CRM unread count, and no longer leaks a database session
+- [x] Blocking a contact now stops bot replies and alerts
+- [x] Indexes: messages `{conversationId, createdAt}`, conversations `{accountId, platform, updatedAt}`
+- [x] `npm run test:inbox`
+- [ ] The embed widget (chatbot.kyraitsolutions.com) is outside this repo; history is still readable by conversation id. A visitor token is recommended
+
+### On `fix/dashboard`: dashboard API
+
+- [x] **`GET /account/:accountId/dashboard?range=today|7d|30d|90d|custom&from=YYYY-MM-DD&to=YYYY-MM-DD&tz=Asia/Kolkata`**: everything the dashboard home shows in one call (KPIs with previous-period change, leads per day, by source with won, funnel from the configured lead stages, busiest hours, chats by channel, recent leads / chats, alerts, agents). Days and hours follow the user's time zone (validated; bad zone → UTC); custom ranges up to 366 days (`400 DASHBOARD_INVALID` otherwise)
+- [x] Fast: one `$facet` pass each over leads, messages and email recipients; chat numbers as indexed counts; a failing card returns empty instead of failing the page; result cached in Redis for 60 s per account / range / zone (fails open)
+- [x] New indexes (built in the background on deploy): messages `{accountId, createdAt}`, conversations `{accountId, status}` and `{accountId, createdAt}`, email recipients `{accountId, sentAt}`, tasks `{accountId, status, dueDate}`
+- [x] Avg response = customer message → first reply by a person (bots excluded, replies after 7 days ignored), using `$setWindowFields` (MongoDB 5+; shows "—" on older servers)
+- [x] **Security:** `/overview`, `/search` and the new `/dashboard` had no permission check, and owners could read **any** workspace's numbers by changing the account id (owners skip the per-account check). Now: a view permission is required, and the account must belong to the caller's organisation (`404` otherwise)
+- [x] **Security:** `/search` built a regex from the raw query (`(a+)+$` could stall the database). Escaped and capped at 100 characters; deleted leads no longer appear
+- [x] `/search` (top-bar Ctrl K search) returns only the fields shown (name, email, phone, company, stage), newest first, 6 leads and 6 contacts, as `{ doc, docs }` (the old box read `doc` and never showed results)
+- [x] `npm run test:dashboard` (time zones incl. DST and UTC+14, periods, custom ranges, funnel, heatmap, changes)

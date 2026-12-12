@@ -2,14 +2,37 @@ import { Request, Response, NextFunction } from "express";
 import passport from "passport";
 import { OrganizationMember } from "../models/organizationMember.model.js";
 import { TUser } from "../types/user.type.js";
-import { UserProfileModel } from "../models/userProfile.model.js";
 import mongoose from "mongoose";
 import { MongoServerError } from "mongodb";
 import { TRole } from "../types/roles-permissions.type.js";
-import { UserModel } from "../models/user.model.js";
+import { config } from "../config/index.js";
 import logger from "../utils/logger.js";
 import { buildRequestMeta } from "../utils/http.response.js";
 import { HttpError } from "../utils/http.error.js";
+
+const isGoogleConfigured = () =>
+  Boolean(config.google.clientId && config.google.clientSecret);
+
+function redirectGoogleFailure(res: Response, reason: string) {
+  const target = config.frontend.callbackUrl;
+  if (!target) {
+    return res.status(503).json({
+      success: false,
+      responseStatusCode: 503,
+      responseMessage: "Google sign-in is unavailable",
+      message: "Google sign-in is unavailable",
+    });
+  }
+  return res.redirect(`${target}?error=${encodeURIComponent(reason)}`);
+}
+
+/** Populated role (lean) → `{ id, name, level, ... }`: same shape the old `.toJSON()` gave (id = ObjectId, no _id). */
+function normalizeRole(role: unknown): TRole {
+  const r = role as { _id?: unknown; id?: unknown; name?: string; level?: number } | null;
+  if (!r || typeof r !== "object") return r as unknown as TRole;
+  const { _id, ...rest } = r;
+  return { ...rest, id: r.id ?? _id } as unknown as TRole;
+}
 
 export class AuthMiddleware {
   static authenticate(req: Request, res: Response, next: NextFunction): void {
@@ -29,54 +52,38 @@ export class AuthMiddleware {
           });
         }
 
-        const organizationMember = (
-          await OrganizationMember.findOne({
-            userId: user.id,
-          }).populate("roleId", "name level")
-        )?.toJSON();
+        try {
+          // One query instead of three: getUserById (JWT strategy) already joined the
+          // profile, so only the membership + role is fetched here.
+          const organizationMember = (
+            await OrganizationMember.findOne({ userId: user.id })
+              .populate("roleId", "name level")
+              .lean()
+          ) as { organizationId?: unknown; roleId?: unknown } | null;
 
-        const userProfile = await UserProfileModel.findOne({
-          userId: user.id,
-        }).populate("userId", "email");
+          const profile = (user as TUser & {
+            userProfile?: { firstName?: string; lastName?: string };
+          }).userProfile;
 
-        req.user = {
-          id: user.id as string,
-          ...(userProfile?.firstName
-            ? {
-                name: `${userProfile.firstName} ${userProfile.lastName || ""}`.trim(),
-              }
-            : {}),
-
-          ...((() => {
-            const profileUser = userProfile?.userId as
-              | { email?: string }
-              | string
-              | null
-              | undefined;
-            const email =
-              typeof profileUser === "object" && profileUser?.email
-                ? String(profileUser.email)
-                : typeof user.email === "string"
-                  ? user.email
-                  : "";
-            return email ? { email } : {};
-          })()),
-          ...(organizationMember && {
-            organizationId: organizationMember?.organizationId,
-          }),
-          ...(organizationMember && {
-            role: organizationMember?.roleId as TRole,
-          }),
-        };
-
-        await UserModel.updateOne(
-          { _id: user.id },
-          {
-            $set: {
-              lastUsedAt: new Date(),
-            },
-          }
-        );
+          req.user = {
+            id: user.id as string,
+            ...(profile?.firstName
+              ? { name: `${profile.firstName} ${profile.lastName || ""}`.trim() }
+              : {}),
+            ...(typeof user.email === "string" && user.email ? { email: user.email } : {}),
+            ...(organizationMember && {
+              organizationId: organizationMember.organizationId as any,
+            }),
+            ...(organizationMember && {
+              role: normalizeRole(organizationMember.roleId),
+            }),
+          };
+          // Removed: `UserModel.updateOne({ lastUsedAt })` on every request. `lastUsedAt`
+          // is not in the User schema, so Mongoose strict mode dropped it: a DB write per
+          // request that saved nothing.
+        } catch (error) {
+          return next(error);
+        }
         next();
       },
     )(req, res, next);
@@ -84,26 +91,35 @@ export class AuthMiddleware {
 
   static googleAuth() {
     return (req: Request, res: Response, next: NextFunction) => {
+      if (!isGoogleConfigured()) return redirectGoogleFailure(res, "google_not_configured");
       const platform = req.query.platform === "mobile" ? "mobile" : "web";
 
       passport.authenticate("google", {
         scope: ["profile", "email"],
         session: false,
-        state: platform, // 👈 preserved through OAuth
+        state: platform, // preserved through OAuth
       })(req, res, next);
     };
-    // return passport.authenticate("google", {
-    //   scope: ["profile", "email"],
-    //   session: false,
-    //   state: "mobile",
-    // });
   }
 
   static googleCallback() {
-    return passport.authenticate("google", {
-      session: false,
-      failureRedirect: "/auth/google/failure",
-    });
+    // Before: failureRedirect "/auth/google/failure" — a backend path with no route (404).
+    // Now any failure lands on the app's "Google sign-in failed" screen.
+    return (req: Request, res: Response, next: NextFunction) => {
+      if (!isGoogleConfigured()) return redirectGoogleFailure(res, "google_not_configured");
+      passport.authenticate("google", { session: false }, (err: unknown, user: unknown) => {
+        if (err || !user) {
+          if (err) {
+            logger.warn("Google sign-in failed", {
+              error: err instanceof Error ? err.message : String(err),
+            });
+          }
+          return redirectGoogleFailure(res, "google_failed");
+        }
+        req.user = user as Express.User;
+        next();
+      })(req, res, next);
+    };
   }
 
   static localLogin() {

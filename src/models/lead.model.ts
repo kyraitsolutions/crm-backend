@@ -233,6 +233,11 @@ const leadSchema = new Schema<Lead>(
 );
 
 leadSchema.index({ accountId: 1 });
+// Leads Centre list: one account, newest / recently active / best score first.
+leadSchema.index({ accountId: 1, createdAt: -1, _id: -1 });
+leadSchema.index({ accountId: 1, updatedAt: -1 });
+leadSchema.index({ accountId: 1, score: -1 });
+leadSchema.index({ accountId: 1, assignedTo: 1, createdAt: -1 });
 leadSchema.index({ userId: 1 });
 leadSchema.index({ accountId: 1, stage: 1, status: 1 });
 leadSchema.index({ email: 1 });

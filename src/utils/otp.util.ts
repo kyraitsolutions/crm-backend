@@ -1,11 +1,11 @@
 
 import crypto from "crypto"
-import { ENV } from "../constants/env.constants.js";
+import { config } from "../config/index.js";
 
 
 export class OTPUtil{
     static async generateOTP():Promise<string>{
-        return crypto.randomInt(0,10 ** Number(ENV.AUTH.OTP_LENGTH)).toString().padStart(Number(ENV.AUTH.OTP_LENGTH),'0');
+        return crypto.randomInt(0, 10 ** config.auth.otpLength).toString().padStart(config.auth.otpLength, '0');
     }
     static async hashOTP(otp:string):Promise<string>{
         return crypto.createHash("sha256").update(otp).digest("hex");

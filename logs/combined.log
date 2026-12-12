@@ -41926,3 +41926,51 @@
 {"level":"http","message":"POST /api/whatsapp/webhook 200 66ms","timestamp":"2026-10-11 21:28:58"}
 {"error":"Message validation failed: type: `unsupported` is not a valid enum value for path `type`.","level":"error","message":"WHATSAPP_INBOUND_FAILED","messageId":"wamid.HBgMOTE3NDk3MDQyMTgwFQIAEhggQTVENTBGRjgzNEFCNUIxOTM4QkIyMzNDOUJGRDM5MkMA","phoneNumberId":"936855592849645","timestamp":"2026-10-11 21:28:58"}
 {"level":"http","message":"POST /api/whatsapp/webhook 200 335ms","timestamp":"2026-10-11 21:28:58"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-12-09 20:33:46"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-12-09 20:33:47"}
+{"count":18,"level":"info","message":"Notification event types synced","timestamp":"2026-12-09 20:33:53"}
+{"level":"info","message":"Database connected successfully","timestamp":"2026-12-09 20:33:53"}
+{"level":"info","message":"Server is running on port 3000","timestamp":"2026-12-09 20:33:53"}
+{"level":"http","message":"POST /api/auth/login 200 514ms","timestamp":"2026-12-09 20:37:07"}
+{"level":"error","message":"UserController membershipActive is not defined","method":"GET","path":"/api/auth/me?includes=organization,permissions","stack":"ReferenceError: membershipActive is not defined\n    at UserAggregateService.getMe (D:\\Kyra\\chat-base-api\\src\\services\\user-aggregate.service.ts:65:9)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async UserController.getMe (D:\\Kyra\\chat-base-api\\src\\controllers\\user.controller.ts:155:22)","timestamp":"2026-12-09 20:37:08"}
+{"level":"error","message":"Unhandled request error membershipActive is not defined","method":"GET","path":"/api/auth/me?includes=organization,permissions","stack":"ReferenceError: membershipActive is not defined\n    at UserAggregateService.getMe (D:\\Kyra\\chat-base-api\\src\\services\\user-aggregate.service.ts:65:9)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async UserController.getMe (D:\\Kyra\\chat-base-api\\src\\controllers\\user.controller.ts:155:22)","statusCode":500,"timestamp":"2026-12-09 20:37:08"}
+{"level":"http","message":"GET /api/auth/me?includes=organization,permissions 500 788ms","timestamp":"2026-12-09 20:37:08"}
+{"level":"http","message":"GET /api/account 200 235ms","timestamp":"2026-12-09 20:37:09"}
+{"level":"http","message":"GET /api/subscription 200 298ms","timestamp":"2026-12-09 20:37:09"}
+{"level":"http","message":"GET /api/account/6a8c7218bccbe3ce030ecd1c/access 200 164ms","timestamp":"2026-12-09 20:37:19"}
+{"level":"http","message":"GET /api/account/6a8c7218bccbe3ce030ecd1c/dashboard?range=30d&tz=Asia%2FCalcutta 200 952ms","timestamp":"2026-12-09 20:37:20"}
+{"level":"http","message":"GET /api/account/6a8c7218bccbe3ce030ecd1c/dashboard?range=30d&tz=Asia%2FCalcutta 304 493ms","timestamp":"2026-12-09 20:38:01"}
+{"level":"http","message":"GET /api/team 200 234ms","timestamp":"2026-12-09 20:38:13"}
+{"level":"http","message":"GET /api/configuration?module=conversation&configType=status 200 256ms","timestamp":"2026-12-09 20:38:13"}
+{"level":"http","message":"GET /api/account/6a8c7218bccbe3ce030ecd1c/inbox/conversations?view=all&page=1&limit=30 200 290ms","timestamp":"2026-12-09 20:38:13"}
+{"level":"http","message":"GET /api/account/6a8c7218bccbe3ce030ecd1c/inbox/conversations?view=unassigned&page=1&limit=30 200 211ms","timestamp":"2026-12-09 20:38:15"}
+{"level":"http","message":"GET /api/account/6a8c7218bccbe3ce030ecd1c/inbox/conversations?view=mine&page=1&limit=30 200 235ms","timestamp":"2026-12-09 20:38:16"}
+{"level":"http","message":"GET /api/account/6a8c7218bccbe3ce030ecd1c/inbox/conversations?view=all&page=1&limit=30 304 231ms","timestamp":"2026-12-09 20:38:17"}
+{"level":"http","message":"GET /api/account/6a8c7218bccbe3ce030ecd1c/inbox/conversations?view=unread&page=1&limit=30 200 240ms","timestamp":"2026-12-09 20:38:18"}
+{"level":"http","message":"GET /api/team 304 202ms","timestamp":"2026-12-09 20:38:19"}
+{"level":"http","message":"POST /api/account/6a8c7218bccbe3ce030ecd1c/leads 200 222ms","timestamp":"2026-12-09 20:38:19"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 200 233ms","timestamp":"2026-12-09 20:38:19"}
+{"level":"http","message":"POST /api/account/6a8c7218bccbe3ce030ecd1c/leads 200 201ms","timestamp":"2026-12-09 20:38:21"}
+{"level":"http","message":"POST /api/account/6a8c7218bccbe3ce030ecd1c/leads 200 220ms","timestamp":"2026-12-09 20:38:22"}
+{"level":"http","message":"POST /api/account/6a8c7218bccbe3ce030ecd1c/leads 200 204ms","timestamp":"2026-12-09 20:38:24"}
+{"level":"http","message":"POST /api/account/6a8c7218bccbe3ce030ecd1c/leads 200 216ms","timestamp":"2026-12-09 20:38:25"}
+{"level":"http","message":"POST /api/account/6a8c7218bccbe3ce030ecd1c/leads 200 185ms","timestamp":"2026-12-09 20:38:27"}
+{"level":"http","message":"GET /api/account/6a8c7218bccbe3ce030ecd1c/contacts/imports?limit=20 200 339ms","timestamp":"2026-12-09 20:38:34"}
+{"level":"http","message":"GET /api/team 304 157ms","timestamp":"2026-12-09 20:38:34"}
+{"level":"http","message":"POST /api/account/6a8c7218bccbe3ce030ecd1c/leads 200 205ms","timestamp":"2026-12-09 20:38:34"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 304 220ms","timestamp":"2026-12-09 20:38:34"}
+{"level":"http","message":"POST /api/contacts 200 1016ms","timestamp":"2026-12-09 20:38:34"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 304 178ms","timestamp":"2026-12-09 20:38:36"}
+{"level":"http","message":"GET /api/team 304 163ms","timestamp":"2026-12-09 20:38:39"}
+{"level":"http","message":"GET /api/configuration?module=lead&configType=status 304 200ms","timestamp":"2026-12-09 20:38:39"}
+{"level":"http","message":"POST /api/account/6a8c7218bccbe3ce030ecd1c/leads 200 212ms","timestamp":"2026-12-09 20:38:39"}
+{"level":"http","message":"GET /api/account/6a8c7218bccbe3ce030ecd1c/forms 200 201ms","timestamp":"2026-12-09 20:38:41"}
+{"level":"http","message":"GET /api/account/6a8c7218bccbe3ce030ecd1c/contacts/imports?limit=20 304 439ms","timestamp":"2026-12-09 20:38:42"}
+{"level":"http","message":"POST /api/contacts 200 868ms","timestamp":"2026-12-09 20:38:43"}
+{"level":"http","message":"GET /api/account/6a8c7218bccbe3ce030ecd1c/forms 304 212ms","timestamp":"2026-12-09 20:39:04"}
+{"level":"http","message":"GET /api/whatsapp/account/6a8c7218bccbe3ce030ecd1c/broadcast/overview 200 300ms","timestamp":"2026-12-09 20:39:07"}
+{"level":"http","message":"GET /api/whatsapp/account/6a8c7218bccbe3ce030ecd1c/broadcast/campaigns 200 237ms","timestamp":"2026-12-09 20:39:10"}
+{"level":"http","message":"GET /api/account/6a8c7218bccbe3ce030ecd1c/templates 200 164ms","timestamp":"2026-12-09 20:39:11"}
+{"level":"http","message":"GET /api/integration/6a8c7218bccbe3ce030ecd1c/whatsapp 200 201ms","timestamp":"2026-12-09 20:39:20"}
+{"level":"http","message":"GET /api/whatsapp/account/6a8c7218bccbe3ce030ecd1c/templates?page=1&limit=10 200 430ms","timestamp":"2026-12-09 20:39:25"}
+{"level":"http","message":"GET /api/whatsapp/account/6a8c7218bccbe3ce030ecd1c/templates?page=1&limit=10 304 385ms","timestamp":"2026-12-09 20:39:25"}

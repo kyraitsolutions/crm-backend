@@ -1,13 +1,17 @@
 // config/env.ts
 import * as dotenv from "dotenv";
+import { reportEnv, washEnv } from "../config/env.washer.js";
 
 const env = process.env.NODE_ENV || "development";
-console.log("env kya hai", env);
 
-// Load specific env file
-dotenv.config({
-  path: `.env.${env}`,
-});
+// Load `.env.<NODE_ENV>` first, then `.env` as a fallback. dotenv never overwrites a
+// key that is already set, so the env-specific file (and real process env) wins.
+// Before this, only `.env.<NODE_ENV>` was read, so a checkout with just `.env`
+// started with zero variables and crashed in the Razorpay client.
+dotenv.config({ path: [`.env.${env}`, ".env"], quiet: true });
+
+// Trim stray spaces/quotes from keys and values before anything reads them.
+washEnv();
 
 export const ENV = {
   APP: {
@@ -34,6 +38,14 @@ export const ENV = {
     CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET!,
     REDIRECT_URI: process.env.GOOGLE_REDIRECT_URI!,
     CALLBACK_URL: process.env.GOOGLE_CALLBACK_URL!,
+  },
+
+  // Address forms: postal code lookup (state/city of a PIN or ZIP).
+  GEO: {
+    // Google Geocoding API (postal codes outside India). Empty: format check only.
+    GOOGLE_MAPS_API_KEY: process.env.GOOGLE_MAPS_API_KEY || "",
+    // India PIN lookup, free and keyless.
+    INDIA_POST_API_URL: process.env.INDIA_POST_API_URL || "https://api.postalpincode.in",
   },
 
   AI: {
@@ -154,3 +166,6 @@ export const ENV = {
     SSE_MAX_CONNECTIONS_PER_USER: process.env.IMPORT_SSE_MAX_CONNECTIONS_PER_USER,
   },
 };
+
+// Fail fast (required) / warn (optional) once, after everything above is read.
+reportEnv();

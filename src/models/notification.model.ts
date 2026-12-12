@@ -128,6 +128,10 @@ const notificationSchema = new Schema(
   },
 );
 
+// Bell panel: newest 100 of the organization, and its unread count (no accountId filter,
+// so the accountId indexes below can't serve the sort).
+notificationSchema.index({ organizationId: 1, createdAt: -1 });
+notificationSchema.index({ organizationId: 1, isRead: 1 });
 notificationSchema.index({ organizationId: 1, accountId: 1, createdAt: -1 });
 notificationSchema.index({ organizationId: 1, accountId: 1, isRead: 1 });
 notificationSchema.index({ organizationId: 1, accountId: 1, type: 1 });

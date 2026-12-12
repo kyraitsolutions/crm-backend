@@ -20,6 +20,18 @@ export class OrganizationRouter {
       ),
     );
 
+    // Unfinished setup, saved on every Continue (no workspace yet, so no permission check).
+    this.router.get(
+      "/onboarding/draft",
+      AuthMiddleware.authenticate,
+      this.organizationController.getOnboardingDraft.bind(this.organizationController),
+    );
+    this.router.put(
+      "/onboarding/draft",
+      AuthMiddleware.authenticate,
+      this.organizationController.saveOnboardingDraft.bind(this.organizationController),
+    );
+
     this.router.get(
       "/:organizationId",
       AuthMiddleware.authenticate,

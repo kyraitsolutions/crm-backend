@@ -17,6 +17,9 @@ export class App {
 
   constructor() {
     this.app = express();
+    // Behind one proxy (Render / load balancer): req.ip = real client IP, so per-IP
+    // limits don't lump every visitor together. Override with TRUST_PROXY_HOPS.
+    this.app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS ?? 1));
     this.initializeMiddlewares();
     this.setupSwagger();
     this.appRoutes = new AppRoutes();

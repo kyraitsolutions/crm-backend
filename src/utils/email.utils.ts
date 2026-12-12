@@ -6,7 +6,14 @@ import fs from "fs";
 import { EMAIL_TEMPLATES_PATH } from "../constants/path.js";
 import { SendEmailCommand } from "@aws-sdk/client-ses";
 import { sesClient } from "../config/email.js";
+import { config } from "../config/index.js";
 // import { ENV } from "../constants/env.constants.js";
+
+const RESET_LINK_MINUTES = config.auth.resetLinkTtlMinutes;
+
+/** For values placed inside an HTML attribute (the reset URL). */
+const escapeAttr = (value: string) =>
+  value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export class EmailUtils {
   // private transporter: Transporter;
@@ -134,11 +141,12 @@ export class EmailUtils {
     }
   }
 
-  async sendOTPEmail(email: string, otp: string): Promise<boolean> {
-    console.log("Sending OTP email to:", email, "with OTP:", otp);
-    const subject = "Your Kyra CRM verification code";
-
+  async sendOTPEmail(email: string, otp: string, resetUrl?: string): Promise<boolean> {
+    const isReset = Boolean(resetUrl);
+    const subject = isReset ? "Reset your Kyra CRM password" : "Your Kyra CRM verification code";
+    const minutes = Math.round(config.auth.otpTtlSeconds / 60);
     const otpDigits = otp.split("");
+    const safeUrl = resetUrl ? escapeAttr(resetUrl) : "";
 
     const html = `
     <div style="background-color: #f4f4f5; padding: 40px 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;">
@@ -149,13 +157,24 @@ export class EmailUtils {
               Kyra CRM
             </p>
             <h1 style="margin: 0 0 8px 0; font-size: 20px; font-weight: 600; color: #18181b;">
-              Verification code
+              ${isReset ? "Reset your password" : "Verification code"}
             </h1>
             <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #71717a;">
-              Use this code to continue. It expires in 5 minutes.
+              ${isReset
+                ? `Click the button to choose a new password. The link works once and expires in ${RESET_LINK_MINUTES} minutes.`
+                : `Use this code to continue. It expires in ${minutes} minutes.`}
             </p>
           </td>
         </tr>
+        ${isReset ? `
+        <tr>
+          <td style="padding: 0 32px 24px 32px;">
+            <a href="${safeUrl}" style="display: block; background-color: #d6336c; color: #ffffff; text-decoration: none; text-align: center; font-size: 14px; font-weight: 600; padding: 12px 16px; border-radius: 10px;">Reset password</a>
+            <p style="margin: 16px 0 0 0; font-size: 13px; line-height: 1.5; color: #71717a;">
+              Or enter this code on the reset page. It expires in ${minutes} minutes.
+            </p>
+          </td>
+        </tr>` : ""}
         <tr>
           <td style="padding: 0 32px 32px 32px;">
             <table role="presentation" cellpadding="0" cellspacing="0" style="width: 100%;">

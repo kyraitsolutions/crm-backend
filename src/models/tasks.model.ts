@@ -94,4 +94,7 @@ const taskSchema = new Schema(
   },
 );
 
+// Dashboard alerts: overdue / due-today tasks per account.
+taskSchema.index({ accountId: 1, status: 1, dueDate: 1 });
+
 export const Task = model("Task", taskSchema);

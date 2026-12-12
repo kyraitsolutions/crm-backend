@@ -10,6 +10,7 @@ import { AIController } from "../controllers/ai.controller.js";
 import { BroadcastController } from "../controllers/broadcasting.controller.js";
 import { requirePermission } from "../middleware/authorization.middleware.js";
 import { AccountController } from "../controllers/account.controller.js";
+import { InboxController } from "../controllers/inbox.controller.js";
 import { RecyclebinController } from "../controllers/recyclebin.controller.js";
 import { createContactImportRouter } from "../modules/contacts/import/http/contact-import.routes.js";
 import { getContactImportHttpService } from "../modules/contacts/import/runtime/http-runtime.js";
@@ -163,6 +164,24 @@ export class AccountRouter {
       requirePermission("leads.view"),
       this.leadController.getLeads.bind(this.leadController),
     );
+    this.router.post(
+      "/:accountId/leads/report",
+      AuthMiddleware.authenticate,
+      requirePermission("leads.view"),
+      this.leadController.leadReport.bind(this.leadController),
+    );
+    this.router.post(
+      "/:accountId/leads/export",
+      AuthMiddleware.authenticate,
+      requirePermission("leads.export"),
+      this.leadController.exportLeads.bind(this.leadController),
+    );
+    this.router.post(
+      "/:accountId/leads/bulk-update",
+      AuthMiddleware.authenticate,
+      requirePermission("leads.edit"),
+      this.leadController.bulkUpdateLeads.bind(this.leadController),
+    );
     this.router.get(
       "/:accountId/lead/:leadId/details",
       AuthMiddleware.authenticate,
@@ -191,22 +210,45 @@ export class AccountRouter {
     this.router.get(
       "/:accountId/lead/:leadId/ai-summary",
       AuthMiddleware.authenticate,
+      requirePermission("leads.view"),
       this.leadController.getLeadSummary.bind(this.leadController),
+    );
+
+    // Dashboard home. Any of these lets a teammate see it; requirePermission also checks
+    // they belong to the account, and the service checks the account is in their organisation.
+    this.router.get(
+      "/:accountId/dashboard",
+      AuthMiddleware.authenticate,
+      requirePermission(["leads.view", "contacts.view", "liveChat.view", "whatsapp.view", "emailMarketing.view", "whatsappMarketing.view"]),
+      this.analyticsController.getHome.bind(this.analyticsController),
     );
 
     this.router.get(
       "/:accountId/overview",
       AuthMiddleware.authenticate,
+      requirePermission(["leads.view", "contacts.view", "liveChat.view", "whatsapp.view", "emailMarketing.view", "whatsappMarketing.view"]),
       this.analyticsController.getOverviewDashboard.bind(
         this.analyticsController,
       ),
     );
+
+    // Inbox (Figma "N6"). requirePermission checks the user belongs to the account;
+    // the service also checks the account is in their organisation.
+    const inbox = new InboxController();
+    const auth = AuthMiddleware.authenticate;
+    this.router.get("/:accountId/inbox/conversations", auth, requirePermission("liveChat.view"), inbox.list);
+    this.router.get("/:accountId/inbox/conversations/:conversationId", auth, requirePermission("liveChat.view"), inbox.getOne);
+    this.router.get("/:accountId/inbox/conversations/:conversationId/messages", auth, requirePermission("liveChat.view"), inbox.messages);
+    this.router.post("/:accountId/inbox/conversations/:conversationId/read", auth, requirePermission("liveChat.view"), inbox.markRead);
+    this.router.post("/:accountId/inbox/conversations/:conversationId/notes", auth, requirePermission("liveChat.view"), inbox.addNote);
+    this.router.patch("/:accountId/inbox/conversations/:conversationId", auth, requirePermission("liveChat.edit"), inbox.update);
 
     // TODO: Global Search
 
     this.router.get(
       "/:accountId/search",
       AuthMiddleware.authenticate,
+      requirePermission(["leads.view", "contacts.view"]),
       this.analyticsController.getSearch.bind(this.analyticsController),
     );
 

@@ -4,7 +4,7 @@ import {
   TCreateNotification,
   TNotification,
 } from "../types/notification.type.js";
-import { NotificationRepository } from "../repositories/notification.repository.js";
+import { NotificationRepository, type NotificationPageQuery } from "../repositories/notification.repository.js";
 import {
   emitToAccount,
   emitToOrganization,
@@ -41,7 +41,7 @@ export class NotificationService {
     return account;
   }
 
-  async getAllNotifications(organizationId: string): Promise<{
+  async getAllNotifications(organizationId: string, userId?: string | null): Promise<{
     docs: TNotification[];
     unreadCount: number;
   }> {
@@ -49,8 +49,8 @@ export class NotificationService {
       return { docs: [], unreadCount: 0 };
     }
     const [docs, unreadCount] = await Promise.all([
-      this.notificationRepository.findAll(organizationId),
-      this.notificationRepository.countUnread(organizationId),
+      this.notificationRepository.findAll(organizationId, userId),
+      this.notificationRepository.countUnread(organizationId, userId),
     ]);
     return { docs, unreadCount };
   }
@@ -239,10 +239,29 @@ export class NotificationService {
     });
   }
 
-  async markAsRead(organizationId: string, notificationId: string) {
+  /** Notifications page: one page plus unread counts per category. */
+  async getNotificationPage(organizationId: string, userId: string | null, query: NotificationPageQuery) {
+    const [{ docs, total }, unreadByModule] = await Promise.all([
+      this.notificationRepository.findPage(organizationId, userId, query),
+      this.notificationRepository.unreadByModule(organizationId, userId),
+    ]);
+    const unreadCount = Object.values(unreadByModule).reduce((sum, count) => sum + count, 0);
+    return {
+      docs,
+      total,
+      page: query.page,
+      limit: query.limit,
+      hasMore: query.page * query.limit < total,
+      unreadCount,
+      unreadByModule,
+    };
+  }
+
+  async markAsRead(organizationId: string, notificationId: string, userId?: string | null) {
     const updated = await this.notificationRepository.markAsRead(
       notificationId,
       organizationId,
+      userId,
     );
     if (!updated) {
       throw HttpError.notFound("Notification not found");
@@ -250,7 +269,7 @@ export class NotificationService {
     return updated.toJSON();
   }
 
-  async markAllAsRead(organizationId: string) {
-    await this.notificationRepository.markAllAsRead(organizationId);
+  async markAllAsRead(organizationId: string, userId?: string | null) {
+    await this.notificationRepository.markAllAsRead(organizationId, userId);
   }
 }

@@ -39,6 +39,7 @@ export const ZUserProfileSchema = ZBaseEntity.extend({
   lastName: z.string().nullable().optional(),
   profilePicture: z.string().nullable().optional(),
   phone: z.string().nullable().optional(),
+  jobTitle: z.string().nullable().optional(),
   address: ZAddressSchema.optional(),
 });
 
