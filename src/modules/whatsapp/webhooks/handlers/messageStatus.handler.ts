@@ -91,6 +91,7 @@ export class MessageStatusHandler {
         messageId,
         status.status,
         errorMessage,
+        status.errors?.[0]?.code,
       );
     } catch (error) {
       console.log("campaign status update failed", error);

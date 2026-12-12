@@ -4,6 +4,7 @@ Node.js + TypeScript, Express 5, MongoDB (Mongoose), Passport (local, Google, JW
 
 - Detailed developer notes: [development.md](development.md) · API and architecture docs: [`docs/`](docs/)
 - Frontend: `crm-frontend` · Designs: [Figma — Kyra AI CRM](https://www.figma.com/design/vD3WNMYeUAhM6aSMMz7Qxm/Untitled?node-id=0-1)
+- **Deploying?** Read [DEPLOY.md](DEPLOY.md) first: env keys, one-off migrations (dry run, then `--apply`), DNS / console steps still open for production. Backend deploys before the frontend.
 
 ## Getting started
 
@@ -213,7 +214,7 @@ Rate limits live in Redis and **fail open**: if Redis is down, sign-in and sign-
 | 4 (done) | Notification bell panel | notification list/unread indexes |
 | 5 (done) | Notification settings + Notifications page | per-user visibility, paged list, browser channels, validation |
 | 6 | Lead detail | 404 for missing leads, permission on AI summary |
-| next | Inbox, Contacts, Campaigns, Dashboard home | audit that module's routes for N+1 queries, missing indexes, unbounded lists (add pagination), and secrets in logs |
+| next | Chatbots, then the remaining modules | audit that module's routes for N+1 queries, missing indexes, unbounded lists (add pagination), and secrets in logs |
 
 Rule for every area: the UI and its API are fixed together on a `fix/<area>` branch, README tracker updated, never pushed to `main`.
 
@@ -248,6 +249,16 @@ Rule for every area: the UI and its API are fixed together on a `fix/<area>` bra
   - Not a code problem, but why codes can land in Spam: mail goes out through SES from `support@kyraitsolutions.com`, and the domain (mail on Google Workspace) has no SPF record and DMARC `p=none`. Turn on SES Easy DKIM for the domain and add `v=spf1 include:_spf.google.com include:amazonses.com ~all`.
   - Local `npm run dev` starts no worker: queued emails are picked up by whichever worker shares the Redis in `.env` (production's, running `main`). Don't run `dev:worker` / `dev:all` against production Redis: it would also take live campaign and WhatsApp jobs.
 - [x] Checks: `npm run test:data` (17), `npm run test:media` (38), `npm run test:docs` (77 operations), `npm run test:webhook` (34).
+
+### On `fix/whatsapp-campaigns`: WhatsApp campaigns API (Figma N7), deploy guide
+- [x] **Deploy guide**: `DEPLOY.md` lists what every deploy needs (checks, env compare, migrations with a dry run, API + worker together, after-deploy checks) and everything still pending for the next production deploy (env keys, one-off scripts, DNS / console steps). `CLAUDE.md` tells an AI assistant to walk through it whenever someone mentions deploying.
+- [x] **Template variables** (`broadcast/utils/campaign-template.util.ts`): each approved template lists its `slots` (header photo / video / document link, header and body variables, dynamic link endings, coupon codes). A campaign saves `variables`: what fills each slot (name, first / last name, phone, email, a contact field, or the same text for everyone) with a fallback. Named parameters (`{{first_name}}`) are sent with `parameter_name`; they used to fail at Meta for every recipient, as did header-media templates.
+- [x] **Sending checks**: send, schedule and test refuse a campaign with an unfilled slot (`400 CAMPAIGN_VARIABLES_MISSING`) instead of failing per recipient. Validation with zod (`CAMPAIGN_INVALID`), escaped search.
+- [x] **Audience**: all contacts, by source and / or tag (`GET /audiences/options` gives the choices with counts), chosen contacts, or a follow-up segment of an earlier campaign. The preview returns the count, who is left out and a cost estimate (`WHATSAPP_MARKETING_RATE`, `WHATSAPP_RATE_CURRENCY`).
+- [x] **Follow-ups** `POST /campaigns/:id/retarget` (`unread`, `failed`, `no_reply`) creates a draft for that segment. **Retry failures** now resends only to failed recipients whose failure can be retried; it used to resend to the whole audience.
+- [x] **Report**: funnel (sent → delivered → read → replied), failure reasons in plain words with "can retry / won't retry" (`utils/failure-reason.util.ts`, from Meta's error code, stored per recipient as `errorCode`), segment sizes, cost; the list returns counts per status; failed recipients carry a reason.
+- [x] API docs: 13 WhatsApp campaign operations in `/api/docs` (`npm run test:docs`: 92 operations).
+- [x] Checks: `npm run test:whatsapp-campaigns` (41).
 
 ### On `fix/settings-company-config`: company details + configuration
 

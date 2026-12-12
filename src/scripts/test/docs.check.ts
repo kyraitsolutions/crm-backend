@@ -35,7 +35,7 @@ for (const [route, item] of Object.entries(swaggerSpec.paths as Record<string, R
   }
 }
 const tags = new Set((swaggerSpec.tags as { name: string }[]).map((t) => t.name));
-for (const required of ["Incoming webhook", "Webhook tokens", "Sign-in", "Company", "Configuration", "Automations"]) {
+for (const required of ["Incoming webhook", "Webhook tokens", "Sign-in", "Company", "Configuration", "Automations", "WhatsApp campaigns"]) {
   if (!tags.has(required)) fail(`tag ${required} missing`);
 }
 if (!("/webhook/{accountId}/lead" in (swaggerSpec.paths as object))) fail("incoming webhook path missing");

@@ -30,6 +30,12 @@ export class WhatsappBroadcastRouter {
       requirePermission("whatsappMarketing.view"),
       this.controller.templates,
     );
+    this.router.get(
+      "/audiences/options",
+      AuthMiddleware.authenticate,
+      requirePermission("whatsappMarketing.view"),
+      this.controller.audienceOptions,
+    );
     this.router.post(
       "/audiences/preview",
       AuthMiddleware.authenticate,
@@ -102,6 +108,12 @@ export class WhatsappBroadcastRouter {
       AuthMiddleware.authenticate,
       requirePermission("whatsappMarketing.send"),
       this.controller.resend,
+    );
+    this.router.post(
+      "/campaigns/:id/retarget",
+      AuthMiddleware.authenticate,
+      requirePermission("whatsappMarketing.create"),
+      this.controller.retarget,
     );
     this.router.post(
       "/campaigns/:id/test",

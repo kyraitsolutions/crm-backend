@@ -1,5 +1,5 @@
 // OpenAPI paths for the areas rebuilt in the redesign: incoming webhooks + API tokens, sign-in,
-// company details, configuration (statuses) and automations. Served with the rest at /api/docs.
+// company details, configuration (statuses), automations, data and WhatsApp campaigns. Served with the rest at /api/docs.
 // Keep in step with the routes (src/routes/*, src/modules/webhook/routes) when they change.
 
 const envelope = (result: Record<string, unknown> = { type: "object" }, status = 200) => ({
@@ -54,6 +54,11 @@ export const kyraSwaggerTags = [
   { name: "Configuration", description: "Lead and conversation statuses of a workspace." },
   { name: "Automations", description: "When something happens, check conditions, then run actions." },
   { name: "Data", description: "Activity log and storage of a workspace (recycle bin: see Account Recycle Bin)." },
+  {
+    name: "WhatsApp campaigns",
+    description:
+      "Send an approved Marketing template to a chosen audience, follow delivery, reads and replies, retry failures and follow up on segments. Needs the WhatsApp messaging feature and whatsappMarketing.view / create / edit / delete / send.",
+  },
 ];
 
 export const kyraSwaggerSchemas = {
@@ -125,6 +130,60 @@ export const kyraSwaggerSchemas = {
       actions: { type: "array", items: { type: "object", properties: { type: { type: "string", example: "assign_lead_to_user" }, config: { type: "object" } } } },
       status: { type: "string", enum: ["draft", "published"] },
       isActive: { type: "boolean", description: "Published automations can be paused (false)." },
+    },
+  },
+  WaCampaignVariable: {
+    type: "object",
+    required: ["key", "source"],
+    description:
+      "What fills one template slot. Slot keys come from the template's `slots`: header:media, header:<name>, body:<name>, button:<index>. Name sources fall back to \"there\"; email, phone and attribute need a fallback; static needs a value; header media needs an https link.",
+    properties: {
+      key: { type: "string", example: "body:1" },
+      source: { type: "string", enum: ["name", "first_name", "last_name", "phone", "email", "attribute", "static"] },
+      value: { type: "string", description: "The text for static, the field name for attribute, the link for header media." },
+      fallback: { type: "string", example: "there" },
+      filename: { type: "string", description: "Document headers only" },
+    },
+  },
+  WaAudience: {
+    type: "object",
+    properties: {
+      mode: { type: "string", enum: ["all", "filters", "contacts", "retarget"] },
+      filters: {
+        type: "object",
+        properties: {
+          sources: { type: "array", items: { type: "string" }, example: ["website"] },
+          tags: { type: "array", items: { type: "string" } },
+          status: { type: "string" },
+        },
+      },
+      contactIds: { type: "array", items: { type: "string" } },
+      retarget: { type: "object", properties: { campaignId: { type: "string" }, segment: { type: "string", enum: ["unread", "failed", "no_reply"] } } },
+      excludeOptedOut: { type: "boolean", default: true },
+    },
+  },
+  WaCampaign: {
+    type: "object",
+    properties: {
+      id: { type: "string" },
+      name: { type: "string", maxLength: 120 },
+      status: { type: "string", enum: ["DRAFT", "SCHEDULED", "QUEUED", "SENDING", "PAUSED", "COMPLETED", "FAILED", "CANCELLED"] },
+      templateName: { type: "string" },
+      templateLanguage: { type: "string", example: "en" },
+      audience: { $ref: "#/components/schemas/WaAudience" },
+      variables: { type: "array", items: { $ref: "#/components/schemas/WaCampaignVariable" } },
+      scheduledAt: { type: "string", format: "date-time", nullable: true },
+      totalRecipients: { type: "integer" },
+      sentCount: { type: "integer" },
+      deliveredCount: { type: "integer" },
+      readCount: { type: "integer" },
+      repliedCount: { type: "integer" },
+      failedCount: { type: "integer" },
+      resendOf: { type: "string", nullable: true },
+      startedAt: { type: "string", format: "date-time", nullable: true },
+      completedAt: { type: "string", format: "date-time", nullable: true },
+      createdAt: { type: "string", format: "date-time" },
+      updatedAt: { type: "string", format: "date-time" },
     },
   },
 };
@@ -549,5 +608,203 @@ export const kyraSwaggerPaths = {
       responses: { 200: ok("Saved") },
     },
     delete: { tags: ["Automations"], summary: "Delete an automation", security: user, parameters: [accountId, path("automationId")], responses: { 200: ok("Deleted"), 404: error("Not in this workspace") } },
+  },
+  // ── WhatsApp campaigns ────────────────────────────────────────────────────
+  "/whatsapp/account/{accountId}/broadcast/templates": {
+    get: {
+      tags: ["WhatsApp campaigns"],
+      summary: "Approved Marketing templates",
+      description: "Each template comes with `slots`: what a campaign must fill (header media, header/body variables, dynamic link endings, coupon codes), with a label and Meta's example.",
+      security: user,
+      parameters: [accountId],
+      responses: { 200: ok("Templates with slots") },
+    },
+  },
+  "/whatsapp/account/{accountId}/broadcast/audiences/options": {
+    get: {
+      tags: ["WhatsApp campaigns"],
+      summary: "Sources and tags to pick from",
+      security: user,
+      parameters: [accountId],
+      responses: {
+        200: ok("Options", {
+          type: "object",
+          properties: {
+            doc: {
+              type: "object",
+              properties: {
+                sources: { type: "array", items: { type: "object", properties: { value: { type: "string" }, count: { type: "integer" } } } },
+                tags: { type: "array", items: { type: "object", properties: { value: { type: "string" }, count: { type: "integer" } } } },
+                withPhone: { type: "integer" },
+                optedOut: { type: "integer" },
+              },
+            },
+          },
+        }),
+      },
+    },
+  },
+  "/whatsapp/account/{accountId}/broadcast/audiences/preview": {
+    post: {
+      tags: ["WhatsApp campaigns"],
+      summary: "Count an audience",
+      description: "How many contacts would receive it, how many are left out (opted out, duplicate number) and the estimated cost (WHATSAPP_MARKETING_RATE per delivered message).",
+      security: user,
+      parameters: [accountId],
+      requestBody: { required: true, content: json({ type: "object", properties: { audience: { $ref: "#/components/schemas/WaAudience" } } }) },
+      responses: { 200: ok("Count and cost"), 400: error("Invalid audience", "CAMPAIGN_INVALID") },
+    },
+  },
+  "/whatsapp/account/{accountId}/broadcast/campaigns": {
+    get: {
+      tags: ["WhatsApp campaigns"],
+      summary: "List campaigns",
+      description: "Newest first, with `counts` per status for the tabs.",
+      security: user,
+      parameters: [
+        accountId,
+        { name: "status", in: "query", schema: { type: "string" } },
+        { name: "search", in: "query", schema: { type: "string", maxLength: 80 } },
+        { name: "page", in: "query", schema: { type: "integer", default: 1 } },
+        { name: "limit", in: "query", schema: { type: "integer", default: 20 } },
+      ],
+      responses: {
+        200: ok("Campaigns", {
+          type: "object",
+          properties: {
+            docs: { type: "array", items: { $ref: "#/components/schemas/WaCampaign" } },
+            counts: { type: "object", additionalProperties: { type: "integer" }, example: { DRAFT: 2, COMPLETED: 5 } },
+            pagination: { type: "object" },
+          },
+        }),
+      },
+    },
+    post: {
+      tags: ["WhatsApp campaigns"],
+      summary: "Create a campaign (draft)",
+      security: user,
+      parameters: [accountId],
+      requestBody: {
+        required: true,
+        content: json(
+          { type: "object", required: ["name", "templateName"], properties: { name: { type: "string" }, templateName: { type: "string" }, templateLanguage: { type: "string" }, audience: { $ref: "#/components/schemas/WaAudience" }, variables: { type: "array", items: { $ref: "#/components/schemas/WaCampaignVariable" } } } },
+          { name: "April offer", templateName: "april_offer", templateLanguage: "en", audience: { mode: "filters", filters: { sources: ["website"] } }, variables: [{ key: "body:1", source: "first_name", fallback: "there" }] },
+        ),
+      },
+      responses: { 201: ok("Created", doc("WaCampaign"), 201), 400: error("Invalid field", "CAMPAIGN_INVALID") },
+    },
+  },
+  "/whatsapp/account/{accountId}/broadcast/campaigns/{id}": {
+    get: { tags: ["WhatsApp campaigns"], summary: "One campaign", security: user, parameters: [accountId, path("id")], responses: { 200: ok("Campaign", doc("WaCampaign")), 404: error("Not in this workspace") } },
+    patch: {
+      tags: ["WhatsApp campaigns"],
+      summary: "Edit a draft or scheduled campaign",
+      security: user,
+      parameters: [accountId, path("id")],
+      requestBody: { required: true, content: json({ $ref: "#/components/schemas/WaCampaign" }) },
+      responses: { 200: ok("Saved", doc("WaCampaign")), 400: error("Invalid field or not editable", "CAMPAIGN_INVALID") },
+    },
+    delete: { tags: ["WhatsApp campaigns"], summary: "Delete a campaign", security: user, parameters: [accountId, path("id")], responses: { 200: ok("Deleted"), 404: error("Not in this workspace") } },
+  },
+  "/whatsapp/account/{accountId}/broadcast/campaigns/{id}/send": {
+    post: {
+      tags: ["WhatsApp campaigns"],
+      summary: "Send now",
+      description: "Fails with CAMPAIGN_VARIABLES_MISSING when a template slot isn't filled.",
+      security: user,
+      parameters: [accountId, path("id")],
+      responses: { 200: ok("Queued"), 400: error("Slots not filled", "CAMPAIGN_VARIABLES_MISSING") },
+    },
+  },
+  "/whatsapp/account/{accountId}/broadcast/campaigns/{id}/schedule": {
+    post: {
+      tags: ["WhatsApp campaigns"],
+      summary: "Schedule",
+      security: user,
+      parameters: [accountId, path("id")],
+      requestBody: { required: true, content: json({ type: "object", required: ["scheduledAt"], properties: { scheduledAt: { type: "string", format: "date-time" } } }) },
+      responses: { 200: ok("Scheduled"), 400: error("Time in the past or slots not filled", "CAMPAIGN_VARIABLES_MISSING") },
+    },
+  },
+  "/whatsapp/account/{accountId}/broadcast/campaigns/{id}/resend": {
+    post: {
+      tags: ["WhatsApp campaigns"],
+      summary: "Retry failures",
+      description: "Creates and queues a campaign to the failed recipients whose failure can be retried (not: number not on WhatsApp, opted out).",
+      security: user,
+      parameters: [accountId, path("id")],
+      responses: { 200: ok("Retry campaign", doc("WaCampaign")), 400: error("No retryable failures", "NOTHING_TO_RETRY") },
+    },
+  },
+  "/whatsapp/account/{accountId}/broadcast/campaigns/{id}/retarget": {
+    post: {
+      tags: ["WhatsApp campaigns"],
+      summary: "Follow up on a segment",
+      description: "Creates a draft aimed at one segment of this campaign: unread (sent or delivered, not read), failed (retryable) or no_reply (delivered or read, no reply).",
+      security: user,
+      parameters: [accountId, path("id")],
+      requestBody: { required: true, content: json({ type: "object", required: ["segment"], properties: { segment: { type: "string", enum: ["unread", "failed", "no_reply"] }, templateName: { type: "string" }, templateLanguage: { type: "string" }, name: { type: "string" } } }) },
+      responses: {
+        201: ok("Draft", { type: "object", properties: { doc: { $ref: "#/components/schemas/WaCampaign" }, segmentCount: { type: "integer" } } }, 201),
+        400: error("Nobody in that segment, or the template isn't approved", "SEGMENT_EMPTY"),
+      },
+    },
+  },
+  "/whatsapp/account/{accountId}/broadcast/campaigns/{id}/analytics": {
+    get: {
+      tags: ["WhatsApp campaigns"],
+      summary: "Report",
+      security: user,
+      parameters: [accountId, path("id")],
+      responses: {
+        200: ok("Report", {
+          type: "object",
+          properties: {
+            doc: {
+              type: "object",
+              properties: {
+                campaign: { $ref: "#/components/schemas/WaCampaign" },
+                funnel: { type: "object", properties: { sent: { type: "integer" }, delivered: { type: "integer" }, read: { type: "integer" }, replied: { type: "integer" } } },
+                failureReasons: {
+                  type: "array",
+                  items: { type: "object", properties: { group: { type: "string", example: "invalid_number" }, label: { type: "string" }, hint: { type: "string" }, retryable: { type: "boolean" }, count: { type: "integer" } } },
+                },
+                segments: { type: "object", properties: { unread: { type: "integer" }, failed: { type: "integer" }, no_reply: { type: "integer" } } },
+                cost: { type: "object", properties: { rate: { type: "number" }, currency: { type: "string" }, recipients: { type: "integer" }, total: { type: "number" } } },
+              },
+            },
+          },
+        }),
+      },
+    },
+  },
+  "/whatsapp/account/{accountId}/broadcast/campaigns/{id}/recipients": {
+    get: {
+      tags: ["WhatsApp campaigns"],
+      summary: "Recipients",
+      description: "Failed rows carry a plain-words `reason`.",
+      security: user,
+      parameters: [
+        accountId,
+        path("id"),
+        { name: "status", in: "query", schema: { type: "string", enum: ["SENT", "DELIVERED", "READ", "FAILED"] } },
+        { name: "search", in: "query", schema: { type: "string" }, description: "Name or number" },
+        { name: "page", in: "query", schema: { type: "integer", default: 1 } },
+      ],
+      responses: { 200: ok("Recipients with pagination") },
+    },
+  },
+  "/whatsapp/account/{accountId}/broadcast/test": {
+    post: {
+      tags: ["WhatsApp campaigns"],
+      summary: "Send a test",
+      security: user,
+      parameters: [accountId],
+      requestBody: {
+        required: true,
+        content: json({ type: "object", required: ["phone", "templateName"], properties: { phone: { type: "string", example: "+919876543210" }, templateName: { type: "string" }, templateLanguage: { type: "string" }, variables: { type: "array", items: { $ref: "#/components/schemas/WaCampaignVariable" } } } }),
+      },
+      responses: { 200: ok("Sent"), 400: error("Slots not filled or Meta refused", "CAMPAIGN_VARIABLES_MISSING") },
+    },
   },
 };

@@ -12,6 +12,8 @@ export interface WhatsAppCampaignRecipient extends Document {
   providerMessageId?: string;
   idempotencyKey: string;
   error?: string;
+  /** Meta's error code (or ours, e.g. TEMPLATE_PARAMS_MISSING), for grouping failure reasons. */
+  errorCode?: string;
   queuedAt?: Date;
   sentAt?: Date;
   deliveredAt?: Date;
@@ -54,6 +56,7 @@ const schema = new Schema<WhatsAppCampaignRecipient>(
     providerMessageId: { type: String, index: true, sparse: true },
     idempotencyKey: { type: String, required: true },
     error: String,
+    errorCode: String,
     queuedAt: Date,
     sentAt: Date,
     deliveredAt: Date,

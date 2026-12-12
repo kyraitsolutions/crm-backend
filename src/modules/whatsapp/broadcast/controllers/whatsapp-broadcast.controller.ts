@@ -8,6 +8,8 @@ import {
 } from "../../../../utils/request-context.utils.js";
 import {
   CreateWhatsAppCampaignDto,
+  parseCampaignUpdate,
+  parseRetarget,
   TestWhatsAppCampaignDto,
   UpdateWhatsAppOptInDto,
 } from "../dtos/broadcast.dto.js";
@@ -107,7 +109,7 @@ export class WhatsAppBroadcastController {
         organizationId,
         accountId,
         routeParam(req.params.id),
-        req.body,
+        parseCampaignUpdate(req.body),
       );
       httpResponse(req, res, 200, "Campaign updated", { doc });
     } catch (error) {
@@ -223,6 +225,33 @@ export class WhatsAppBroadcastController {
     }
   };
 
+  retarget = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const context = buildRequestContext(req, routeParam(req.params.accountId));
+      const { segment } = parseRetarget(req.body);
+      const doc = await whatsappBroadcastService.retargetCampaign(
+        {
+          organizationId: String(context.organizationId),
+          accountId: String(context.accountId),
+          userId: String(context.userId),
+        },
+        routeParam(req.params.id),
+        segment,
+      );
+      httpResponse(req, res, 200, "Follow-up campaign created", { doc });
+    } catch (error) {
+      handleRouteError("WhatsAppBroadcastController.retarget", error, next, req);
+    }
+  };
+  audienceOptions = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { accountId } = this.orgAccount(req);
+      const doc = await whatsappBroadcastService.audienceOptions(accountId);
+      httpResponse(req, res, 200, "Audience options", { doc });
+    } catch (error) {
+      handleRouteError("WhatsAppBroadcastController.audienceOptions", error, next, req);
+    }
+  };
   analytics = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { organizationId, accountId } = this.orgAccount(req);

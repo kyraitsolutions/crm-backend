@@ -46,6 +46,7 @@
     "test:inbox": "tsx src/scripts/test/inbox.check.ts",
     "test:lead-form": "tsx src/scripts/test/lead-form.check.ts",
     "test:whatsapp-templates": "tsx src/scripts/test/whatsapp-templates.check.ts",
+    "test:whatsapp-campaigns": "tsx src/scripts/test/whatsapp-campaign.check.ts",
     "test:invitations": "tsx src/scripts/test/invitations.check.ts",
     "test:workspaces": "tsx src/scripts/test/workspaces.check.ts",
     "test:email-compose": "tsx src/scripts/test/email-compose.check.ts",

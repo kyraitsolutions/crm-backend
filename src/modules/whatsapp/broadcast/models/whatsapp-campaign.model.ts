@@ -1,5 +1,6 @@
 import { Document, Schema, Types, model } from "mongoose";
-import { WHATSAPP_CAMPAIGN_STATUS } from "../constants/broadcast.constant.js";
+import { RETARGET_SEGMENTS, WHATSAPP_CAMPAIGN_STATUS } from "../constants/broadcast.constant.js";
+import { VARIABLE_SOURCES, type TCampaignVariable } from "../utils/campaign-template.util.js";
 
 export interface WhatsAppCampaign extends Document {
   organizationId: Types.ObjectId;
@@ -11,10 +12,14 @@ export interface WhatsAppCampaign extends Document {
   templateCategory: string;
   status: string;
   audience: {
-    mode: "contacts" | "filters" | "all";
+    mode: "contacts" | "filters" | "all" | "retarget";
     contactIds: string[];
     filters: Record<string, unknown>;
+    /** mode "retarget": people from an earlier campaign (didn't read / failed / didn't reply). */
+    retarget?: { campaignId: Types.ObjectId | string; segment: string };
   };
+  /** Template variable → contact field or fixed value (see campaign-template.util). */
+  variables: TCampaignVariable[];
   excludeOptedOut: boolean;
   timezone?: string;
   scheduledAt?: Date;
@@ -71,11 +76,36 @@ const schema = new Schema<WhatsAppCampaign>(
     audience: {
       mode: {
         type: String,
-        enum: ["contacts", "filters", "all"],
+        enum: ["contacts", "filters", "all", "retarget"],
         default: "contacts",
       },
       contactIds: { type: [String], default: [] },
       filters: { type: Schema.Types.Mixed, default: {} },
+      retarget: {
+        type: new Schema(
+          {
+            campaignId: { type: Schema.Types.ObjectId, ref: "WhatsAppCampaign" },
+            segment: { type: String, enum: RETARGET_SEGMENTS },
+          },
+          { _id: false },
+        ),
+        default: undefined,
+      },
+    },
+    variables: {
+      type: [
+        new Schema(
+          {
+            key: { type: String, required: true },
+            source: { type: String, enum: VARIABLE_SOURCES, required: true },
+            value: String,
+            fallback: String,
+            filename: String,
+          },
+          { _id: false },
+        ),
+      ],
+      default: [],
     },
     excludeOptedOut: { type: Boolean, default: true },
     timezone: { type: String, default: "UTC" },
