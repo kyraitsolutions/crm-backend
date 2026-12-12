@@ -4,8 +4,11 @@ import { TCreateChatBot } from "../types/chat-bot.type.js";
 import { TQueryParams } from "../types/api-response.type.js";
 
 export class ChatbotRepository {
-  async countDocumentByAccountId(accountId: string): Promise<number> {
-    return await ChatbotModel.countDocuments({ accountId });
+  /** `search` must already be escaped (chatbotSearch). */
+  async countDocumentByAccountId(accountId: string, search = "", extra: Record<string, unknown> = {}): Promise<number> {
+    const filter: Record<string, unknown> = { accountId, ...extra };
+    if (search) filter.$or = [{ name: { $regex: search, $options: "i" } }, { description: { $regex: search, $options: "i" } }];
+    return await ChatbotModel.countDocuments(filter);
   }
   async createChatbot(data: TCreateChatBot) {
     return await ChatbotModel.create(data);
@@ -53,6 +56,7 @@ export class ChatbotRepository {
     accountId: string,
     options: TQueryParams = {},
   ): Promise<any[]> {
+    // `search` must already be escaped (chatbotSearch).
     const { page = 1, limit = 10, search, filters } = options;
     const skip = (page - 1) * limit;
 
@@ -88,6 +92,7 @@ export class ChatbotRepository {
       {
         $match: matchStage,
       },
+      { $sort: { createdAt: -1, _id: -1 } },
       {
         $project: {
           id: "$_id",

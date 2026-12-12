@@ -15,6 +15,9 @@ import {
 } from "../types/api-response.type.js";
 import { buildPagination } from "../utils/paginationBuilder.js";
 import { ActivityLogService } from "./activityLog.service.js";
+import { chatbotSearch } from "../dtos/chat-bot.schema.js";
+
+type TActor = { id?: string; _id?: string; name?: string; firstName?: string; lastName?: string } | undefined;
 
 export class ChatBotService {
   private repo: ChatbotRepository;
@@ -34,42 +37,31 @@ export class ChatBotService {
   async getChatBots(
     accountId: string,
     query: TQueryParams = {},
-  ): Promise<TPaginatedResponse<ChatBotListDto[] | []>> {
-    const { page, limit, search } = query;
+  ): Promise<TPaginatedResponse<ChatBotListDto> & { counts: { total: number; active: number } }> {
+    const page = Number(query.page) || 1;
+    const limit = Number(query.limit) || 50;
+    const search = chatbotSearch(query.search);
 
-    const queryParms = {
-      page,
-      limit,
-      search,
-    };
-
-    let chatbots: any = [];
-    const countDocs = await this.repo.countDocumentByAccountId(accountId);
-    chatbots = await this.repo.findAllByAccountId(accountId, queryParms);
-
-    const chatbotList =
-      chatbots?.map((chatbot: any) => new ChatBotListDto(chatbot)) ?? [];
+    const [totalDocs, total, active, chatbots] = await Promise.all([
+      this.repo.countDocumentByAccountId(accountId, search),
+      this.repo.countDocumentByAccountId(accountId),
+      this.repo.countDocumentByAccountId(accountId, "", { status: true }),
+      this.repo.findAllByAccountId(accountId, { page, limit, search }),
+    ]);
 
     return {
-      docs: chatbotList,
-      pagination: buildPagination({
-        page: 1,
-        limit: 1,
-        totalDocs: countDocs,
-        docsCount: chatbots.length,
-      }),
+      docs: chatbots?.map((chatbot: any) => new ChatBotListDto(chatbot)) ?? [],
+      counts: { total, active },
+      pagination: buildPagination({ page, limit, totalDocs, docsCount: chatbots.length }),
     };
   }
 
   async getChatBotWithFlow(
     accountId: string,
     chatbotId: string,
-  ): Promise<ChatbotWithFlowDto | null> {
-    const chatbotWithFlow = await this.repo.findChatbotWithFlow(
-      accountId,
-      chatbotId,
-    );
-    // return chatbotWithFlow;
+  ): Promise<ChatbotWithFlowDto> {
+    const chatbotWithFlow = await this.repo.findChatbotWithFlow(accountId, chatbotId);
+    if (!chatbotWithFlow) throw HttpError.notFound("Chatbot not found", undefined, "CHATBOT_NOT_FOUND");
     return new ChatbotWithFlowDto(chatbotWithFlow);
   }
 
@@ -79,7 +71,7 @@ export class ChatBotService {
   ): Promise<ResponseChatBotDto | null> {
     const chatbot = await this.repo.findChatbotById(accountId, chatbotId);
     if (!chatbot) {
-      throw HttpError.notFound("Chatbot not Found");
+      throw HttpError.notFound("Chatbot not found", undefined, "CHATBOT_NOT_FOUND");
     }
     return new ResponseChatBotDto(chatbot);
   }
@@ -142,17 +134,13 @@ export class ChatBotService {
   async updateChatBot(
     accountId: string,
     chatbotId: string,
-    updateDto: CreateChatBotDto,
+    update: { $set: Record<string, unknown>; $unset?: Record<string, ""> },
+    user?: TActor,
   ) {
     const existing = await this.repo.findChatbotById(accountId, chatbotId);
-    const result = await this.repo.updateChatbot(
-      accountId,
-      chatbotId,
-      updateDto,
-    );
-    if (!result) {
-      throw HttpError.notFound("Chatbot not found");
-    }
+    if (!existing) throw HttpError.notFound("Chatbot not found", undefined, "CHATBOT_NOT_FOUND");
+    const result = await this.repo.updateChatbot(accountId, chatbotId, update);
+    if (!result) throw HttpError.notFound("Chatbot not found", undefined, "CHATBOT_NOT_FOUND");
     const account = await this.accountRepository.findOne(accountId);
     await this.activityLogService.logUpdate({
       oldDoc: existing,
@@ -161,28 +149,33 @@ export class ChatBotService {
       organizationId: String((account as any)?.organizationId || ""),
       entityType: "chatbot",
       entityId: chatbotId,
-      actor: { type: "user", name: "" },
+      actor: actorOf(this.activityLogService, user),
       metadata: { name: (result as any)?.name },
     });
     return result;
   }
 
-  async deleteChatBot(accountId: string, chatbotId: string): Promise<boolean> {
+  async deleteChatBot(accountId: string, chatbotId: string, user?: TActor): Promise<boolean> {
     const existing = await this.repo.findChatbotById(accountId, chatbotId);
+    if (!existing) throw HttpError.notFound("Chatbot not found", undefined, "CHATBOT_NOT_FOUND");
     const result = await this.repo.deleteChatbotById(accountId, chatbotId);
-    if (!result) {
-      throw HttpError.notFound("Chatbot not Found for this Chatbot Id");
-    }
+    if (!result) throw HttpError.notFound("Chatbot not found", undefined, "CHATBOT_NOT_FOUND");
     const account = await this.accountRepository.findOne(accountId);
     await this.activityLogService.logDelete({
       accountId,
       organizationId: String((account as any)?.organizationId || ""),
       entityType: "chatbot",
       entityId: chatbotId,
-      actor: { type: "user", name: "" },
+      actor: actorOf(this.activityLogService, user),
       metadata: { name: (existing as any)?.name },
       deletedData: existing,
     });
     return true;
   }
+}
+
+function actorOf(log: ActivityLogService, user: TActor) {
+  const id = String(user?.id ?? user?._id ?? "");
+  if (!id) return { type: "user" as const, name: "" };
+  return log.userActor({ id, name: user?.name ?? [user?.firstName, user?.lastName].filter(Boolean).join(" ") });
 }

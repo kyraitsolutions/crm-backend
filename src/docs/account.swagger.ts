@@ -200,7 +200,7 @@ export const accountSwaggerPaths = {
     get: {
       tags: ["Account Chatbots"],
       summary: "List chatbots",
-      description: "Requires `chatbots.view`.",
+      description: "Newest first, with `counts` { total, active }. Search matches name or description. Requires `chatbots.view`.",
       security: bearerAuth,
       parameters: [
         accountIdParam,
@@ -212,7 +212,7 @@ export const accountSwaggerPaths = {
         {
           name: "limit",
           in: "query",
-          schema: { type: "integer", default: 10 },
+          schema: { type: "integer", default: 50, maximum: 100 },
         },
         {
           name: "search",
@@ -229,6 +229,7 @@ export const accountSwaggerPaths = {
                 type: "object",
                 properties: {
                   docs: { type: "array", items: { type: "object" } },
+                  counts: { type: "object", properties: { total: { type: "integer" }, active: { type: "integer" } } },
                   pagination: { type: "object" },
                 },
               }),
@@ -243,7 +244,7 @@ export const accountSwaggerPaths = {
     post: {
       tags: ["Account Chatbots"],
       summary: "Create chatbot",
-      description: "Requires `chatbots.create`.",
+      description: "Only `name` is required (up to 80 characters); missing settings get defaults. Colours are #RGB / #RRGGBB, the avatar link http(s). Invalid fields: 400 `CHATBOT_INVALID`. Requires `chatbots.create` and a free chatbot slot in the plan.",
       security: bearerAuth,
       parameters: [accountIdParam],
       requestBody: {
@@ -256,6 +257,7 @@ export const accountSwaggerPaths = {
       },
       responses: {
         201: { description: "Chatbot created successfully" },
+        400: { description: "Invalid field (CHATBOT_INVALID)" },
       },
     },
   },
@@ -283,7 +285,7 @@ export const accountSwaggerPaths = {
     put: {
       tags: ["Account Chatbots"],
       summary: "Update chatbot",
-      description: "Requires `chatbots.edit`.",
+      description: "Changes only the fields sent, e.g. `{ \"status\": false }`, `{ \"flowId\": \"…\" }` (empty or null detaches the flow) or `{ \"theme\": { \"brandColor\": \"#E11D48\" } }`. Requires `chatbots.edit`.",
       security: bearerAuth,
       parameters: [
         accountIdParam,
@@ -304,6 +306,8 @@ export const accountSwaggerPaths = {
       },
       responses: {
         200: { description: "Chatbot updated successfully" },
+        400: { description: "Invalid field or nothing to change (CHATBOT_INVALID)" },
+        404: { description: "Not in this workspace (CHATBOT_NOT_FOUND)" },
       },
     },
     delete: {
@@ -322,6 +326,7 @@ export const accountSwaggerPaths = {
       ],
       responses: {
         200: { description: "Chatbot deleted successfully" },
+        404: { description: "Not in this workspace (CHATBOT_NOT_FOUND)" },
       },
     },
   },

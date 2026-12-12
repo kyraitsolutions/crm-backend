@@ -3,7 +3,7 @@ import mongoose, { Schema, model } from "mongoose";
 const chatbotSchema = new Schema(
   {
     name: { type: String, required: true },
-    description: { type: String, required: true },
+    description: { type: String, default: "" },
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
     accountId: { type: Schema.Types.ObjectId, ref: "Account", required: false },
     status: { type: Boolean, default: true },

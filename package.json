@@ -26,6 +26,7 @@
     "test:company": "tsx src/scripts/test/company.check.ts",
     "test:configuration": "tsx src/scripts/test/configuration.check.ts",
     "test:webhook": "tsx src/scripts/test/webhook.check.ts",
+    "test:chatbot": "tsx src/scripts/test/chatbot.check.ts",
     "test:docs": "tsx src/scripts/test/docs.check.ts",
     "test:media": "tsx src/scripts/test/media.check.ts",
     "test:data": "tsx src/scripts/test/data.check.ts",

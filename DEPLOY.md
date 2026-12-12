@@ -110,6 +110,11 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
   (`accountId` + `createdAt`, for the marketing Overview) builds by itself on first boot; on a
   large recipients collection, start the deploy at a quiet hour. A duplicate
   `providerMessageId` index declaration was removed from the code (the index itself stays).
+- Chatbots (`fix/chatbot`): no migration. The old signed-in routes `GET/PUT/DELETE /api/chatbot/:id`
+  and `POST /api/chatbot/:accountId` are **removed** (they had no workspace check and could read,
+  reset or delete another company's chatbot). The Kyra app never used them; the website widget's
+  public `GET /api/chatbot/:accountId/:chatbotId/flow` is unchanged. If any other tool called the
+  removed routes, move it to `/api/account/:accountId/chatbot(s)`.
 - Never point a local `npm run dev:worker` / `dev:all` at production Redis: it would pick up live
   campaign and WhatsApp jobs.
 
