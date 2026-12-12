@@ -58,10 +58,67 @@ export const kyraSwaggerTags = [
     name: "WhatsApp campaigns",
     description:
       "Send an approved Marketing template to a chosen audience, follow delivery, reads and replies, retry failures and follow up on segments. Needs the WhatsApp messaging feature and whatsappMarketing.view / create / edit / delete / send.",
+  },  {
+    name: "Email templates",
+    description:
+      "Saved emails of a workspace to start campaigns and automations from, with how each one performed. Needs the Email marketing feature and emailMarketing.view / create / edit / delete.",
   },
 ];
 
 export const kyraSwaggerSchemas = {
+  EmailTemplateInput: {
+    type: "object",
+    required: ["name", "subject", "html"],
+    properties: {
+      name: { type: "string", maxLength: 120, example: "Diwali offer" },
+      subject: { type: "string", maxLength: 200, example: "20% off this Diwali" },
+      preheader: { type: "string", maxLength: 200 },
+      html: { type: "string", maxLength: 400000, description: "Cleaned on save (scripts and unsafe attributes removed)" },
+      text: { type: "string" },
+      category: {
+        type: "string",
+        enum: ["general", "promotion", "offer", "newsletter", "welcome", "follow-up", "event", "marketing", "transactional", "lead-response", "thank-you", "notification", "onboarding", "reminder"],
+        default: "general",
+      },
+      tags: { type: "array", maxItems: 20, items: { type: "string", maxLength: 40 } },
+      status: { type: "string", enum: ["draft", "active", "archived"], default: "active" },
+    },
+  },
+  EmailTemplate: {
+    type: "object",
+    properties: {
+      id: { type: "string" },
+      name: { type: "string" },
+      subject: { type: "string" },
+      preheader: { type: "string" },
+      html: { type: "string" },
+      category: { type: "string" },
+      status: { type: "string" },
+      version: { type: "integer" },
+      lastUsedAt: { type: "string", format: "date-time", nullable: true },
+      updatedAt: { type: "string", format: "date-time" },
+      stats: {
+        type: "object",
+        description: "Combined results of the campaigns made from it. Rates are % of delivered (or sent) mail; null before any send.",
+        properties: {
+          campaigns: { type: "integer" },
+          sent: { type: "integer" },
+          delivered: { type: "integer" },
+          opened: { type: "integer" },
+          clicked: { type: "integer" },
+          bounced: { type: "integer" },
+          unsubscribed: { type: "integer" },
+          openRate: { type: "number", nullable: true, example: 42.5 },
+          clickRate: { type: "number", nullable: true, example: 6.1 },
+        },
+      },
+      automations: {
+        type: "array",
+        description: "Automations with a send step that uses it",
+        items: { type: "object", properties: { id: { type: "string" }, name: { type: "string" }, status: { type: "string" } } },
+      },
+    },
+  },
   WebhookToken: {
     type: "object",
     properties: {
@@ -830,6 +887,56 @@ export const kyraSwaggerPaths = {
         content: json({ type: "object", required: ["phone", "templateName"], properties: { phone: { type: "string", example: "+919876543210" }, templateName: { type: "string" }, templateLanguage: { type: "string" }, variables: { type: "array", items: { $ref: "#/components/schemas/WaCampaignVariable" } } } }),
       },
       responses: { 200: ok("Sent"), 400: error("Slots not filled or Meta refused", "CAMPAIGN_VARIABLES_MISSING") },
+    },
+  },
+  "/email-marketing/{accountId}/templates": {
+    get: {
+      tags: ["Email templates"],
+      summary: "List templates with results",
+      description: "This workspace's templates, newest edit first. Each has `stats` (campaigns made from it and their sent / opened / clicked totals and rates), `automations` using it and `lastUsedAt`.",
+      security: user,
+      parameters: [accountId],
+      responses: { 200: ok("Templates", { type: "object", properties: { docs: { type: "array", items: { $ref: "#/components/schemas/EmailTemplate" } } } }) },
+    },
+    post: {
+      tags: ["Email templates"],
+      summary: "Create a template",
+      security: user,
+      parameters: [accountId],
+      requestBody: { required: true, content: json({ $ref: "#/components/schemas/EmailTemplateInput" }) },
+      responses: { 200: ok("Created", doc("EmailTemplate")), 400: error("Missing name, subject or email; unknown category; too large", "EMAIL_TEMPLATE_INVALID") },
+    },
+  },
+  "/email-marketing/{accountId}/templates/{templateId}": {
+    patch: {
+      tags: ["Email templates"],
+      summary: "Update a template",
+      description: "Send only the fields that change. Each save adds 1 to `version`.",
+      security: user,
+      parameters: [accountId, path("templateId", "Template id")],
+      requestBody: { required: true, content: json({ $ref: "#/components/schemas/EmailTemplateInput" }) },
+      responses: {
+        200: ok("Updated", doc("EmailTemplate")),
+        400: error("Invalid or empty update", "EMAIL_TEMPLATE_INVALID"),
+        404: error("Not a template of this workspace", "EMAIL_TEMPLATE_NOT_FOUND"),
+      },
+    },
+    delete: {
+      tags: ["Email templates"],
+      summary: "Delete a template",
+      description: "Campaigns and automations made from it keep their own copy of the email.",
+      security: user,
+      parameters: [accountId, path("templateId", "Template id")],
+      responses: { 200: ok("Deleted"), 404: error("Not a template of this workspace", "EMAIL_TEMPLATE_NOT_FOUND") },
+    },
+  },
+  "/email-marketing/{accountId}/templates/{templateId}/duplicate": {
+    post: {
+      tags: ["Email templates"],
+      summary: "Make a copy",
+      security: user,
+      parameters: [accountId, path("templateId", "Template id")],
+      responses: { 200: ok("Copy created", doc("EmailTemplate")), 404: error("Not a template of this workspace", "EMAIL_TEMPLATE_NOT_FOUND") },
     },
   },
 };

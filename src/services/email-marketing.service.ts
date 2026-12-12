@@ -8,6 +8,10 @@ import { EmailSuppressionModel } from "../models/email-suppression.model.js";
 import { EmailEventModel } from "../models/email-event.model.js";
 import { EmailTrackingLinkModel } from "../models/email-tracking-link.model.js";
 import { EmailTemplateModel } from "../models/emailTemplate.js";
+import { EmailAutomationModel } from "../models/email-automation.model.js";
+import { parseEmailTemplateCreate, parseEmailTemplateUpdate } from "../dtos/email-template.schema.js";
+import { isObjectId } from "../dtos/chatflow.schema.js";
+import { templateStats } from "../utils/email-template-stats.js";
 import { Organization } from "../models/organization.model.js";
 import { HttpError } from "../utils/http.error.js";
 import logger from "../utils/logger.js";
@@ -47,6 +51,10 @@ import { classifyBounce, SOFT_BOUNCE_LIMIT } from "../utils/email-bounce.js";
 import { emailClientOf } from "../utils/email-client.js";
 import { escapeRegex } from "../dtos/lead-list.dto.js";
 import { emailGroupsService } from "./email-groups.service.js";
+
+
+const latestDate = (...dates: (Date | null | undefined)[]) =>
+  dates.filter((d): d is Date => !!d).sort((a, b) => +new Date(b) - +new Date(a))[0] ?? null;
 
 export class EmailMarketingService {
   private subscriptionService = new SubscriptionService();
@@ -273,10 +281,9 @@ export class EmailMarketingService {
 
     // A campaign starts from a template or from HTML written in the campaign editor.
     const template = payload.templateId
-      ? await EmailTemplateModel.findOne({
-          _id: payload.templateId,
-          $or: [{ accountId: context.accountId }, { organizationId: context.organizationId }],
-        })
+      ? isObjectId(payload.templateId)
+        ? await EmailTemplateModel.findOne({ _id: payload.templateId, accountId: context.accountId })
+        : null
       : null;
     if (payload.templateId && !template) {
       throw HttpError.notFound("Email template not found");
@@ -335,6 +342,9 @@ export class EmailMarketingService {
         ? { type: "user", id: context.userId as any, name: "" }
         : { type: "system", name: "Email Marketing" },
     });
+    if (template) {
+      await EmailTemplateModel.updateOne({ _id: template._id }, { $set: { lastUsedAt: new Date() } });
+    }
 
     return campaign.toJSON();
   }
@@ -1062,95 +1072,146 @@ export class EmailMarketingService {
     return { id, email: doc.email };
   }
 
-  async listTemplates(accountId: string, organizationId: string) {
-    const docs = await EmailTemplateModel.find({
-      $or: [{ accountId }, { organizationId }],
-    }).sort({ createdAt: -1 });
-    return docs.map((doc) => ({ ...doc.toJSON(), id: String(doc._id) }));
+  /**
+   * Templates of this workspace, newest edit first, each with how it has been used: campaigns made
+   * from it (with their combined results), automations that send it and when it was last used.
+   * Before, the list also showed every other workspace's templates in the organisation.
+   */
+  async listTemplates(accountId: string, _organizationId?: string) {
+    const docs = await EmailTemplateModel.find({ accountId }).select("-design").sort({ updatedAt: -1 }).lean();
+    const ids = docs.map((doc) => doc._id);
+    const [campaignStats, automations] = await Promise.all([
+      ids.length
+        ? EmailCampaignModel.aggregate<{
+            _id: Types.ObjectId;
+            campaigns: number;
+            sent: number;
+            delivered: number;
+            opened: number;
+            clicked: number;
+            bounced: number;
+            unsubscribed: number;
+            lastUsedAt: Date | null;
+          }>([
+            { $match: { accountId: new Types.ObjectId(accountId), templateId: { $in: ids } } },
+            {
+              $group: {
+                _id: "$templateId",
+                campaigns: { $sum: 1 },
+                sent: { $sum: "$sentCount" },
+                delivered: { $sum: "$deliveredCount" },
+                opened: { $sum: "$openedCount" },
+                clicked: { $sum: "$clickedCount" },
+                bounced: { $sum: "$bouncedCount" },
+                unsubscribed: { $sum: "$unsubscribedCount" },
+                lastUsedAt: { $max: { $ifNull: ["$startedAt", "$createdAt"] } },
+              },
+            },
+          ])
+        : [],
+      ids.length
+        ? EmailAutomationModel.find({ accountId, "steps.templateId": { $in: ids.map(String) } })
+            .select("name status steps.templateId")
+            .lean()
+        : [],
+    ]);
+    const byTemplate = new Map(campaignStats.map((row) => [String(row._id), row]));
+    return docs.map((doc) => {
+      const id = String(doc._id);
+      const row = byTemplate.get(id);
+      const usedBy = automations
+        .filter((a) => (a.steps ?? []).some((step) => step.templateId === id))
+        .map((a) => ({ id: String(a._id), name: a.name, status: a.status }));
+      const stats = templateStats(row);
+      return {
+        ...doc,
+        _id: undefined,
+        __v: undefined,
+        id,
+        category: doc.category || "general",
+        lastUsedAt: latestDate(doc.lastUsedAt, row?.lastUsedAt),
+        stats,
+        automations: usedBy,
+      };
+    });
   }
 
-  /** Only the fields a user edits; ownership, versions and timestamps stay server-side. */
-  private templateFields(payload: any) {
-    const out: Record<string, unknown> = {};
-    for (const key of ["name", "subject", "preheader", "text", "category", "tags", "status", "thumbnail"]) {
-      if (payload?.[key] !== undefined) out[key] = payload[key];
-    }
-    if (typeof payload?.html === "string") {
-      if (payload.html.length > 400_000) throw HttpError.badRequest("The template is too large (400 KB max)");
-      out.html = cleanDesignedEmailHtml(payload.html);
-    }
-    if (out.status !== undefined && !["draft", "active", "archived"].includes(String(out.status))) delete out.status;
-    return out;
-  }
-
-  async createTemplate(accountId: string, organizationId: string, payload: any, userId?: string) {
+  async createTemplate(accountId: string, organizationId: string, payload: unknown, userId?: string, userName?: string) {
+    const fields = parseEmailTemplateCreate(payload);
     const doc = await EmailTemplateModel.create({
-      ...this.templateFields(payload),
+      ...fields,
+      html: cleanDesignedEmailHtml(fields.html),
       accountId,
       organizationId,
       createdBy: userId,
-      status: payload.status || "active",
     });
     await this.activityLogService.logCreate({
       accountId,
       organizationId,
       entityType: "email_template",
       entityId: String(doc._id),
-      actor: this.activityLogService.userActor({ id: userId }),
+      actor: this.activityLogService.userActor({ id: userId, name: userName }),
       metadata: { name: doc.name, subject: doc.subject },
     });
-    return doc.toJSON();
+    return { ...doc.toJSON(), id: String(doc._id) };
   }
 
-  async updateTemplate(accountId: string, id: string, payload: any) {
-    const existing = await EmailTemplateModel.findOne({ _id: id, accountId });
-    const doc = await EmailTemplateModel.findOneAndUpdate(
-      { _id: id, accountId },
-      { $set: this.templateFields(payload) },
-      { new: true, runValidators: true },
-    );
-    if (!doc) throw HttpError.notFound("Template not found");
+  private async ownTemplate(accountId: string, id: string) {
+    if (!isObjectId(id)) throw HttpError.notFound("Template not found", undefined, "EMAIL_TEMPLATE_NOT_FOUND");
+    const doc = await EmailTemplateModel.findOne({ _id: id, accountId });
+    if (!doc) throw HttpError.notFound("Template not found", undefined, "EMAIL_TEMPLATE_NOT_FOUND");
+    return doc;
+  }
+
+  async updateTemplate(accountId: string, id: string, payload: unknown, actor?: { id?: string; name?: string }) {
+    const fields = parseEmailTemplateUpdate(payload);
+    const existing = await this.ownTemplate(accountId, id);
+    const before = existing.toJSON();
+    existing.set({ ...fields, ...(fields.html !== undefined ? { html: cleanDesignedEmailHtml(fields.html) } : {}) });
+    existing.version = (existing.version || 1) + 1;
+    await existing.save();
     await this.activityLogService.logUpdate({
-      oldDoc: existing?.toJSON?.() || existing,
-      newDoc: doc.toJSON(),
+      oldDoc: before,
+      newDoc: existing.toJSON(),
       accountId,
-      organizationId: String((doc as any).organizationId || ""),
+      organizationId: String(existing.organizationId || ""),
       entityType: "email_template",
       entityId: id,
-      actor: { type: "user", name: "" },
-      metadata: { name: doc.name },
+      actor: this.activityLogService.userActor(actor),
+      metadata: { name: existing.name },
     });
-    return doc.toJSON();
+    return { ...existing.toJSON(), id };
   }
 
-  async deleteTemplate(accountId: string, id: string) {
-    const existing = await EmailTemplateModel.findOne({ _id: id, accountId });
-    await EmailTemplateModel.deleteOne({ _id: id, accountId });
-    if (existing) {
-      await this.activityLogService.logDelete({
-        accountId,
-        organizationId: String((existing as any).organizationId || ""),
-        entityType: "email_template",
-        entityId: id,
-        actor: { type: "user", name: "" },
-        metadata: { name: existing.name },
-        deletedData: { name: existing.name, subject: existing.subject },
-      });
-    }
-    return { deleted: true };
+  async deleteTemplate(accountId: string, id: string, actor?: { id?: string; name?: string }) {
+    const existing = await this.ownTemplate(accountId, id);
+    await EmailTemplateModel.deleteOne({ _id: existing._id, accountId });
+    await this.activityLogService.logDelete({
+      accountId,
+      organizationId: String(existing.organizationId || ""),
+      entityType: "email_template",
+      entityId: id,
+      actor: this.activityLogService.userActor(actor),
+      metadata: { name: existing.name },
+      deletedData: { name: existing.name, subject: existing.subject },
+    });
+    return { deleted: true, id, name: existing.name };
   }
 
-  async duplicateTemplate(accountId: string, id: string) {
-    const doc = await EmailTemplateModel.findOne({ _id: id, accountId });
-    if (!doc) throw HttpError.notFound("Template not found");
+  async duplicateTemplate(accountId: string, id: string, userId?: string) {
+    const doc = await this.ownTemplate(accountId, id);
+    const { _id, createdAt, updatedAt, lastUsedAt, ...rest } = doc.toObject();
+    void _id;
+    void createdAt;
+    void updatedAt;
+    void lastUsedAt;
     const copy = await EmailTemplateModel.create({
-      ...doc.toObject(),
-      _id: undefined,
-      name: `${doc.name} copy`,
-      createdAt: undefined,
-      updatedAt: undefined,
+      ...rest,
+      name: `${doc.name} copy`.slice(0, 120),
+      version: 1,
+      createdBy: userId || rest.createdBy,
     });
-    return copy.toJSON();
+    return { ...copy.toJSON(), id: String(copy._id) };
   }
 
   async handleProviderEvent(input: {

@@ -9,6 +9,11 @@ import { routeParam } from "../utils/route-param.js";
 import { isSnsUrl, verifySnsMessage } from "../utils/sns-verify.js";
 
 export class EmailMarketingController {
+  private actorOf(req: Request) {
+    const user = req.user as { id?: string; _id?: unknown; name?: string; userName?: string } | undefined;
+    return { id: user?.id ? String(user.id) : user?._id ? String(user._id) : undefined, name: user?.name || user?.userName || "" };
+  }
+
   private orgAccount(req: Request) {
     const organizationId = asEntityId(req.user?.organizationId);
     const accountId = String(routeParam(req.params.accountId) || "");
@@ -240,6 +245,7 @@ export class EmailMarketingController {
         String(context.organizationId),
         req.body,
         String(context.userId),
+        this.actorOf(req).name,
       );
       httpResponse(req, res, 200, "Template created", { doc });
     } catch (error) {
@@ -254,6 +260,7 @@ export class EmailMarketingController {
         accountId,
         routeParam(req.params.templateId),
         req.body,
+        this.actorOf(req),
       );
       httpResponse(req, res, 200, "Template updated", { doc });
     } catch (error) {
@@ -267,6 +274,7 @@ export class EmailMarketingController {
       const doc = await emailMarketingService.deleteTemplate(
         accountId,
         routeParam(req.params.templateId),
+        this.actorOf(req),
       );
       httpResponse(req, res, 200, "Template deleted", { doc });
     } catch (error) {
@@ -280,6 +288,7 @@ export class EmailMarketingController {
       const doc = await emailMarketingService.duplicateTemplate(
         accountId,
         routeParam(req.params.templateId),
+        this.actorOf(req).id,
       );
       httpResponse(req, res, 200, "Template duplicated", { doc });
     } catch (error) {

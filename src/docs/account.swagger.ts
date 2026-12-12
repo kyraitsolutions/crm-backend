@@ -809,29 +809,6 @@ export const accountSwaggerPaths = {
     },
   },
 
-  "/account/webhook": {
-    post: {
-      tags: ["Account AI"],
-      summary: "AI template webhook",
-      description: "Public webhook that generates template content.",
-      requestBody: {
-        content: {
-          "application/json": {
-            schema: {
-              type: "object",
-              properties: {
-                aiPrompt: { type: "string" },
-              },
-            },
-          },
-        },
-      },
-      responses: {
-        200: { description: "Template content created successfully" },
-      },
-    },
-  },
-
   "/account/{accountId}/campaigns/start": {
     post: {
       tags: ["Account Campaigns"],

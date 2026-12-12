@@ -34,6 +34,7 @@
     "test:password-reset": "tsx src/scripts/test/password-reset.check.ts",
     "test:phone": "tsx src/scripts/test/phone.check.ts",
     "test:email-marketing": "tsx src/scripts/test/email-marketing.check.ts",
+    "test:email-template": "tsx src/scripts/test/email-template.check.ts",
     "test:notification-resolver": "tsx src/modules/notifications/tests/preference-resolver.check.ts",
     "test:notification-source": "tsx src/modules/notifications/tests/source.util.check.ts",
     "test:notification-email": "tsx src/modules/notifications/tests/notification-email.check.ts",

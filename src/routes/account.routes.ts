@@ -295,11 +295,15 @@ export class AccountRouter {
     this.router.post(
       "/:accountId/template",
       AuthMiddleware.authenticate,
+      accountGuard("params"),
+      requirePermission("emailMarketing.create"),
       this.emailController.createTemplate.bind(this.emailController),
     );
     this.router.get(
       "/:accountId/templates",
       AuthMiddleware.authenticate,
+      accountGuard("params"),
+      requirePermission("emailMarketing.view"),
       this.emailController.getTemplates.bind(this.emailController),
     );
 
@@ -310,11 +314,8 @@ export class AccountRouter {
     this.router.post(
       "/:accountId/ai-template",
       AuthMiddleware.authenticate,
-      this.aiController.createTemplateContent.bind(this.aiController),
-    );
-    this.router.post(
-      "/webhook",
-      // AuthMiddleware.authenticate,
+      accountGuard("params"),
+      requirePermission("emailMarketing.create"),
       this.aiController.createTemplateContent.bind(this.aiController),
     );
 

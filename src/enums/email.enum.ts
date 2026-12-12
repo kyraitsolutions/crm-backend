@@ -9,4 +9,11 @@ export enum TemplateCategory {
   NOTIFICATION = "notification",
   ONBOARDING = "onboarding",
   REMINDER = "reminder",
+
+  // Offered by the template editor (older values above stay for existing templates).
+  GENERAL = "general",
+  PROMOTION = "promotion",
+  OFFER = "offer",
+  WELCOME = "welcome",
+  EVENT = "event",
 }
