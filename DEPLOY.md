@@ -115,6 +115,11 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
   reset or delete another company's chatbot). The Kyra app never used them; the website widget's
   public `GET /api/chatbot/:accountId/:chatbotId/flow` is unchanged. If any other tool called the
   removed routes, move it to `/api/account/:accountId/chatbot(s)`.
+- Chatflows (`fix/chatbot`): no migration. The old `PUT/DELETE /api/chatflow/:chatflowId` now check
+  the flow's own workspace (they matched any company's flow) and accept only name, description,
+  status, nodes and edges. Deleting a flow now detaches it from chatbots and switches off WhatsApp
+  auto-reply that used it. Deploy the frontend soon after: it moves to the
+  `/chatflow/:accountId/flow/:chatflowId` addresses (the old ones keep working meanwhile).
 - Never point a local `npm run dev:worker` / `dev:all` at production Redis: it would pick up live
   campaign and WhatsApp jobs.
 

@@ -3,6 +3,7 @@ import { ChatFlowController } from "../controllers/chatflow.controller.js";
 import { AuthMiddleware } from "../middleware/index.js";
 import { requirePermission } from "../middleware/authorization.middleware.js";
 
+/** Chatflows (Automation › Chatflows and the flow editor). Every route is scoped to a workspace. */
 export class ChatFlowRouter {
   public router: Router;
   private chatFlowController: ChatFlowController;
@@ -12,49 +13,20 @@ export class ChatFlowRouter {
     this.initializeRoutes();
   }
   private initializeRoutes(): void {
-    this.router.post(
-      "/:accountId/create",
-      AuthMiddleware.authenticate,
-      requirePermission("chatbots.create"),
-      this.chatFlowController.createChatbotFlow.bind(this.chatFlowController),
-    );
+    const c = this.chatFlowController;
+    const auth = AuthMiddleware.authenticate;
 
-    this.router.post(
-      "/:accountId/generate",
-      AuthMiddleware.authenticate,
-      requirePermission("chatbots.create"),
-      this.chatFlowController.generateChatFlow.bind(this.chatFlowController),
-    );
+    this.router.post("/:accountId/create", auth, requirePermission("chatbots.create"), c.createChatbotFlow.bind(c));
+    this.router.post("/:accountId/generate", auth, requirePermission("chatbots.create"), c.generateChatFlow.bind(c));
+    this.router.get("/:accountId", auth, requirePermission("chatbots.view"), c.getAllChatFlowByAccountId.bind(c));
+    this.router.get("/:accountId/flow/:chatflowId", auth, requirePermission("chatbots.view"), c.getChatFlowById.bind(c));
+    this.router.put("/:accountId/flow/:chatflowId", auth, requirePermission("chatbots.edit"), c.updateChatFlow.bind(c));
+    this.router.delete("/:accountId/flow/:chatflowId", auth, requirePermission("chatbots.delete"), c.deleteChatFlowById.bind(c));
+    this.router.post("/:accountId/flow/:chatflowId/duplicate", auth, requirePermission("chatbots.create"), c.duplicateChatFlow.bind(c));
 
-    this.router.get(
-      "/:accountId",
-      AuthMiddleware.authenticate,
-      requirePermission("chatbots.view"),
-      this.chatFlowController.getAllChatFlowByAccountId.bind(
-        this.chatFlowController,
-      ),
-    );
-
-    this.router.get(
-      "/:accountId/flow/:chatflowId",
-      AuthMiddleware.authenticate,
-      requirePermission("chatbots.view"),
-      this.chatFlowController.getChatFlowById.bind(this.chatFlowController),
-    );
-
-    this.router.put(
-      "/:chatflowId",
-      AuthMiddleware.authenticate,
-      requirePermission("chatbots.edit"),
-      this.chatFlowController.updateChatFlow.bind(this.chatFlowController),
-    );
-
-    this.router.delete(
-      "/:chatflowId",
-      AuthMiddleware.authenticate,
-      requirePermission("chatbots.delete"),
-      this.chatFlowController.deleteChatFlowById.bind(this.chatFlowController),
-    );
+    // Old addresses used by the current app: the flow's own workspace is looked up first, then checked.
+    this.router.put("/:chatflowId", auth, c.resolveFlowAccount.bind(c), requirePermission("chatbots.edit"), c.updateChatFlow.bind(c));
+    this.router.delete("/:chatflowId", auth, c.resolveFlowAccount.bind(c), requirePermission("chatbots.delete"), c.deleteChatFlowById.bind(c));
   }
 
   public getRouter(): Router {

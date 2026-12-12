@@ -27,6 +27,7 @@ export const swaggerSpec = {
     ...kyraSwaggerTags,
     { name: "Accounts", description: "Workspace account CRUD and access" },
     { name: "Account Chatbots", description: "Chatbots under an account" },
+    { name: "Chatflows", description: "Conversation flows used by chatbots and WhatsApp auto-reply" },
     { name: "Account Forms", description: "Lead forms under an account" },
     { name: "Account Leads", description: "Leads under an account" },
     { name: "Account Analytics", description: "Overview dashboard and search" },
