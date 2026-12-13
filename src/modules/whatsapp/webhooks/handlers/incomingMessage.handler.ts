@@ -21,7 +21,6 @@ import type {
   TWhatsAppWebhookContact,
 } from "../types/index.js";
 import { MessageModel } from "../../../../models/messages.model.js";
-import { emitToAccount } from "../../../../config/wsServer/wsEmitter.js";
 
 const SKIP_AUTOMATION_TYPES = new Set(["reaction", "unsupported", ""]);
 

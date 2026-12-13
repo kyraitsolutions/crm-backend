@@ -24,7 +24,6 @@ import { USAGE_METRIC } from "../constants/subscription.constant.js";
 import { emitToAccount } from "../config/wsServer/wsEmitter.js";
 import { WEBSOCKET_EVENTS } from "../constants/wsEvent.constants.js";
 import { asEntityId } from "../utils/request-context.utils.js";
-import { staffAlertService } from "../modules/notifications/index.js";
 
 const BATCH_SIZE = 1000;
 const OBJECT_ID_RE = /^[a-f\d]{24}$/i;
