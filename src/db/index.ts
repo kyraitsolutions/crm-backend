@@ -1,11 +1,24 @@
+import dns from "node:dns";
 import mongoose from "mongoose";
 import { config } from "../config/index.js";
 import { ContactModel } from "../models/contact.model.js";
 import { syncNotificationEventTypes } from "../modules/notifications/services/sync-event-types.service.js";
 import logger from "../utils/logger.js";
 
+/**
+ * mongodb+srv:// needs a DNS SRV lookup. Some machines (VPN / local DNS proxy)
+ * give Node only 127.0.0.1, which refuses SRV queries. Fall back to public DNS then.
+ */
+function useWorkingDnsForSrv() {
+  const onlyLoopback = dns.getServers().every((server) => server.startsWith("127.") || server === "::1");
+  if (config.db.url.startsWith("mongodb+srv://") && onlyLoopback) {
+    dns.setServers(["8.8.8.8", "1.1.1.1"]);
+  }
+}
+
 export async function initDB() {
   try {
+    useWorkingDnsForSrv();
     await mongoose.connect(config.db.url);
     try {
       const indexes = await ContactModel.collection.indexes();

@@ -22,6 +22,7 @@ import { otpService } from "../container.js";
 import logger from "../utils/logger.js";
 import redisClient from "../config/redis.js";
 import { config } from "../config/index.js";
+import { OAuth2Client } from "google-auth-library";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Same rules as the sign-up form (Figma "Create account"): 8+ chars, upper + lower,
@@ -416,6 +417,52 @@ export class UserService {
 
     logger.info("Password reset completed", { userId: user.id });
     return { email: user.email };
+  }
+
+  // ─── Sign in with Google (mobile app) ───────────────────────────────────────
+  // The app signs in with Google natively and sends the ID token. We check it
+  // was issued for our Web client (GOOGLE_CLIENT_ID), then reply exactly like
+  // password login: { ...user, token }.
+  private googleTokenVerifier = new OAuth2Client();
+
+  async loginWithGoogleIdToken(idToken: string): Promise<UserDto> {
+    if (!idToken) throw HttpError.badRequest("Google ID token is required");
+    if (!config.google.clientId) {
+      throw HttpError.badRequest("Google sign-in is not configured", undefined, "GOOGLE_NOT_CONFIGURED");
+    }
+
+    let payload;
+    try {
+      const ticket = await this.googleTokenVerifier.verifyIdToken({
+        idToken,
+        audience: config.google.clientId,
+      });
+      payload = ticket.getPayload();
+    } catch (error) {
+      logger.warn("Google ID token rejected", {
+        error: error instanceof Error ? error.message : String(error),
+      });
+      throw HttpError.unauthorized("Google sign-in failed", undefined, "GOOGLE_TOKEN_INVALID");
+    }
+
+    if (!payload?.sub || !payload.email || payload.email_verified !== true) {
+      throw HttpError.unauthorized("Google sign-in failed", undefined, "GOOGLE_TOKEN_INVALID");
+    }
+
+    const googleUser = await this.findOrCreateGoogleUser({
+      id: payload.sub,
+      displayName: payload.name ?? "",
+      name: { givenName: payload.given_name ?? "", familyName: payload.family_name ?? "" },
+      emails: [{ value: payload.email }],
+      photos: payload.picture ? [{ value: payload.picture }] : [],
+    });
+
+    const user = await this.userRepository.findByEmail(googleUser.email);
+    if (!user) throw HttpError.notFound("User not found");
+
+    const userDto = new UserDto(user as any);
+    const token = JwtUtil.sign({ userId: user.id as string, email: user.email });
+    return { ...userDto, token };
   }
 
   async findOrCreateGoogleUser(
