@@ -35,6 +35,9 @@ export class UserAggregateService {
     ]);
 
     const organization = orgDetails ? orgDetails?.organizationId : null;
+    // A deactivated member keeps signing in but the app shows them as inactive.
+    const membershipActive =
+      orgDetails && typeof (orgDetails as any).isActive === "boolean" ? (orgDetails as any).isActive : true;
 
     const orgId =
       (organization as any)?.id ||
