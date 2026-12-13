@@ -1,17 +1,36 @@
 import { NextFunction, Request, Response } from "express";
 import { handleRouteError } from "../utils/asyncHandler.js";
 import { ENV } from "../constants/index.js";
+import { config } from "../config/index.js";
+import redisClient from "../config/redis.js";
+import { HttpError } from "../utils/http.error.js";
 import { LoginDto, RegisterDto } from "../dtos/index.js";
 import { OrganizationMember } from "../models/organizationMember.model.js";
 
-import { userAggregateService, userProfileService, userService } from "../container.js";
+import { userAggregateService, userService } from "../container.js";
 import httpResponse from "../utils/http.response.js";
 import { TRole } from "../types/roles-permissions.type.js";
-import { UpdateUserProfileDto } from "../dtos/userprofile.dto.js";
+import { buildProfileUpdate } from "../dtos/profile-update.dto.js";
+import { UserProfileModel } from "../models/userProfile.model.js";
 
 export class UserController {
   register = async (req: Request,res: Response,next: NextFunction): Promise<void> => {
     try {
+      // Sign-ups per IP per hour (REGISTER_MAX_PER_HOUR, default 10). Fails open.
+      const ip = String(req.ip || req.socket?.remoteAddress || "unknown");
+      try {
+        const count = await redisClient.incrementRateLimit(`register:ip:${ip}`, 60 * 60 * 1000);
+        if (count > config.auth.registerMaxPerHour) {
+          throw HttpError.tooManyRequests(
+            "Too many sign-ups from this network. Try again later.",
+            undefined,
+            "REGISTER_RATE_LIMITED",
+          );
+        }
+      } catch (error) {
+        if (error instanceof HttpError) throw error;
+      }
+
       const registerDto = new RegisterDto(req.body);
       const result = await userService.register(registerDto);
 
@@ -37,39 +56,72 @@ export class UserController {
     }
   };
 
-  forgotPassword=async(req:Request,res:Response,next:NextFunction):Promise<void>=>{
+  requestLoginOTP = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const {email}=req.body;
-      const result=await userService.forgotPassword(email)
-      httpResponse(req, res, 201, "Password sent successfully", {
-        doc: result
+      const email = typeof req.body?.email === "string" ? req.body.email.trim() : "";
+      await userService.requestLoginOTP(email);
+      // Same reply whether or not the email is registered.
+      httpResponse(req, res, 200, "If this email has a Kyra account, a sign-in code is on its way", {
+        doc: {},
       });
     } catch (error) {
       handleRouteError("UserController", error, next, req);
     }
-  }
-  verifyOTP=async(req:Request,res:Response,next:NextFunction):Promise<void>=>{
+  };
+
+  verifyLoginOTP = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const {email,otp}=req.body;
-      const result=await userService.verifyOTP(email,otp)
-      httpResponse(req, res, 201, "Password sent successfully", {
-        doc: result
+      const email = typeof req.body?.email === "string" ? req.body.email.trim() : "";
+      const otp = typeof req.body?.otp === "string" ? req.body.otp.trim() : "";
+      const result = await userService.verifyLoginOTP(email, otp);
+      httpResponse(req, res, 200, "User logged in successfully", { doc: result });
+    } catch (error) {
+      handleRouteError("UserController", error, next, req);
+    }
+  };
+
+  // Response shapes (201, doc) are unchanged for clients already in production.
+  forgotPassword = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const email = typeof req.body?.email === "string" ? req.body.email : "";
+      await userService.forgotPassword(email);
+      // Same reply whether or not the email is registered.
+      httpResponse(req, res, 201, "If this email has a Kyra account, a reset link is on its way", {
+        doc: {},
       });
     } catch (error) {
       handleRouteError("UserController", error, next, req);
     }
-  }
-  resetPassword=async(req:Request,res:Response,next:NextFunction):Promise<void>=>{
+  };
+
+  verifyOTP = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const {resetToken,newPassword}=req.body;
-      const result=await userService.resetPassword(resetToken,newPassword);
-      httpResponse(req, res, 201, "Password sent successfully", {
-        doc: result
-      });
+      const { email, otp } = req.body ?? {};
+      const resetToken = await userService.verifyOTP(email, otp);
+      httpResponse(req, res, 201, "Code verified", { doc: resetToken });
     } catch (error) {
       handleRouteError("UserController", error, next, req);
     }
-  }
+  };
+
+  checkResetToken = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const result = await userService.checkResetToken(req.body?.resetToken);
+      httpResponse(req, res, 200, "Reset link is valid", { doc: result });
+    } catch (error) {
+      handleRouteError("UserController", error, next, req);
+    }
+  };
+
+  resetPassword = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { resetToken, newPassword } = req.body ?? {};
+      const result = await userService.resetPassword(resetToken, newPassword);
+      httpResponse(req, res, 201, "Password updated", { doc: result });
+    } catch (error) {
+      handleRouteError("UserController", error, next, req);
+    }
+  };
 
   googleCallback = async (req: Request,res: Response,next: NextFunction): Promise<void> => {
     try {
@@ -154,26 +206,17 @@ export class UserController {
   };
 
   
-  updateProfile = async (req: Request,res: Response,next: NextFunction): Promise<void> => {
+  updateProfile = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const userId = (req.user as any).id;
-      const payload={
-        ...req.body,
-        userId:userId,
-        address:{
-          city:req.body?.city,
-          state:req.body?.state,
-          country:req.body?.country,
-          pincode:req.body?.pincode,
-          addressLine1:req.body?.addressLine1,
-          addressLine2:req.body?.addressLine2,
-        },
-        profilePicture:req.body?.avatar
-      }
-      const updateDto = new UpdateUserProfileDto(payload);
-      const updatedUser = await userProfileService.update(userId, updateDto);
+      const set = buildProfileUpdate(req.body);
+      const updatedUser = Object.keys(set).length
+        ? await UserProfileModel.findOneAndUpdate({ userId }, { $set: set }, { new: true }).lean()
+        : await UserProfileModel.findOne({ userId }).lean();
+      if (!updatedUser) throw HttpError.notFound("Profile not found.", undefined, "PROFILE_NOT_FOUND");
+      const { _id, ...doc } = updatedUser as Record<string, unknown>;
       httpResponse(req, res, 200, "User profile updated successfully", {
-        doc: updatedUser,
+        doc: { ...doc, id: _id },
       });
     } catch (error) {
       handleRouteError("UserController", error, next, req);

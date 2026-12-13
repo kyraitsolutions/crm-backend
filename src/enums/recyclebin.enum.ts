@@ -5,4 +5,5 @@ export enum RecycleBinType {
   WEBFORM = "webform",
   WHATSAPP = "whatsapp",
   CONVERSATION = "conversation",
+  MEDIA = "media",
 }

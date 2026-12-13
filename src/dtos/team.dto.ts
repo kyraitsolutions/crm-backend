@@ -1,3 +1,5 @@
+import { HttpError } from "../utils/http.error.js";
+
 export class TeamMemberDto {
   id: string;
   userId: string;
@@ -43,42 +45,31 @@ export class CreateTeamMemberDto {
       roleId: string;
     }[];
   }) {
-    const ALLOWED_FIELDS = [
-      "firstName",
-      "lastName",
-      "email",
-      "roleId",
-      "accounts",
-    ];
-
-    const unknownFields = Object.keys(data).filter(
-      (key) => !ALLOWED_FIELDS.includes(key),
-    );
-
+    // HttpError (400), not Error (500): these are caller mistakes.
+    const ALLOWED_FIELDS = ["firstName", "lastName", "email", "roleId", "accounts"];
+    const unknownFields = Object.keys(data ?? {}).filter((key) => !ALLOWED_FIELDS.includes(key));
     if (unknownFields.length) {
-      throw new Error(`Unknown fields: ${unknownFields.join(", ")}`);
+      throw HttpError.badRequest(`Unknown fields: ${unknownFields.join(", ")}`, undefined, "TEAM_INVALID");
     }
 
-    if (!data?.email) {
-      throw new Error("Email is required");
+    const email = String(data?.email ?? "").trim().toLowerCase();
+    if (!email) throw HttpError.badRequest("Email is required", undefined, "TEAM_INVALID");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+      throw HttpError.badRequest("Enter a valid email", undefined, "TEAM_INVALID");
     }
-    if (!data?.firstName) {
-      throw new Error("First name is required");
+    const firstName = String(data?.firstName ?? "").trim();
+    if (!firstName) throw HttpError.badRequest("First name is required", undefined, "TEAM_INVALID");
+
+    if (!Array.isArray(data?.accounts)) {
+      throw HttpError.badRequest("Accounts must be an array", undefined, "TEAM_INVALID");
     }
-
-    if (!Array.isArray(data?.accounts))
-      throw new Error("Accounts must be a array");
-
-    if (
-      !data?.accounts?.length ||
-      data?.accounts?.some((acc) => !acc.accountId || !acc.roleId)
-    ) {
-      throw new Error("Accounts are required wiht accountId and roleId");
+    if (!data.accounts.length || data.accounts.some((acc) => !acc?.accountId || !acc?.roleId)) {
+      throw HttpError.badRequest("Accounts are required with accountId and roleId", undefined, "TEAM_INVALID");
     }
 
-    this.firstName = data.firstName;
-    this.lastName = data.lastName;
-    this.email = data.email;
+    this.firstName = firstName.slice(0, 60);
+    this.lastName = String(data.lastName ?? "").trim().slice(0, 60) || undefined;
+    this.email = email;
     this.roleId = data.roleId;
     this.accounts = data.accounts;
   }

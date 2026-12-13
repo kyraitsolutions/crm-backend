@@ -1,3 +1,4 @@
+import type { TTemplateStatusCounts } from "../repositories/whatsapp-template.repository.js";
 import axios from "axios";
 import { config } from "../../../../config/index.js";
 import { IntegrationProvider } from "../../../../models/integration.model.js";
@@ -24,19 +25,17 @@ export class WhatsAppTemplateService {
   async getTemplates(
     accountId: string,
     query: TQueryParams = {},
-  ): Promise<TPaginatedResponse<{ docs: TTemplate }>> {
+  ): Promise<TPaginatedResponse<{ docs: TTemplate }> & { counts: TTemplateStatusCounts }> {
     if (!accountId) throw new Error("AccountId is required");
 
     const res = await this.templateRepository.findAll(accountId, query);
 
-    // console.log(res.docs[0]?.id)
-
     return {
       docs: res.docs as any[],
-
+      counts: res.counts,
       pagination: buildPagination({
-        page: 1,
-        limit: query.limit,
+        page: res.page,
+        limit: res.limit,
         docsCount: res.docs.length,
         totalDocs: res.total,
       }),
@@ -51,7 +50,6 @@ export class WhatsAppTemplateService {
     );
 
 
-    console.log(exists)
 
     if (exists) {
       throw new Error("Template with this name already exists.");

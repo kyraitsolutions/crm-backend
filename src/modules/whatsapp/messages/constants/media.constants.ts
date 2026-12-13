@@ -23,8 +23,11 @@ export const WHATSAPP_MEDIA = {
       "audio/mpeg",
       "audio/mp4",
       "audio/ogg",
+      // Browser recordings: converted to OGG Opus before upload (media.service).
       "audio/webm",
       "audio/wav",
+      "audio/x-wav",
+      "audio/x-pn-wav",
     ],
   },
 

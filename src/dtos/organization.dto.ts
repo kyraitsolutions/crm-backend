@@ -96,6 +96,7 @@ export class OrganizationResponseDto {
   taxId?: string;
   companySize?: string;
   currency?: string;
+  useCases?: string[];
   createdBy: string;
   terms?: string;
   slug?:string;
@@ -116,7 +117,9 @@ export class OrganizationResponseDto {
     this.phone = data.phone;
     this.createdBy = data.createdBy;
     this.terms = data.terms;
-    this.companySize = data.companySize;
+    // Stored as `size`; older documents may have neither.
+    this.companySize = data.companySize ?? data.size;
+    this.useCases = data.useCases;
     this.currency = data.currency;
     this.taxId = data.taxId;
     this.privacyPolicy = data.privacyPolicy;
@@ -134,6 +137,7 @@ export class CreateOrganizationMemberDto {
   invitedBy: string;
   isActive?: boolean;
   roleId: string;
+  inviteStatus?: "PENDING" | "ACCEPTED" | "DECLINED";
 
   constructor(data: {
     userId: string;
@@ -141,14 +145,17 @@ export class CreateOrganizationMemberDto {
     invitedBy: string;
     isActive?: boolean;
     roleId: string;
+    inviteStatus?: "PENDING" | "ACCEPTED" | "DECLINED";
   }) {
     if (!data.userId) throw new Error("userId is required");
     if (!data.organizationId) throw new Error("organizationId is required");
     if (!data.roleId) throw new Error("roleId is required");
 
     this.userId = data.userId;
-    this.invitedBy = data.userId;
+    // Was `data.userId`: every member was recorded as having invited themselves.
+    this.invitedBy = data.invitedBy;
     this.isActive = data?.isActive;
+    if (data.inviteStatus) this.inviteStatus = data.inviteStatus;
     this.organizationId = data.organizationId;
     this.roleId = data.roleId;
   }

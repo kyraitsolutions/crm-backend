@@ -1,3 +1,4 @@
+import { cleanDesignedEmailHtml } from "../utils/html-sanitize.js";
 import crypto from "crypto";
 import { Types } from "mongoose";
 import { ContactModel } from "../models/contact.model.js";
@@ -7,6 +8,10 @@ import { EmailSuppressionModel } from "../models/email-suppression.model.js";
 import { EmailEventModel } from "../models/email-event.model.js";
 import { EmailTrackingLinkModel } from "../models/email-tracking-link.model.js";
 import { EmailTemplateModel } from "../models/emailTemplate.js";
+import { EmailAutomationModel } from "../models/email-automation.model.js";
+import { parseEmailTemplateCreate, parseEmailTemplateUpdate } from "../dtos/email-template.schema.js";
+import { isObjectId } from "../dtos/chatflow.schema.js";
+import { templateStats } from "../utils/email-template-stats.js";
 import { Organization } from "../models/organization.model.js";
 import { HttpError } from "../utils/http.error.js";
 import logger from "../utils/logger.js";
@@ -41,6 +46,15 @@ import {
 import { marketingEmailProvider } from "../providers/email.provider.js";
 import { ENV } from "../constants/env.constants.js";
 import { buildPagination } from "../utils/paginationBuilder.js";
+import { EmailHealthModel } from "../models/email-group.model.js";
+import { classifyBounce, SOFT_BOUNCE_LIMIT } from "../utils/email-bounce.js";
+import { emailClientOf } from "../utils/email-client.js";
+import { escapeRegex } from "../dtos/lead-list.dto.js";
+import { emailGroupsService } from "./email-groups.service.js";
+
+
+const latestDate = (...dates: (Date | null | undefined)[]) =>
+  dates.filter((d): d is Date => !!d).sort((a, b) => +new Date(b) - +new Date(a))[0] ?? null;
 
 export class EmailMarketingService {
   private subscriptionService = new SubscriptionService();
@@ -92,19 +106,26 @@ export class EmailMarketingService {
   ) {
     const page = Math.max(Number(query.page) || 1, 1);
     const limit = Math.min(Number(query.limit) || 20, 100);
-    const filter: Record<string, unknown> = { organizationId, accountId };
+    // Automation emails have their own hidden campaign rows; they aren't listed here.
+    const base: Record<string, unknown> = { organizationId, accountId, automationId: { $exists: false } };
+    const filter: Record<string, unknown> = { ...base };
     if (query.status && query.status !== "ALL") filter.status = query.status;
     if (query.search) {
-      filter.name = { $regex: query.search, $options: "i" };
+      filter.name = { $regex: escapeRegex(String(query.search)), $options: "i" };
     }
-    const [docs, totalDocs] = await Promise.all([
+    const [docs, totalDocs, statusRows] = await Promise.all([
       EmailCampaignModel.find(filter)
         .sort({ createdAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit),
       EmailCampaignModel.countDocuments(filter),
+      EmailCampaignModel.aggregate<{ _id: string; n: number }>([
+        { $match: { ...base, organizationId: new Types.ObjectId(organizationId), accountId: new Types.ObjectId(accountId) } },
+        { $group: { _id: "$status", n: { $sum: 1 } } },
+      ]),
     ]);
     return {
+      counts: Object.fromEntries(statusRows.map((r) => [r._id, r.n])),
       docs: docs.map((doc) => ({
         ...doc.toJSON(),
         rates: campaignRates(doc),
@@ -258,41 +279,47 @@ export class EmailMarketingService {
       USAGE_METRIC.EMAIL_CAMPAIGNS,
     );
 
-    if (!payload.templateId) {
+    // A campaign starts from a template or from HTML written in the campaign editor.
+    const template = payload.templateId
+      ? isObjectId(payload.templateId)
+        ? await EmailTemplateModel.findOne({ _id: payload.templateId, accountId: context.accountId })
+        : null
+      : null;
+    if (payload.templateId && !template) {
+      throw HttpError.notFound("Email template not found");
+    }
+    const html = cleanDesignedEmailHtml(String(payload.html || template?.html || ""));
+    if (!html.trim()) {
       throw HttpError.badRequest(
-        "Select an email template before creating a campaign",
+        "Write the email or pick a template before creating a campaign",
         undefined,
         EMAIL_ERROR.INVALID_EMAIL_CONTENT,
       );
     }
-    const template = await EmailTemplateModel.findOne({
-      _id: payload.templateId,
-      $or: [{ accountId: context.accountId }, { organizationId: context.organizationId }],
-    });
-    if (!template) {
-      throw HttpError.notFound("Email template not found");
+    if (!String(payload.subject || template?.subject || "").trim()) {
+      throw HttpError.badRequest("Add a subject line", undefined, EMAIL_ERROR.INVALID_EMAIL_CONTENT);
     }
-    if (!template.html) {
-      throw HttpError.badRequest("The selected template has no body");
+    if (html.length > 400_000) {
+      throw HttpError.badRequest("The email is too large (400 KB max)", undefined, EMAIL_ERROR.INVALID_EMAIL_CONTENT);
     }
 
-    const html = String(template.html);
     const campaign = await EmailCampaignModel.create({
       organizationId: context.organizationId,
       accountId: context.accountId,
-      name: payload.name || template.name || "Untitled campaign",
-      subject: payload.subject || template.subject,
-      previewText: payload.previewText || template.preheader || "",
+      name: payload.name || template?.name || "Untitled campaign",
+      subject: payload.subject || template?.subject || "",
+      previewText: payload.previewText || template?.preheader || "",
       fromName: payload.fromName || "Kyra CRM",
       fromEmail: normalizeEmail(payload.fromEmail || ENV.SMTP.FROM_EMAIL),
       replyTo: payload.replyTo ? normalizeEmail(payload.replyTo) : undefined,
       html,
       text: payload.text || "",
-      templateId: template._id,
+      templateId: template?._id,
       audience: {
         mode: payload.audience?.mode || "all",
         contactIds: payload.audience?.contactIds || [],
         leadIds: payload.audience?.leadIds || [],
+        groupIds: payload.audience?.groupIds || [],
         filters: payload.audience?.filters || {},
       },
       timezone: payload.timezone || "UTC",
@@ -315,6 +342,9 @@ export class EmailMarketingService {
         ? { type: "user", id: context.userId as any, name: "" }
         : { type: "system", name: "Email Marketing" },
     });
+    if (template) {
+      await EmailTemplateModel.updateOne({ _id: template._id }, { $set: { lastUsedAt: new Date() } });
+    }
 
     return campaign.toJSON();
   }
@@ -354,6 +384,7 @@ export class EmailMarketingService {
       if (payload[key] !== undefined) (campaign as any)[key] = payload[key];
     }
     if (payload.fromEmail) campaign.fromEmail = normalizeEmail(payload.fromEmail);
+    if (typeof payload.html === "string") campaign.html = cleanDesignedEmailHtml(payload.html);
     await campaign.save();
     return campaign.toJSON();
   }
@@ -384,7 +415,7 @@ export class EmailMarketingService {
   async previewAudience(
     organizationId: string,
     accountId: string,
-    audience: { mode?: string; leadIds?: string[]; filters?: Record<string, any> },
+    audience: { mode?: string; leadIds?: string[]; groupIds?: string[]; filters?: Record<string, any> },
   ) {
     const candidates = await this.resolveAudience(accountId, audience);
     const { unique } = dedupeRecipients(candidates);
@@ -866,8 +897,30 @@ export class EmailMarketingService {
     const page = Math.max(Number(query.page) || 1, 1);
     const limit = Math.min(Number(query.limit) || 25, 100);
     const filter: Record<string, unknown> = { campaignId: id, organizationId };
-    if (query.status && query.status !== "ALL") filter.status = query.status;
-    if (query.search) filter.email = { $regex: query.search, $options: "i" };
+    // Filters by what happened, not by the latest status: someone who clicked also opened.
+    const has = (field: string) => ({ [field]: { $exists: true, $ne: null } });
+    const BY_EVENT: Record<string, Record<string, unknown>> = {
+      delivered: has("deliveredAt"),
+      opened: has("openedAt"),
+      clicked: has("clickedAt"),
+      not_opened: { sentAt: { $exists: true, $ne: null }, openedAt: null, bouncedAt: null },
+      bounced: { $or: [has("bouncedAt"), { status: EMAIL_RECIPIENT_STATUS.BOUNCED }] },
+      hard_bounce: { bounceKind: "hard" },
+      soft_bounce: { bounceKind: "soft" },
+      unsubscribed: { $or: [has("unsubscribedAt"), { status: EMAIL_RECIPIENT_STATUS.UNSUBSCRIBED }] },
+      failed: { status: { $in: [EMAIL_RECIPIENT_STATUS.FAILED, EMAIL_RECIPIENT_STATUS.SKIPPED] } },
+      pending: { status: { $in: [EMAIL_RECIPIENT_STATUS.PENDING, EMAIL_RECIPIENT_STATUS.QUEUED] } },
+    };
+    const status = String(query.status ?? "");
+    if (BY_EVENT[status]) Object.assign(filter, BY_EVENT[status]);
+    else if (status && status !== "ALL") filter.status = status;
+    if (query.search) {
+      const re = { $regex: escapeRegex(String(query.search).slice(0, 100)), $options: "i" };
+      const or = [{ email: re }, { name: re }];
+      if (filter.$or) filter.$and = [{ $or: filter.$or as unknown[] }, { $or: or }];
+      else filter.$or = or;
+      if (filter.$and) delete filter.$or;
+    }
     const [docs, totalDocs] = await Promise.all([
       EmailCampaignRecipientModel.find(filter)
         .sort({ createdAt: -1 })
@@ -881,7 +934,7 @@ export class EmailMarketingService {
     };
   }
 
-  async trackOpen(token: string) {
+  async trackOpen(token: string, userAgent?: string) {
     const resolved = await this.resolveTrackingRef(token, "open");
     if (!resolved) {
       logger.warn("TRACKING_OPEN_INVALID", { token: String(token || "").slice(0, 24) });
@@ -891,10 +944,10 @@ export class EmailMarketingService {
       campaignId: resolved.campaignId,
       recipientId: resolved.recipientId,
     });
-    await this.applyEngagement(resolved.campaignId, resolved.recipientId, EMAIL_EVENT_TYPE.OPENED);
+    await this.applyEngagement(resolved.campaignId, resolved.recipientId, EMAIL_EVENT_TYPE.OPENED, undefined, userAgent);
   }
 
-  async trackClick(token: string) {
+  async trackClick(token: string, userAgent?: string) {
     const resolved = await this.resolveTrackingRef(token, "click");
     if (!resolved) return "/";
     await this.applyEngagement(
@@ -902,6 +955,7 @@ export class EmailMarketingService {
       resolved.recipientId,
       EMAIL_EVENT_TYPE.CLICKED,
       resolved.url,
+      userAgent,
     );
     return resolved.url || "/";
   }
@@ -949,19 +1003,26 @@ export class EmailMarketingService {
     return { email: recipient.email };
   }
 
-  async listSuppression(organizationId: string, query: { page?: number; search?: string }) {
+  async listSuppression(organizationId: string, query: { page?: number; search?: string; reason?: string }) {
     const page = Math.max(Number(query.page) || 1, 1);
     const limit = 50;
     const filter: Record<string, unknown> = { organizationId };
-    if (query.search) filter.email = { $regex: query.search, $options: "i" };
-    const [docs, totalDocs] = await Promise.all([
+    if (query.search) filter.email = { $regex: escapeRegex(String(query.search).slice(0, 100)), $options: "i" };
+    const reasons = Object.values(EMAIL_SUPPRESSION_REASON) as string[];
+    if (query.reason && reasons.includes(String(query.reason))) filter.reason = String(query.reason);
+    const [docs, totalDocs, byReason] = await Promise.all([
       EmailSuppressionModel.find(filter)
         .sort({ createdAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit),
       EmailSuppressionModel.countDocuments(filter),
+      EmailSuppressionModel.aggregate<{ _id: string; n: number }>([
+        { $match: { organizationId: new Types.ObjectId(organizationId) } },
+        { $group: { _id: "$reason", n: { $sum: 1 } } },
+      ]),
     ]);
     return {
+      counts: Object.fromEntries(byReason.map((r) => [r._id, r.n])),
       docs: docs.map((doc) => doc.toJSON()),
       pagination: buildPagination({ page, limit, totalDocs, docsCount: docs.length }),
     };
@@ -970,95 +1031,187 @@ export class EmailMarketingService {
   async addSuppression(
     organizationId: string,
     email: string,
-    reason = EMAIL_SUPPRESSION_REASON.UNSUBSCRIBED,
+    reason: string = EMAIL_SUPPRESSION_REASON.UNSUBSCRIBED,
   ) {
     const normalized = normalizeEmail(email);
     if (!isValidEmailFormat(normalized)) {
       throw HttpError.badRequest("Invalid email");
     }
+    const safeReason = (Object.values(EMAIL_SUPPRESSION_REASON) as string[]).includes(String(reason))
+      ? String(reason)
+      : EMAIL_SUPPRESSION_REASON.UNSUBSCRIBED;
     const doc = await EmailSuppressionModel.findOneAndUpdate(
       { organizationId, email: normalized },
-      { $set: { reason, source: "manual" } },
+      { $set: { reason: safeReason, source: "manual" } },
       { upsert: true, new: true },
     );
     return doc?.toJSON();
   }
 
-  async listTemplates(accountId: string, organizationId: string) {
-    const docs = await EmailTemplateModel.find({
-      $or: [{ accountId }, { organizationId }],
-    }).sort({ createdAt: -1 });
-    return docs.map((doc) => ({ ...doc.toJSON(), id: String(doc._id) }));
+  /**
+   * Lets an address be emailed again (e.g. the mailbox was fixed after a bounce). People who
+   * unsubscribed or reported spam themselves can't be put back: that would ignore their choice.
+   */
+  async removeSuppression(organizationId: string, id: string) {
+    if (!Types.ObjectId.isValid(id)) throw HttpError.notFound("Not on the list");
+    const doc = await EmailSuppressionModel.findOne({ _id: id, organizationId });
+    if (!doc) throw HttpError.notFound("Not on the list");
+    const personal = [EMAIL_SUPPRESSION_REASON.UNSUBSCRIBED, EMAIL_SUPPRESSION_REASON.SPAM_COMPLAINT] as string[];
+    if (personal.includes(doc.reason) && doc.source !== "manual") {
+      throw HttpError.badRequest(
+        "This person unsubscribed or reported spam, so they can't be emailed again unless they sign up again.",
+        undefined,
+        "SUPPRESSION_LOCKED",
+      );
+    }
+    await EmailHealthModel.updateOne(
+      { organizationId, email: doc.email },
+      { $set: { softBounces: 0, hardBounce: false } },
+    );
+    await doc.deleteOne();
+    return { id, email: doc.email };
   }
 
-  async createTemplate(accountId: string, organizationId: string, payload: any, userId?: string) {
+  /**
+   * Templates of this workspace, newest edit first, each with how it has been used: campaigns made
+   * from it (with their combined results), automations that send it and when it was last used.
+   * Before, the list also showed every other workspace's templates in the organisation.
+   */
+  async listTemplates(accountId: string, _organizationId?: string) {
+    const docs = await EmailTemplateModel.find({ accountId }).select("-design").sort({ updatedAt: -1 }).lean();
+    const ids = docs.map((doc) => doc._id);
+    const [campaignStats, automations] = await Promise.all([
+      ids.length
+        ? EmailCampaignModel.aggregate<{
+            _id: Types.ObjectId;
+            campaigns: number;
+            sent: number;
+            delivered: number;
+            opened: number;
+            clicked: number;
+            bounced: number;
+            unsubscribed: number;
+            lastUsedAt: Date | null;
+          }>([
+            { $match: { accountId: new Types.ObjectId(accountId), templateId: { $in: ids } } },
+            {
+              $group: {
+                _id: "$templateId",
+                campaigns: { $sum: 1 },
+                sent: { $sum: "$sentCount" },
+                delivered: { $sum: "$deliveredCount" },
+                opened: { $sum: "$openedCount" },
+                clicked: { $sum: "$clickedCount" },
+                bounced: { $sum: "$bouncedCount" },
+                unsubscribed: { $sum: "$unsubscribedCount" },
+                lastUsedAt: { $max: { $ifNull: ["$startedAt", "$createdAt"] } },
+              },
+            },
+          ])
+        : [],
+      ids.length
+        ? EmailAutomationModel.find({ accountId, "steps.templateId": { $in: ids.map(String) } })
+            .select("name status steps.templateId")
+            .lean()
+        : [],
+    ]);
+    const byTemplate = new Map(campaignStats.map((row) => [String(row._id), row]));
+    return docs.map((doc) => {
+      const id = String(doc._id);
+      const row = byTemplate.get(id);
+      const usedBy = automations
+        .filter((a) => (a.steps ?? []).some((step) => step.templateId === id))
+        .map((a) => ({ id: String(a._id), name: a.name, status: a.status }));
+      const stats = templateStats(row);
+      return {
+        ...doc,
+        _id: undefined,
+        __v: undefined,
+        id,
+        category: doc.category || "general",
+        lastUsedAt: latestDate(doc.lastUsedAt, row?.lastUsedAt),
+        stats,
+        automations: usedBy,
+      };
+    });
+  }
+
+  async createTemplate(accountId: string, organizationId: string, payload: unknown, userId?: string, userName?: string) {
+    const fields = parseEmailTemplateCreate(payload);
     const doc = await EmailTemplateModel.create({
-      ...payload,
+      ...fields,
+      html: cleanDesignedEmailHtml(fields.html),
       accountId,
       organizationId,
       createdBy: userId,
-      status: payload.status || "active",
     });
     await this.activityLogService.logCreate({
       accountId,
       organizationId,
       entityType: "email_template",
       entityId: String(doc._id),
-      actor: this.activityLogService.userActor({ id: userId }),
+      actor: this.activityLogService.userActor({ id: userId, name: userName }),
       metadata: { name: doc.name, subject: doc.subject },
     });
-    return doc.toJSON();
+    return { ...doc.toJSON(), id: String(doc._id) };
   }
 
-  async updateTemplate(accountId: string, id: string, payload: any) {
-    const existing = await EmailTemplateModel.findOne({ _id: id, accountId });
-    const doc = await EmailTemplateModel.findOneAndUpdate(
-      { _id: id, accountId },
-      payload,
-      { new: true },
-    );
-    if (!doc) throw HttpError.notFound("Template not found");
+  private async ownTemplate(accountId: string, id: string) {
+    if (!isObjectId(id)) throw HttpError.notFound("Template not found", undefined, "EMAIL_TEMPLATE_NOT_FOUND");
+    const doc = await EmailTemplateModel.findOne({ _id: id, accountId });
+    if (!doc) throw HttpError.notFound("Template not found", undefined, "EMAIL_TEMPLATE_NOT_FOUND");
+    return doc;
+  }
+
+  async updateTemplate(accountId: string, id: string, payload: unknown, actor?: { id?: string; name?: string }) {
+    const fields = parseEmailTemplateUpdate(payload);
+    const existing = await this.ownTemplate(accountId, id);
+    const before = existing.toJSON();
+    existing.set({ ...fields, ...(fields.html !== undefined ? { html: cleanDesignedEmailHtml(fields.html) } : {}) });
+    existing.version = (existing.version || 1) + 1;
+    await existing.save();
     await this.activityLogService.logUpdate({
-      oldDoc: existing?.toJSON?.() || existing,
-      newDoc: doc.toJSON(),
+      oldDoc: before,
+      newDoc: existing.toJSON(),
       accountId,
-      organizationId: String((doc as any).organizationId || ""),
+      organizationId: String(existing.organizationId || ""),
       entityType: "email_template",
       entityId: id,
-      actor: { type: "user", name: "" },
-      metadata: { name: doc.name },
+      actor: this.activityLogService.userActor(actor),
+      metadata: { name: existing.name },
     });
-    return doc.toJSON();
+    return { ...existing.toJSON(), id };
   }
 
-  async deleteTemplate(accountId: string, id: string) {
-    const existing = await EmailTemplateModel.findOne({ _id: id, accountId });
-    await EmailTemplateModel.deleteOne({ _id: id, accountId });
-    if (existing) {
-      await this.activityLogService.logDelete({
-        accountId,
-        organizationId: String((existing as any).organizationId || ""),
-        entityType: "email_template",
-        entityId: id,
-        actor: { type: "user", name: "" },
-        metadata: { name: existing.name },
-        deletedData: { name: existing.name, subject: existing.subject },
-      });
-    }
-    return { deleted: true };
+  async deleteTemplate(accountId: string, id: string, actor?: { id?: string; name?: string }) {
+    const existing = await this.ownTemplate(accountId, id);
+    await EmailTemplateModel.deleteOne({ _id: existing._id, accountId });
+    await this.activityLogService.logDelete({
+      accountId,
+      organizationId: String(existing.organizationId || ""),
+      entityType: "email_template",
+      entityId: id,
+      actor: this.activityLogService.userActor(actor),
+      metadata: { name: existing.name },
+      deletedData: { name: existing.name, subject: existing.subject },
+    });
+    return { deleted: true, id, name: existing.name };
   }
 
-  async duplicateTemplate(accountId: string, id: string) {
-    const doc = await EmailTemplateModel.findOne({ _id: id, accountId });
-    if (!doc) throw HttpError.notFound("Template not found");
+  async duplicateTemplate(accountId: string, id: string, userId?: string) {
+    const doc = await this.ownTemplate(accountId, id);
+    const { _id, createdAt, updatedAt, lastUsedAt, ...rest } = doc.toObject();
+    void _id;
+    void createdAt;
+    void updatedAt;
+    void lastUsedAt;
     const copy = await EmailTemplateModel.create({
-      ...doc.toObject(),
-      _id: undefined,
-      name: `${doc.name} copy`,
-      createdAt: undefined,
-      updatedAt: undefined,
+      ...rest,
+      name: `${doc.name} copy`.slice(0, 120),
+      version: 1,
+      createdBy: userId || rest.createdBy,
     });
-    return copy.toJSON();
+    return { ...copy.toJSON(), id: String(copy._id) };
   }
 
   async handleProviderEvent(input: {
@@ -1129,34 +1282,16 @@ export class EmailMarketingService {
           eventType: EMAIL_EVENT_TYPE.DELIVERED,
           providerEventId: input.providerEventId,
         });
+        // A delivery ends a run of soft bounces.
+        await EmailHealthModel.updateOne(
+          { organizationId: campaign.organizationId, email: recipient.email },
+          { $set: { softBounces: 0, lastDeliveredAt: new Date() } },
+          { upsert: true },
+        );
       }
     }
     if (type === EMAIL_EVENT_TYPE.BOUNCED || type === "Bounce") {
-      recipient.status = EMAIL_RECIPIENT_STATUS.BOUNCED;
-      recipient.bouncedAt = new Date();
-      await recipient.save();
-      await EmailCampaignModel.updateOne({ _id: campaign._id }, { $inc: { bouncedCount: 1 } });
-      await EmailSuppressionModel.updateOne(
-        { organizationId: campaign.organizationId, email: recipient.email },
-        {
-          $set: {
-            reason: EMAIL_SUPPRESSION_REASON.HARD_BOUNCE,
-            source: "ses",
-            campaignId: campaign._id,
-          },
-        },
-        { upsert: true },
-      );
-      await this.recordEvent({
-        campaign,
-        recipient,
-        eventType: EMAIL_EVENT_TYPE.BOUNCED,
-        providerEventId: input.providerEventId,
-      });
-      await ContactModel.updateOne(
-        { accountId: recipient.accountId, email: recipient.email },
-        { $set: { status: "bounced" } },
-      );
+      await this.applyBounce(campaign, recipient, input.metadata, input.providerEventId);
     }
     if (type === EMAIL_EVENT_TYPE.COMPLAINED || type === "Complaint") {
       await EmailSuppressionModel.updateOne(
@@ -1184,13 +1319,80 @@ export class EmailMarketingService {
     return { ok: true };
   }
 
+  /**
+   * Hard bounce (mailbox missing, account suspended, domain gone): never send again.
+   * Soft bounce (mailbox full, server busy): counted; after SOFT_BOUNCE_LIMIT in a row, stop too.
+   */
+  private async applyBounce(campaign: any, recipient: any, message: unknown, providerEventId: string) {
+    const info = classifyBounce(message);
+    const first = recipient.status !== EMAIL_RECIPIENT_STATUS.BOUNCED;
+    // The sender marks an email delivered as soon as Amazon accepts it; a bounce takes that back.
+    const wasDelivered = !!recipient.deliveredAt;
+    recipient.deliveredAt = undefined;
+    recipient.status = EMAIL_RECIPIENT_STATUS.BOUNCED;
+    recipient.bouncedAt = new Date();
+    recipient.bounceKind = info.kind;
+    recipient.bounceLabel = info.label;
+    recipient.bounceSmtp = info.smtp;
+    await recipient.save();
+    if (first) {
+      await EmailCampaignModel.updateOne(
+        { _id: campaign._id },
+        { $inc: { bouncedCount: 1, ...(wasDelivered ? { deliveredCount: -1 } : {}) } },
+      );
+    }
+
+    const health = await EmailHealthModel.findOneAndUpdate(
+      { organizationId: campaign.organizationId, email: recipient.email },
+      {
+        $set: { lastBounceAt: new Date(), lastBounceLabel: info.label, lastBounceSmtp: info.smtp, ...(info.kind === "hard" ? { hardBounce: true } : {}) },
+        ...(info.kind === "soft" ? { $inc: { softBounces: 1 } } : {}),
+      },
+      { upsert: true, new: true },
+    );
+    const dead = info.kind === "hard" || (health?.softBounces ?? 0) >= SOFT_BOUNCE_LIMIT;
+    if (dead) {
+      await EmailSuppressionModel.updateOne(
+        { organizationId: campaign.organizationId, email: recipient.email },
+        {
+          $set: {
+            reason: info.kind === "hard" ? EMAIL_SUPPRESSION_REASON.HARD_BOUNCE : EMAIL_SUPPRESSION_REASON.SOFT_BOUNCES,
+            source: "ses",
+            campaignId: campaign._id,
+          },
+        },
+        { upsert: true },
+      );
+      await ContactModel.updateOne(
+        { accountId: recipient.accountId, email: recipient.email },
+        { $set: { status: "bounced" } },
+      );
+    }
+    await this.recordEvent({
+      campaign,
+      recipient,
+      eventType: EMAIL_EVENT_TYPE.BOUNCED,
+      providerEventId,
+      metadata: { kind: info.kind, label: info.label, smtp: info.smtp, diagnostic: info.diagnostic?.slice(0, 500) },
+    });
+  }
+
   private async applyEngagement(
     campaignId: string,
     recipientId: string,
     eventType: string,
     url?: string,
+    userAgent?: string,
   ) {
     const recipient = await EmailCampaignRecipientModel.findById(recipientId);
+    // Device / inbox app from the first open or click that tells us (Gmail's proxy hides the device).
+    const seen = userAgent ? emailClientOf(userAgent) : null;
+    if (seen && !recipient?.client) {
+      if (recipient) {
+        recipient.client = seen.client;
+        recipient.device = seen.device;
+      }
+    }
     if (!recipient) {
       logger.warn("TRACKING_RECIPIENT_NOT_FOUND", { campaignId, recipientId, eventType });
       return;
@@ -1205,7 +1407,7 @@ export class EmailMarketingService {
       }
       await recipient.save();
       await EmailCampaignModel.updateOne({ _id: campaignId }, { $inc: { openedCount: 1 } });
-      await this.recordEvent({ campaign, recipient, eventType });
+      await this.recordEvent({ campaign, recipient, eventType, metadata: seen ?? undefined });
       if (recipient.contactId) {
         await this.activityLogService.create({
           organizationId: String(campaign.organizationId),
@@ -1235,6 +1437,7 @@ export class EmailMarketingService {
         recipient,
         eventType,
         url,
+        metadata: seen ?? undefined,
         providerEventId: `click:${recipientId}:${Date.now()}:${crypto.randomBytes(4).toString("hex")}`,
       });
       if (recipient.contactId) {
@@ -1257,12 +1460,14 @@ export class EmailMarketingService {
     eventType,
     url,
     providerEventId,
+    metadata,
   }: {
     campaign: any;
     recipient: any;
     eventType: string;
     url?: string;
     providerEventId?: string;
+    metadata?: Record<string, unknown>;
   }) {
     try {
       await EmailEventModel.create({
@@ -1275,6 +1480,7 @@ export class EmailMarketingService {
         eventType,
         url,
         providerEventId,
+        metadata,
         occurredAt: new Date(),
       });
     } catch (error: any) {
@@ -1405,9 +1611,21 @@ export class EmailMarketingService {
       mode?: string;
       contactIds?: string[];
       leadIds?: string[];
+      groupIds?: string[];
       filters?: Record<string, any>;
     },
   ) {
+    if (audience?.mode === "groups") {
+      // Group members; addresses the group check marked dead are left out.
+      const rows = await emailGroupsService.audienceRows({ accountId }, audience.groupIds ?? []);
+      return rows.map((row) => ({
+        contactId: row.contactId,
+        email: normalizeEmail(row.email),
+        name: row.name,
+        // Counted as excluded, like a bounced contact.
+        status: row.verification === "invalid" ? "bounced" : "subscribed",
+      }));
+    }
     const filter: Record<string, unknown> = {
       accountId,
       email: { $exists: true, $nin: [null, ""] },
@@ -1415,7 +1633,9 @@ export class EmailMarketingService {
     const selectedIds = audience?.contactIds?.length
       ? audience.contactIds
       : audience?.leadIds;
-    if ((audience?.mode === "contacts" || audience?.mode === "leads") && selectedIds?.length) {
+    if (audience?.mode === "contacts" || audience?.mode === "leads") {
+      // Picked people only: an empty pick is nobody, never "everyone".
+      if (!selectedIds?.length) return [];
       filter._id = { $in: selectedIds };
     }
     const filters = audience?.filters || {};

@@ -1,7 +1,12 @@
 import { Router } from "express";
 import { ChatBotController } from "../controllers/chat-bot.controller.js";
-import { AuthMiddleware } from "../middleware/index.js";
 
+/**
+ * Public chatbot routes for the website widget. Managing chatbots lives under
+ * /account/:accountId/chatbot(s) with workspace and permission checks. The old signed-in routes
+ * here (GET / PUT / DELETE /chatbot/:id, POST /chatbot/:accountId) had no workspace check and,
+ * with no accountId in the URL, matched the first chatbot of any company: removed.
+ */
 export class ChatBotRouter {
   public router: Router;
   private chatBotController: ChatBotController;
@@ -11,45 +16,10 @@ export class ChatBotRouter {
     this.initializeRoutes();
   }
   private initializeRoutes(): void {
-    // get All chatbot for user
-    this.router.get(
-      "/",
-      AuthMiddleware.authenticate,
-      this.chatBotController.getChatBot.bind(this.chatBotController),
-    );
-
-    // get particular chatbot data
-    this.router.get(
-      "/:chatbotId",
-      AuthMiddleware.authenticate,
-      this.chatBotController.getChatBotById.bind(this.chatBotController),
-    );
-
-    // create chatbot for user
-    this.router.post(
-      "/:accountId",
-      AuthMiddleware.authenticate,
-      this.chatBotController.createChatBot.bind(this.chatBotController),
-    );
-
-    // get chatbot with flow
+    // Widget: settings + published flow of one chatbot
     this.router.get(
       "/:accountId/:chatbotId/flow",
       this.chatBotController.getChatBotWithFlow.bind(this.chatBotController),
-    );
-
-    // update chatbot for user
-    this.router.put(
-      "/:id",
-      AuthMiddleware.authenticate,
-      this.chatBotController.updateChatBot.bind(this.chatBotController),
-    );
-
-    // delete chatbot for user
-    this.router.delete(
-      "/:id",
-      AuthMiddleware.authenticate,
-      this.chatBotController.deleteChatBot.bind(this.chatBotController),
     );
   }
 

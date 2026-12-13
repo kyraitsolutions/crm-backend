@@ -1,3 +1,6 @@
+import { buildInviteUrl, issueInviteToken } from "./invitation.service.js";
+import { UserProfileModel } from "../models/userProfile.model.js";
+import { AccountModel } from "../models/accounts.model.js";
 import { HttpError } from "../utils/http.error.js";
 import mongoose, { ClientSession } from "mongoose";
 import { ROLES } from "../config/permissions.js";
@@ -69,7 +72,7 @@ export class TeamService {
     const isUserExist = await this.userRepository.findByEmail(email);
 
     if (isUserExist) {
-      throw HttpError.conflict("User already assigned");
+      throw HttpError.conflict("This email already has a Kyra account", undefined, "TEAM_MEMBER_EXISTS");
     }
 
     const newUser = await this.userRepository.create(
@@ -143,6 +146,7 @@ export class TeamService {
         invitedBy: userId as string,
         roleId: roleId as string,
         isActive: true,
+        inviteStatus: "PENDING",
       });
 
       const organizationMember =
@@ -181,11 +185,22 @@ export class TeamService {
 
       await this.activityLogService.logCreate(activityLogDataPayload);
 
-      // call email service to send invitation email
-      const url = `${process.env.FRONTEND_URL}/login`;
-      this.emailService.queueWelcomeEmail(teamMember.email, url);
-
       await session.commitTransaction();
+
+      // Invitation only once the member really exists (was queued before the commit).
+      // A link to Accept / Decline (Figma N1); before, a "Thanks for signing up" welcome email.
+      const inviteUrl = buildInviteUrl(issueInviteToken(String(organizationMember.id), teamMember.email));
+      void (async () => {
+        const [inviter, firstAccount] = await Promise.all([
+          UserProfileModel.findOne({ userId }).select({ firstName: 1, lastName: 1 }).lean<{ firstName?: string; lastName?: string } | null>(),
+          teamMember?.accounts?.[0] ? AccountModel.findById(teamMember.accounts[0]).select({ accountName: 1 }).lean<{ accountName?: string } | null>() : null,
+        ]);
+        await this.emailService.queueTeamInviteEmail(teamMember.email, {
+          inviterName: [inviter?.firstName, inviter?.lastName].filter(Boolean).join(" ") || context.userName || "Your team",
+          workspaceName: firstAccount?.accountName || "your team's workspace",
+          url: inviteUrl || `${process.env.FRONTEND_URL}/login`,
+        });
+      })().catch((error) => console.error("[TeamService] invite email failed", error));
 
       return {
         doc: {
@@ -199,7 +214,7 @@ export class TeamService {
           },
           role: {
             id: roleId as string,
-            name: accountMangerRole?.name as string,
+            name: role.name as string,
           },
           status: organizationMember.isActive as boolean,
           createdAt: organizationMember.createdAt as Date,
@@ -207,8 +222,11 @@ export class TeamService {
         },
       };
     } catch (error) {
-      session.abortTransaction();
+      // Not awaited + no transaction (limit check failed) used to reject unhandled.
+      if (session.inTransaction()) await session.abortTransaction().catch(() => undefined);
       throw error;
+    } finally {
+      await session.endSession();
     }
   }
   async updateTeamMember(
@@ -219,11 +237,13 @@ export class TeamService {
       email?: string;
       phone?: string;
       roleId?: string;
+      status?: boolean;
       accounts?: {
         accountId: string;
         roleId: string;
       }[];
     },
+    actorId?: string,
   ): Promise<any> {
     const session = await mongoose.startSession();
 
@@ -277,6 +297,23 @@ export class TeamService {
       }
       if (teamMember.phone !== undefined) {
         track("phone", profile?.phone, teamMember.phone);
+      }
+
+      if (typeof teamMember.status === "boolean") {
+        const roleName = String(
+          existingMember.roleId?.name || "",
+        ).toUpperCase();
+        if (roleName === ROLES.OWNER) {
+          throw HttpError.badRequest("The owner account cannot be deactivated");
+        }
+        if (actorId && String(actorId) === userId) {
+          throw HttpError.badRequest("You cannot change your own status");
+        }
+        const currentlyActive = existingMember.isActive !== false;
+        if (currentlyActive !== teamMember.status) {
+          oldSnap.status = currentlyActive ? "Active" : "Inactive";
+          newSnap.status = teamMember.status ? "Active" : "Inactive";
+        }
       }
 
       if (teamMember.roleId !== undefined) {
@@ -349,13 +386,14 @@ export class TeamService {
         );
       }
 
-      // 4️⃣ Update ORGANIZATION MEMBER (role)
-      if (teamMember.roleId) {
-        await this.teamRepository.updateTeamMember(
-          id,
-          { roleId: teamMember.roleId },
-          session,
-        );
+      // 4️⃣ Update ORGANIZATION MEMBER (role / active status)
+      const memberPatch: { roleId?: string; isActive?: boolean } = {};
+      if (teamMember.roleId) memberPatch.roleId = teamMember.roleId;
+      if (typeof teamMember.status === "boolean") {
+        memberPatch.isActive = teamMember.status;
+      }
+      if (Object.keys(memberPatch).length) {
+        await this.teamRepository.updateTeamMember(id, memberPatch, session);
       }
 
       // 5️⃣ Update USER ACCOUNTS

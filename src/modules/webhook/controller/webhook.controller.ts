@@ -12,37 +12,66 @@ export class WebhookController {
     private webhookService = new WebhookService(),
   ) {}
 
-  generateToken = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const accountId = routeParam(req.params.accountId);
+  private scope(req: Request) {
+    return { accountId: routeParam(req.params.accountId), organizationId: String(req.user?.organizationId || "") };
+  }
 
-      const { response, msg } = await this.webhookService.createToken({
-        accountId,
-        organizationId: String(req.user?.organizationId || ""),
-        createdBy: req.user?.id || "",
-      });
-      httpResponse(req, res, 201, msg, {
-        doc: response,
-      });
+  private user(req: Request) {
+    return { id: String(req.user?.id || ""), email: req.user?.email };
+  }
+
+  listTokens = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await this.webhookService.listTokens(this.scope(req), this.user(req));
+      httpResponse(req, res, 200, "Tokens fetched", result);
     } catch (error) {
-      console.log(error);
       next(error);
     }
   };
 
-  getToken = async (req: Request, res: Response, next: NextFunction) => {
+  createToken = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const accountId = routeParam(req.params.accountId);
-
-      const response = await this.webhookService.getToken({
-        accountId,
-        organizationId: String(req.user?.organizationId || ""),
-      });
-      httpResponse(req, res, 201, "Token details fetched successfully", {
-        doc: response,
-      });
+      const result = await this.webhookService.createToken(this.scope(req), this.user(req), req.body);
+      httpResponse(req, res, 201, "Token created", result);
     } catch (error) {
-      console.log(error);
+      next(error);
+    }
+  };
+
+  updateToken = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const doc = await this.webhookService.updateToken(this.scope(req), routeParam(req.params.tokenId), req.body);
+      httpResponse(req, res, 200, doc.isActive ? "Token is active" : "Token paused", { doc });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  deleteToken = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const doc = await this.webhookService.deleteToken(this.scope(req), routeParam(req.params.tokenId));
+      httpResponse(req, res, 200, "Token deleted", { doc });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  sendRevealCode = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const doc = await this.webhookService.sendRevealCode(this.scope(req), this.user(req));
+      httpResponse(req, res, 200, `We sent a code to ${doc.sentTo}`, { doc });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  revealToken = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const doc = await this.webhookService.revealToken(this.scope(req), this.user(req), routeParam(req.params.tokenId), req.body);
+      // The token is a secret: don't let any cache keep this response.
+      res.setHeader("Cache-Control", "no-store");
+      httpResponse(req, res, 200, "Token", { doc });
+    } catch (error) {
       next(error);
     }
   };
@@ -53,8 +82,8 @@ export class WebhookController {
     next: NextFunction,
   ) => {
     try {
-      console.log(req.user);
-      const accountId = routeParam(req.params.accountId);
+      // The token's own workspace (the middleware checked it matches the address).
+      const accountId = String(req.webhook?.accountId);
       const meta = await getMetaData(req);
 
       const leadData = {
@@ -97,8 +126,8 @@ export class WebhookController {
       const context = {
         accountId: String(accountId),
         organizationId: String(req?.webhook?.organizationId),
-        userId: String(req?.webhook?.organizationId),
-        userName: String(req?.user?.name || ""),
+        userId: String(req?.webhook?.createdBy || ""),
+        userName: "Webhook",
       };
 
       const result = await this.leadService.createLead(

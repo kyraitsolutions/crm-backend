@@ -18,17 +18,24 @@ const formSchema = new mongoose.Schema(
     formTitle: { type: String, required: true },
     formDescription: { type: String },
     headerImage: { type: String },
-    formName: { type: String, required: true, unique: true, index: true },
+    // Unique per workspace (see the index below); it used to be unique across every customer.
+    formName: { type: String, required: true },
     formFields: {
       name: { type: Boolean, default: true },
       phoneNumber: { type: Boolean, default: true },
       email: { type: Boolean, default: false },
       message: { type: Boolean, default: false },
+      company: { type: Boolean, default: false },
       customFields: [
         {
+          _id: false,
           label: String,
           key: String,
+          // text | textarea | email | phone | dropdown | checkbox | consent (old forms: text)
+          type: { type: String, default: "text" },
           required: Boolean,
+          placeholder: String,
+          options: [String],
         },
       ],
     },
@@ -38,6 +45,9 @@ const formSchema = new mongoose.Schema(
       enum: ["phone", "whatsapp", "sms", "email", "open_website"],
     },
     successCTADestination: { type: String }, // e.g. URL, phone number, etc.
+    buttonText: { type: String, default: "Submit" },
+    // New leads from this form are assigned to this team member.
+    ownerId: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
   },
   {
     timestamps: true,
@@ -54,7 +64,7 @@ const formSchema = new mongoose.Schema(
 // Indexes for better performance
 formSchema.index({ userId: 1 });
 formSchema.index({ accountId: 1 });
-formSchema.index({ formName: 1 });
+formSchema.index({ accountId: 1, formName: 1 }, { unique: true });
 formSchema.index({ createdAt: -1 });
 
 export const FormModel = model("Form", formSchema);

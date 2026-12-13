@@ -35,6 +35,11 @@ export class HttpError extends Error {
     return new HttpError(409, message, details, code);
   }
 
+  /** 410: the link or resource existed but can't be used any more (e.g. an expired invitation). */
+  static gone(message: string, details?: unknown, code?: string): HttpError {
+    return new HttpError(410, message, details, code);
+  }
+
   static tooManyRequests(message: string, details?: unknown, code?: string): HttpError {
     return new HttpError(429, message, details, code);
   }

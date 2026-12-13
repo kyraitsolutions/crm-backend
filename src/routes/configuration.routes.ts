@@ -30,6 +30,14 @@ export class ConfigurationRouter {
       ),
     );
 
+    // New order of all the statuses (drag to reorder on the page).
+    this.router.patch(
+      "/:configId/order",
+      AuthMiddleware.authenticate,
+      requirePermission("configuration.edit"),
+      this.configurationController.reorderConfigItems.bind(this.configurationController),
+    );
+
     this.router.put(
       "/:configId/:itemId",
       AuthMiddleware.authenticate,

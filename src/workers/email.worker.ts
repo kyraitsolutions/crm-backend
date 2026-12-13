@@ -1,8 +1,10 @@
 import { emailQueue } from "../queue/queue.js";
 import logger from "../utils/logger.js";
-import { EmailUtils } from "../utils/email.utils.js";
+import { EmailUtils, requireSent } from "../utils/email.utils.js";
 import { QUEUE_JOBS } from "../constants/queue-jobs.constant.js";
 import { EmailRepository } from "../repositories/email.repository.js";
+import { SEND_EMAIL_JOB } from "../services/email-compose.service.js";
+import { deliverComposeEmail } from "../services/email-delivery.service.js";
 
 const emailUtils = new EmailUtils();
 const emailRepository = new EmailRepository();
@@ -20,20 +22,27 @@ async function registerProcessors() {
   emailQueue.process("welcome-email", async (job) => {
     const { email, url } = job.data;
     logger.info(`Processing welcome email for ${email}`);
-    await emailUtils.sendWelcomeEmail(email, url);
+    requireSent(await emailUtils.sendWelcomeEmail(email, url), "Welcome email");
+  });
+
+  emailQueue.process("team-invite-email", async (job) => {
+    // Never log job.data: it holds the invitation link.
+    const { email, inviterName, workspaceName, url } = job.data;
+    logger.info(`Processing team invite email for ${email}`);
+    requireSent(await emailUtils.sendTeamInviteEmail(email, { inviterName, workspaceName, url }), "Team invitation email");
   });
 
   emailQueue.process("otp-email", async (job) => {
-    const { email, otp } = job.data;
-    console.log("otp email job data", job.data);
+    // Never log job.data: it holds the code and the reset link.
+    const { email, otp, resetUrl, purpose } = job.data;
     logger.info(`Processing otp email for ${email}`);
-    await emailUtils.sendOTPEmail(email, otp);
+    requireSent(await emailUtils.sendOTPEmail(email, otp, resetUrl, purpose), "Code email");
   });
 
   emailQueue.process("account-creation-email", async (job) => {
     const { accountEmail, accountName } = job.data;
     logger.info(`Processing account creation email for ${accountEmail}`);
-    await emailUtils.sendAccountCreationEmail(accountEmail, accountName);
+    requireSent(await emailUtils.sendAccountCreationEmail(accountEmail, accountName), "Account creation email");
   });
 
   emailQueue.process("campaign-email", async (job) => {
@@ -50,30 +59,29 @@ async function registerProcessors() {
     );
   });
 
-  emailQueue.process("send-email-activity",async (job) => {
-    console.log("Job data",job.data)
-      const { emailActivityId, to, name, subject, html, fromEmail, } = job.data;
+  emailQueue.process(SEND_EMAIL_JOB, async (job) => {
+    const { emailActivityId } = job.data as { emailActivityId: string; v?: number };
+    const final = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
 
+    // v2 (compose window): the activity holds recipients, body and attachments.
+    if (job.data?.v === 2) {
+      await deliverComposeEmail(String(emailActivityId), { final });
+      return;
+    }
+
+    // v1 jobs already in the queue (one recipient each).
+    const { to, name, subject, html, fromEmail } = job.data;
     try {
-      const personalizedHtml = html.replace("{{name}}", name || "there");
-
-        // send email
-        const result = await emailUtils.sendEmail(to, subject, personalizedHtml, undefined, fromEmail);
-        console.log("send email result",result)
-        // update DB success
-        console.log("email activity id",emailActivityId);
-        const messageId=result?.messageId??"";
-        console.log("Messageid",messageId)
-        await emailRepository.updateEmailStatus(emailActivityId,"sent",messageId,null);
-
-      } catch (error: any) {
-        console.log("Error:",error)
-
-        // update DB failed
-        await emailRepository.updateEmailStatus(emailActivityId,"faild","",error);
-
-        throw error;
-      }
+      const personalizedHtml = String(html).replace(/\{\{\s*name\s*\}\}/gi, name || "there");
+      const result = await emailUtils.sendEmail(to, subject, personalizedHtml, undefined, fromEmail);
+      // sendEmail reports failure instead of throwing: it was recorded as "sent" before.
+      if (!result.status) throw new Error("SES rejected the email");
+      await emailRepository.updateEmailStatus(emailActivityId, "sent", result.messageId ?? "", null);
+    } catch (error) {
+      // "faild" was not a valid status, so failures were never saved.
+      if (final) await emailRepository.updateEmailStatus(emailActivityId, "failed", "", error);
+      throw error;
+    }
   });
 
   emailQueue.process(QUEUE_JOBS.LEAD_NOTIFICATION_EMAIL, async (job) => {
@@ -150,6 +158,15 @@ async function registerProcessors() {
       "../services/email-marketing.service.js"
     );
     await emailMarketingService.sendBatch(campaignId, recipientIds);
+  });
+
+  // Email automations: runs a person's next steps (a Wait step queues the next run later).
+  emailQueue.process("email-automation-step", 2, async (job) => {
+    const [{ emailAutomationService }, { emailMarketingService }] = await Promise.all([
+      import("../services/email-automation.service.js"),
+      import("../services/email-marketing.service.js"),
+    ]);
+    await emailAutomationService.process(String(job.data.runId), (campaignId, ids) => emailMarketingService.sendBatch(campaignId, ids));
   });
 
   emailQueue.process(QUEUE_JOBS.WHATSAPP_CAMPAIGN_PREPARE, 1, async (job) => {

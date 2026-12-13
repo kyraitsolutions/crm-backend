@@ -15,7 +15,7 @@ export class EmailTrackingController {
 
   open = async (req: Request, res: Response) => {
     try {
-      await emailMarketingService.trackOpen(this.ref(req));
+      await emailMarketingService.trackOpen(this.ref(req), req.get("user-agent"));
     } catch {
       // Always return a pixel so inbox clients do not retry as an error.
     }
@@ -26,7 +26,7 @@ export class EmailTrackingController {
 
   click = async (req: Request, res: Response) => {
     try {
-      const url = await emailMarketingService.trackClick(this.ref(req));
+      const url = await emailMarketingService.trackClick(this.ref(req), req.get("user-agent"));
       res.redirect(302, url || "https://kyraitsolutions.com");
     } catch {
       res.redirect(302, "https://kyraitsolutions.com");

@@ -1,3 +1,4 @@
+import { escapeRegex } from "../dtos/lead-list.dto.js";
 import { ClientSession, FilterQuery, UpdateQuery } from "mongoose";
 import { MessageModel } from "../models/messages.model.js";
 import { TMessage } from "../types/message.type.js";
@@ -21,14 +22,18 @@ export class MessageRepository {
     }
     return MessageModel.insertMany(payload);
   }
-  public async searchConversationIdsByMessageText(search: string) {
+  /** Messages in one workspace whose text contains `search` (escaped), newest first, at most 200. */
+  public async searchConversationIdsByMessageText(search: string, accountId: string) {
     const messages = await MessageModel.find({
+      accountId,
       searchText: {
-        $regex: search,
+        $regex: escapeRegex(String(search).slice(0, 100)),
         $options: "i",
       },
     })
       .select("_id conversationId searchText messageId")
+      .sort({ createdAt: -1 })
+      .limit(200)
       .lean();
 
     return messages;

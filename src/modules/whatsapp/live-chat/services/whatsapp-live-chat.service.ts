@@ -274,6 +274,9 @@ export class WhatsAppLiveChatService {
       return null;
     }
 
+    // Blocked in the inbox: no automated replies.
+    if ((conversation as { isBlocked?: boolean }).isBlocked) return null;
+
     const liveChat = {
       ...(((conversation.metadata as Record<string, any> | undefined)?.liveChat ||
         {}) as Record<string, any>),

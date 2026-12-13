@@ -1,6 +1,20 @@
 export const NOTIFICATION_CHANNELS = ["in_app", "email"] as const;
 export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
 
+/**
+ * Delivered by the user's browser, not by the server: a pop-up card, a sound and a
+ * browser (OS) notification when a new in-app notification arrives. Stored with the
+ * other preferences so they follow the user across devices; dispatch ignores them.
+ */
+export const CLIENT_CHANNELS = ["popup", "sound", "browser"] as const;
+export type ClientChannel = (typeof CLIENT_CHANNELS)[number];
+
+export const PREFERENCE_CHANNELS = [...NOTIFICATION_CHANNELS, ...CLIENT_CHANNELS] as const;
+export type PreferenceChannel = (typeof PREFERENCE_CHANNELS)[number];
+
+export const isPreferenceChannel = (value: unknown): value is PreferenceChannel =>
+  (PREFERENCE_CHANNELS as readonly string[]).includes(String(value));
+
 export const NOTIFICATION_MODULES = [
   "leads",
   "conversations",
@@ -90,7 +104,7 @@ export type EventChannelPreference = {
   organizationId: string;
   userId: string;
   eventKey: string;
-  channel: NotificationChannel;
+  channel: PreferenceChannel;
   enabled: boolean;
   filters: PreferenceFilters;
 };

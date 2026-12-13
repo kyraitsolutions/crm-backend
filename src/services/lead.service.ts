@@ -1,3 +1,4 @@
+import { isValidObjectId } from "mongoose";
 import { LeadRespository } from "../repositories/lead.respository.js";
 import { Lead, LeadModel } from "../models/lead.model.js";
 import { GeminiAIUtil } from "../ai/ai.service.js";
@@ -23,6 +24,7 @@ import { USAGE_METRIC } from "../constants/subscription.constant.js";
 import { emitToAccount } from "../config/wsServer/wsEmitter.js";
 import { WEBSOCKET_EVENTS } from "../constants/wsEvent.constants.js";
 import { asEntityId } from "../utils/request-context.utils.js";
+import { staffAlertService } from "../modules/notifications/index.js";
 
 const BATCH_SIZE = 1000;
 const OBJECT_ID_RE = /^[a-f\d]{24}$/i;
@@ -203,20 +205,22 @@ export class LeadService {
     }
   }
 
-  async createLeadWs(lead: Lead): Promise<Lead> {
+  /** A lead from outside the app (chatbot, public lead form): no signed-in user. */
+  async createLeadWs(lead: Lead, actorName = "chatbot"): Promise<Lead> {
     const account = await this.accountRepository.findOne(String(lead.accountId));
     await this.assertLeadCapacity(account?.organizationId && String(account.organizationId));
     const created = await this.leadRepository.create(lead);
     await this.syncContactFromLead(created, lead);
     await this.recordLeadUsage(account?.organizationId && String(account.organizationId));
     const leadId = String((created as any)?._id || (created as any)?.id || "");
+    
     if (account?.organizationId) {
       await this.activityLogService.logCreate({
         accountId: String(lead.accountId),
         organizationId: String(account.organizationId),
         entityType: "lead",
         entityId: leadId,
-        actor: { type: "system", name: "chatbot" },
+        actor: { type: "system", name: actorName },
         metadata: {
           leadName: (created as any)?.name,
           source: (created as any)?.source?.name,
@@ -228,6 +232,7 @@ export class LeadService {
       typeof (created as any)?.toJSON === "function"
         ? (created as any).toJSON()
         : created;
+
     await this.automationEngine.process({
       accountId: String(lead.accountId || (createdJson as any)?.accountId),
       trigger: AUTOMATION_TRIGGERS.LEAD_CREATED,
@@ -245,6 +250,7 @@ export class LeadService {
       accountId: asEntityId(lead.accountId),
       lead: created,
     });
+
     return created;
   }
   async createLead(
@@ -424,132 +430,18 @@ export class LeadService {
     return results;
   }
 
-  async getLeads(_userId: string,accountId: string,payload: Record<string, any>,skip: number): Promise<any | null> {
-    if (!accountId) {
-      throw HttpError.badRequest("Account id is required");
+  // The lead list moved to LeadListService (validated query, owners, counts).
+  /** One lead of this account; 404 for a bad id or a lead in another account. */
+  async getLead(accountId: string, leadId: string): Promise<any> {
+    if (!isValidObjectId(leadId) || !isValidObjectId(accountId)) {
+      throw HttpError.notFound("Lead not found");
     }
-    const {
-      page = 1,
-      limit = 10,
-      search,
-      filters = {},
-      assignedTo,
-      form,
-      dateRange,
-      read,
-      sort = {},
-    } = payload;
-    console.log(page, read);
-    const criteria: any = {
-      // userId,
-      accountId,
-    };
-
-    // SEARCH===============================================
-    if (search?.trim()) {
-      criteria.$or = [
-        {
-          name: {
-            $regex: search,
-            $options: "i",
-          },
-        },
-        {
-          email: {
-            $regex: search,
-            $options: "i",
-          },
-        },
-        {
-          phone: {
-            $regex: search,
-            $options: "i",
-          },
-        },
-        {
-          company: {
-            $regex: search,
-            $options: "i",
-          },
-        },
-      ];
-    }
-    // FILTERS===================================
-
-    if (filters.stage) {
-      criteria.stage = filters.stage;
-    }
-
-    if (filters.status) {
-      criteria.status = filters.status;
-    }
-
-    if (filters.source) {
-      criteria["source.name"] = filters.source;
-    }
-
-    // assignedTo
-    if (assignedTo) {
-      criteria.assignedTo = assignedTo;
-    }
-
-    // form
-    if (form) {
-      criteria["source.formId"] = form;
-    }
-
-    // tags
-    if (filters.tags?.length) {
-      criteria.tags = {
-        $in: filters.tags,
-      };
-    }
-
-    // DATE RANGE
-    // -------------------------
-    if (dateRange?.startDate && dateRange?.endDate) {
-      const start = new Date(dateRange.startDate);
-      const end = new Date(dateRange.endDate);
-      if (
-        end.getUTCHours() === 0 &&
-        end.getUTCMinutes() === 0 &&
-        end.getUTCSeconds() === 0 &&
-        end.getUTCMilliseconds() === 0
-      ) {
-        end.setUTCHours(23, 59, 59, 999);
-      }
-      criteria.createdAt = {
-        $gte: start,
-        $lte: end,
-      };
-    }
-
-    // SORTING
-    // -------------------------
-    const sortQuery: any = {};
-
-    if (sort?.field) {
-      sortQuery[sort.field] = sort.order === "asc" ? 1 : -1;
-    } else {
-      sortQuery.createdAt = -1;
-    }
-
-    return await Promise.all([
-      this.leadRepository.find(criteria, limit, skip, sortQuery),
-      this.leadRepository.countDocuments(criteria),
-    ]);
-    // const leads = await this.leadRepository.find(criteria, paginationOptions);
-
-    // return {
-    //   leads:leads||[],
-    //   totalDocs: count,
-    // };
-  }
-  async getLead(accountId: string, leadId: string): Promise<any | null> {
-    return await this.leadRepository.getLeadById(accountId, leadId);
+    const lead = await this.leadRepository.getLeadById(accountId, leadId);
+    if (!lead) throw HttpError.notFound("Lead not found");
+    return lead;
   }
   async getLeadSummary(accountId: string, leadId: string): Promise<any> {
-    const lead = await this.leadRepository.getLeadById(accountId, leadId);
+    const lead = await this.getLead(accountId, leadId);
 
     // For Gemini
     const prompt = leadSummaryPrompt(lead);
@@ -623,6 +515,11 @@ export class LeadService {
       "accountId",
       "organizationId",
       "__v",
+      // Set by the system only (recycle bin, creator), never by an edit request.
+      "isDeleted",
+      "deletedAt",
+      "deletedBy",
+      "userId",
     ]);
 
     const updateData: Record<string, any> = {};
@@ -816,6 +713,13 @@ export class LeadService {
     try {
       const data = typeof lead?.toJSON === "function" ? lead.toJSON() : lead;
       const leadId = asEntityId(data?.id || data?._id || lead?._id);
+      // "New lead" email automations (needs an email address).
+      if (data?.email) {
+        const { emailAutomationService } = await import("./email-automation.service.js");
+        await emailAutomationService
+          .enroll(String(accountId), { type: "lead_created" }, [{ email: data.email, name: data.name, leadId }])
+          .catch(() => undefined);
+      }
       const { staffAlertService } = await import(
         "../modules/notifications/services/staff-alert.service.js"
       );
@@ -835,6 +739,7 @@ export class LeadService {
               ? data.leadScore
               : null,
       });
+      
       emitToAccount(asEntityId(accountId), WEBSOCKET_EVENTS["Chatbot Lead Created"], {
         lead: data,
       });

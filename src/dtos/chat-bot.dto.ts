@@ -71,7 +71,7 @@ export class CreateChatBotDto {
       language: data.config?.language ?? "english",
       enableRantingAndFeedback: data.config?.enableRantingAndFeedback ?? true,
       ratingAndFeedback: {
-        rating: data.config?.ratingAndFeedback?.rating ?? 0,
+        rating: data.config?.ratingAndFeedback?.rating ?? 5,
         feedback: data.config?.ratingAndFeedback?.feedback ?? "",
       },
       chat_transcript: data.config?.chat_transcript ?? true,
@@ -186,8 +186,15 @@ export class ResponseChatBotDto {
     waitingMessage: string;
   };
 
+  flowId?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+
   constructor(data: any) {
     this.id = data._id;
+    this.flowId = data.flowId ? String(data.flowId) : null;
+    this.createdAt = data.createdAt;
+    this.updatedAt = data.updatedAt;
     this.name = data.name;
     this.description = data.description;
     this.status = data.status;
@@ -197,7 +204,7 @@ export class ResponseChatBotDto {
       language: data.config?.language ?? "english",
       enableRantingAndFeedback: data.config?.enableRantingAndFeedback ?? true,
       ratingAndFeedback: {
-        rating: data.config?.ratingAndFeedback?.rating ?? 0,
+        rating: data.config?.ratingAndFeedback?.rating ?? 5,
         feedback: data.config?.ratingAndFeedback?.feedback ?? "",
       },
       chat_transcript: data.config?.chat_transcript ?? true,

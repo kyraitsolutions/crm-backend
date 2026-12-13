@@ -112,12 +112,23 @@ const MessageSchema = new Schema(
       messageId: String,
       message: String,
     },
+    
+    reactions: [
+      {
+        emoji: { type: String, required: true },
+        from: { type: String, enum: ["user", "agent", "bot"], default: "user" },
+        reactedAt: { type: Date, default: Date.now },
+        _id: false,
+      },
+    ],
 
     media: {
       type: {
         type: String,
         enum: ["image", "video", "audio", "document"],
       },
+      /** Set when the file was deleted in Settings › Storage (recycle bin, or for good once link/id are gone); the message stays. */
+      removedAt: Date,
       image: {
         id: String,
         link: String,
@@ -248,6 +259,12 @@ const MessageSchema = new Schema(
     timestamps: true,
   },
 );
+
+// Inbox: a chat's messages a page at a time, newest first.
+MessageSchema.index({ conversationId: 1, createdAt: -1 });
+
+// Dashboard: WhatsApp sent, busiest hours and reply times per account.
+MessageSchema.index({ accountId: 1, createdAt: -1 });
 
 MessageSchema.index({
   searchText: "text",

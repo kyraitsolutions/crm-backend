@@ -157,6 +157,19 @@ export class WhatsAppClient {
     };
   }
 
+  /** One number by id (the overview's live check). `timeout` keeps the page quick when Meta is slow. */
+  async getPhoneNumber(phoneNumberId: string, accessToken: string, timeout?: number) {
+    const { data } = await this.graphApi.get(`/${phoneNumberId}`, {
+      timeout,
+      params: {
+        access_token: accessToken,
+        fields:
+          "id,display_phone_number,verified_name,quality_rating,messaging_limit_tier,account_mode,is_official_business_account,name_status,new_name_status,platform_type,is_on_biz_app,code_verification_status,status,throughput",
+      },
+    });
+    return data as Record<string, any>;
+  }
+
   async getBusinessProfile(phoneNumberId: string, accessToken: string) {
     const { data } = await this.graphApi.get(
       `/${phoneNumberId}/whatsapp_business_profile`,

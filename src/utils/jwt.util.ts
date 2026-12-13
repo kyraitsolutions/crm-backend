@@ -8,6 +8,8 @@ export interface JwtPayload {
 export interface ShortJwtPayload {
   email: string;
   purpose: string;
+  /** Password-reset tokens: fingerprint of the password hash at issue time (makes the token one-time). */
+  pwv?: string;
 }
 
 export class JwtUtil {
@@ -25,8 +27,9 @@ export class JwtUtil {
     return jwt.verify(token, this.SECRET) as JwtPayload;
   }
 
-  static shortLivedToken(payload: ShortJwtPayload, ttl: string) {
-    return jwt.sign(payload, this.SECRET, { expiresIn: this.EXPIRES_IN });
+  /** `ttl` is honoured (it used to be ignored, so "10m" reset tokens lived 7 days). */
+  static shortLivedToken(payload: ShortJwtPayload, ttl: jwt.SignOptions["expiresIn"]) {
+    return jwt.sign(payload, this.SECRET, { expiresIn: ttl });
   }
 
   static decode(token: string): JwtPayload | null {

@@ -22,6 +22,11 @@ export interface EmailCampaignRecipient extends Document {
   clickedAt?: Date;
   bouncedAt?: Date;
   unsubscribedAt?: Date;
+  bounceKind?: "hard" | "soft";
+  bounceLabel?: string;
+  bounceSmtp?: string;
+  client?: string;
+  device?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -60,6 +65,11 @@ const schema = new Schema<EmailCampaignRecipient>(
     clickCount: { type: Number, default: 0 },
     lastClickedUrl: String,
     error: String,
+    bounceKind: String,
+    bounceLabel: String,
+    bounceSmtp: String,
+    client: String,
+    device: String,
     queuedAt: Date,
     sentAt: Date,
     deliveredAt: Date,
@@ -87,6 +97,8 @@ schema.index({ campaignId: 1, email: 1 }, { unique: true });
 schema.index({ campaignId: 1, status: 1 });
 schema.index({ idempotencyKey: 1 }, { unique: true });
 schema.index({ organizationId: 1, email: 1 });
+// Dashboard: email open rate per account and period.
+schema.index({ accountId: 1, sentAt: -1 });
 
 export const EmailCampaignRecipientModel = model<EmailCampaignRecipient>(
   "EmailCampaignRecipient",

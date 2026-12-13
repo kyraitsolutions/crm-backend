@@ -1,5 +1,6 @@
 import { HttpError } from "../../../../utils/http.error.js";
 import {
+  CANNED_MEDIA_RULES,
   CANNED_MESSAGE_STATUS,
   CANNED_MESSAGE_TYPES,
 } from "../constants/canned.constant.js";
@@ -48,11 +49,29 @@ export class UpsertWhatsAppCannedMessageDto {
     if (this.type === "text" && !this.text) {
       throw HttpError.badRequest("Message text is required");
     }
+    if (this.type === "text" && this.text.length > 4096) {
+      throw HttpError.badRequest("A message can be up to 4096 characters");
+    }
 
     if (this.type !== "text") {
       const media = data.media || {};
       if (!media.url) {
         throw HttpError.badRequest("Upload media for this canned message");
+      }
+      if (!/^https:\/\//i.test(String(media.url))) {
+        throw HttpError.badRequest("The media link must start with https://");
+      }
+      const rule = CANNED_MEDIA_RULES[this.type as keyof typeof CANNED_MEDIA_RULES];
+      const mime = String(media.mimeType || "").split(";")[0].trim().toLowerCase();
+      // Older replies may have no type saved; new uploads always send one.
+      if (rule && mime && !rule.mimeTypes.includes(mime)) {
+        throw HttpError.badRequest(`WhatsApp can't send this ${this.type} format (${mime}).`);
+      }
+      if (rule && Number(media.size) > rule.maxSize) {
+        throw HttpError.badRequest(`This ${this.type} is over WhatsApp's ${Math.round(rule.maxSize / (1024 * 1024))} MB limit.`);
+      }
+      if (this.text.length > 1024) {
+        throw HttpError.badRequest("A caption can be up to 1024 characters");
       }
       this.media = {
         url: String(media.url),

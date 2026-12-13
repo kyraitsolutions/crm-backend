@@ -9,9 +9,7 @@ export class BuildAudioPayload {
       audio: {
         ...(media.id ? { id: media.id } : { link: media.link }),
         voice: true,
-        ...(payload.caption && {
-          caption: payload.caption,
-        }),
+        // WhatsApp audio has no caption; sending one gets the message rejected.
       },
     };
   }

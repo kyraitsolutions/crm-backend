@@ -1,4 +1,6 @@
+import { InvitationRouter } from "./invitation.routes.js";
 import { AccountRouter } from "./account.routes.js";
+import { PublicFormRouter } from "./public-form.routes.js";
 import { ChatBotRouter } from "./chat-bot.routes.js";
 import { UserRouter } from "./user.routes.js";
 import { Router } from "express";
@@ -22,6 +24,7 @@ import { AutomationRouter } from "./automation.routes.js";
 import { ActivityLogRouter } from "./activityLog.route.js";
 import { WebhookRouter } from "../modules/webhook/routes/webhook.route.js";
 import { HealthRouter } from "./health.routes.js";
+import { GeoRouter } from "./geo.routes.js";
 import { WhatsappRouter } from "../modules/whatsapp/routes/whatsapp.route.js";
 import { AiAgentRouter } from "../modules/ai-agent/routes/ai-agent.route.js";
 // import { TwilioRouter } from "../modules/salesAgent/routes/twilio.route.js";
@@ -59,6 +62,7 @@ export class AppRoutes {
   private webhookRouter: WebhookRouter;
   // private twilioRouter:TwilioRouter;
   private healthRouter: HealthRouter;
+  private geoRouter: GeoRouter;
 
   private router: Router;
 
@@ -93,6 +97,7 @@ export class AppRoutes {
     this.integrationRouter = new IntegrationsRouter();
     this.metaRouter = new MetaRouter();
     this.healthRouter = new HealthRouter();
+    this.geoRouter = new GeoRouter();
 
     this.router = Router();
     this.initializeRoutes();
@@ -134,6 +139,9 @@ export class AppRoutes {
     this.router.use("/webhook", this.webhookRouter.getRouter());
     // this.router.use("/twilio",this.twilioRouter.getRouter());
     this.router.use("/health", this.healthRouter.getRouter());
+    this.router.use("/geo", this.geoRouter.getRouter());
+    this.router.use("/public/forms", new PublicFormRouter().getRouter());
+    this.router.use("/invitations", new InvitationRouter().getRouter());
   }
 
   public getRouter(): Router {

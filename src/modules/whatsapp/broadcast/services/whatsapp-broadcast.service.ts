@@ -21,19 +21,54 @@ import {
   MESSAGING_TIER_LIMIT,
   WHATSAPP_CAMPAIGN_BATCH_SIZE,
   WHATSAPP_CAMPAIGN_STATUS,
+  WHATSAPP_MARKETING_RATE,
+  WHATSAPP_RATE_CURRENCY,
   WHATSAPP_RECIPIENT_STATUS,
   WHATSAPP_SEND_GAP_MS,
+  type TRetargetSegment,
 } from "../constants/broadcast.constant.js";
+import { searchPattern, type TCampaignInput, type TCampaignUpdate } from "../dtos/broadcast.dto.js";
 import { WhatsAppCampaignModel } from "../models/whatsapp-campaign.model.js";
 import { WhatsAppCampaignRecipientModel } from "../models/whatsapp-campaign-recipient.model.js";
 import { WhatsAppOptInSettingsModel } from "../models/whatsapp-optin-settings.model.js";
 import {
-  buildTemplateComponents,
   campaignRates,
   formatMessagingTier,
   matchesKeyword,
   toWhatsAppRecipient,
 } from "../utils/broadcast.util.js";
+import {
+  buildCampaignComponents,
+  legacyVariables,
+  missingVariables,
+  templateSlots,
+  type TCampaignVariable,
+  type TContactValues,
+} from "../utils/campaign-template.util.js";
+import { FAILURE_GROUPS, failureCodeOf, failureGroup, type TFailureGroup } from "../utils/failure-reason.util.js";
+
+type TAudience = {
+  mode?: string;
+  contactIds?: string[];
+  filters?: { source?: string; sources?: string[]; tags?: string[]; status?: string };
+  retarget?: { campaignId: unknown; segment: string };
+};
+
+/** Recipient statuses that make up each follow-up segment. */
+const SEGMENT_FILTER: Record<TRetargetSegment, Record<string, unknown>> = {
+  unread: { status: { $in: [WHATSAPP_RECIPIENT_STATUS.SENT, WHATSAPP_RECIPIENT_STATUS.DELIVERED] } },
+  failed: { status: WHATSAPP_RECIPIENT_STATUS.FAILED },
+  no_reply: {
+    status: { $in: [WHATSAPP_RECIPIENT_STATUS.DELIVERED, WHATSAPP_RECIPIENT_STATUS.READ] },
+    repliedAt: { $exists: false },
+  },
+};
+
+const SEGMENT_LABEL: Record<TRetargetSegment, string> = {
+  unread: "didn't read",
+  failed: "retry failed",
+  no_reply: "no reply",
+};
 
 const TWO_MONTHS_MS = 1000 * 60 * 60 * 24 * 61;
 
@@ -193,7 +228,7 @@ export class WhatsAppBroadcastService {
     return { action: "opt_in" as const };
   }
 
-  async applyProviderStatus(providerMessageId: string, status: string, error?: string) {
+  async applyProviderStatus(providerMessageId: string, status: string, error?: string, errorCode?: string | number) {
     if (!providerMessageId) return;
     const recipient = await WhatsAppCampaignRecipientModel.findOne({
       providerMessageId,
@@ -238,6 +273,7 @@ export class WhatsAppBroadcastService {
       recipient.status = WHATSAPP_RECIPIENT_STATUS.FAILED;
       recipient.failedAt = now;
       recipient.error = error;
+      if (errorCode !== undefined && errorCode !== null && errorCode !== "") recipient.errorCode = String(errorCode);
       await recipient.save();
       if (previous !== WHATSAPP_RECIPIENT_STATUS.FAILED) {
         await WhatsAppCampaignModel.updateOne(
@@ -317,7 +353,38 @@ export class WhatsAppBroadcastService {
       category: "MARKETING",
       status: "APPROVED",
     }).sort({ updatedAt: -1 });
-    return docs.map((doc) => doc.toJSON());
+    return docs.map((doc) => ({ ...doc.toJSON(), slots: templateSlots(doc as any) }));
+  }
+
+  /** Sources and tags of contacts that have a phone number, with counts, for the audience picker. */
+  async audienceOptions(accountId: string) {
+    const match = { accountId: new Types.ObjectId(accountId), phone: { $exists: true, $nin: [null, ""] } };
+    const [sources, tags, totals] = await Promise.all([
+      ContactModel.aggregate([{ $match: match }, { $group: { _id: "$source", count: { $sum: 1 } } }, { $sort: { count: -1 } }]),
+      ContactModel.aggregate([
+        { $match: { ...match, tags: { $exists: true, $ne: [] } } },
+        { $unwind: "$tags" },
+        { $group: { _id: "$tags", count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+        { $limit: 200 },
+      ]),
+      ContactModel.aggregate([
+        { $match: match },
+        {
+          $group: {
+            _id: null,
+            withPhone: { $sum: 1 },
+            optedOut: { $sum: { $cond: [{ $eq: ["$whatsapp.optIn", false] }, 1, 0] } },
+          },
+        },
+      ]),
+    ]);
+    return {
+      withPhone: Number(totals[0]?.withPhone || 0),
+      optedOut: Number(totals[0]?.optedOut || 0),
+      sources: sources.filter((row) => row._id).map((row) => ({ value: String(row._id), count: row.count })),
+      tags: tags.filter((row) => row._id).map((row) => ({ value: String(row._id), count: row.count })),
+    };
   }
 
   async getCampaign(organizationId: string, accountId: string, id: string) {
@@ -339,15 +406,21 @@ export class WhatsAppBroadcastService {
     const limit = Math.min(Number(query.limit) || 20, 100);
     const filter: Record<string, unknown> = { organizationId, accountId };
     if (query.status && query.status !== "ALL") filter.status = query.status;
-    if (query.search) filter.name = { $regex: query.search, $options: "i" };
-    const [docs, totalDocs] = await Promise.all([
+    const search = searchPattern(query.search);
+    if (search) filter.name = { $regex: search, $options: "i" };
+    const countFilter: Record<string, unknown> = { organizationId: new Types.ObjectId(organizationId), accountId: new Types.ObjectId(accountId) };
+    if (filter.name) countFilter.name = filter.name;
+    const [docs, totalDocs, byStatus] = await Promise.all([
       WhatsAppCampaignModel.find(filter)
         .sort({ createdAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit),
       WhatsAppCampaignModel.countDocuments(filter),
+      // Tab counts (All / Drafts / Scheduled…) for the same search.
+      WhatsAppCampaignModel.aggregate([{ $match: countFilter }, { $group: { _id: "$status", count: { $sum: 1 } } }]),
     ]);
     return {
+      counts: Object.fromEntries(byStatus.map((row) => [String(row._id), row.count])),
       docs: docs.map((doc) => ({ ...doc.toJSON(), rates: campaignRates(doc) })),
       pagination: buildPagination({
         page,
@@ -461,7 +534,7 @@ export class WhatsAppBroadcastService {
 
   async createCampaign(
     context: { organizationId: string; accountId: string; userId: string },
-    payload: Record<string, any>,
+    payload: Partial<TCampaignInput> & { templateId: string; resendOf?: unknown },
   ) {
     await this.assertFeature(context.organizationId);
     const template = await this.requireMarketingTemplate(
@@ -472,6 +545,7 @@ export class WhatsAppBroadcastService {
       context.organizationId,
       context.accountId,
     );
+    const audience = await this.checkAudience(context.organizationId, context.accountId, payload.audience);
     const campaign = await WhatsAppCampaignModel.create({
       organizationId: context.organizationId,
       accountId: context.accountId,
@@ -480,11 +554,9 @@ export class WhatsAppBroadcastService {
       templateName: template.name,
       templateLanguage: template.language,
       templateCategory: template.category,
-      audience: {
-        mode: payload.audience?.mode || "contacts",
-        contactIds: payload.audience?.contactIds || [],
-        filters: payload.audience?.filters || {},
-      },
+      audience,
+      variables: this.cleanVariables(template, payload.variables),
+      ...(payload.resendOf ? { resendOf: payload.resendOf } : {}),
       excludeOptedOut: payload.excludeOptedOut ?? settings.skipOptedOutCampaigns,
       timezone: payload.timezone || "UTC",
       createdBy: context.userId || undefined,
@@ -509,7 +581,7 @@ export class WhatsAppBroadcastService {
     organizationId: string,
     accountId: string,
     id: string,
-    payload: Record<string, any>,
+    payload: TCampaignUpdate,
   ) {
     const campaign = await this.getCampaign(organizationId, accountId, id);
     if (
@@ -519,15 +591,22 @@ export class WhatsAppBroadcastService {
     ) {
       throw HttpError.badRequest("Only draft or scheduled campaigns can be edited");
     }
+    let template: any = null;
     if (payload.templateId) {
-      const template = await this.requireMarketingTemplate(accountId, payload.templateId);
+      template = await this.requireMarketingTemplate(accountId, payload.templateId);
       campaign.templateId = template._id;
       campaign.templateName = String(template.name);
       campaign.templateLanguage = String(template.language);
       campaign.templateCategory = String(template.category);
     }
+    if (payload.variables !== undefined) {
+      template = template || (await WhatsappTemplateModel.findOne({ _id: campaign.templateId, accountId }));
+      campaign.variables = this.cleanVariables(template, payload.variables);
+    }
     if (payload.name !== undefined) campaign.name = payload.name;
-    if (payload.audience !== undefined) campaign.audience = payload.audience;
+    if (payload.audience !== undefined) {
+      campaign.audience = (await this.checkAudience(organizationId, accountId, payload.audience, id)) as any;
+    }
     if (payload.excludeOptedOut !== undefined) {
       campaign.excludeOptedOut = payload.excludeOptedOut;
     }
@@ -572,7 +651,14 @@ export class WhatsAppBroadcastService {
       excluded: unique.length - eligible.length,
       selected: audience?.contactIds?.length || candidates.length,
       finalAudience: eligible.length,
+      cost: this.costEstimate(eligible.length),
     };
+  }
+
+  /** Meta's marketing price × recipients. An estimate: Meta bills, and rates change by country. */
+  costEstimate(recipients: number) {
+    const rate = Number.isFinite(WHATSAPP_MARKETING_RATE) && WHATSAPP_MARKETING_RATE >= 0 ? WHATSAPP_MARKETING_RATE : 0;
+    return { rate, currency: WHATSAPP_RATE_CURRENCY, recipients, total: Number((rate * recipients).toFixed(2)) };
   }
 
   async queueCampaign(
@@ -583,7 +669,15 @@ export class WhatsAppBroadcastService {
   ) {
     await this.assertFeature(organizationId);
     const campaign = await this.getCampaign(organizationId, accountId, id);
-    await this.requireMarketingTemplate(accountId, String(campaign.templateId));
+    const template = await this.requireMarketingTemplate(accountId, String(campaign.templateId));
+    const missing = missingVariables(templateSlots(template as any), this.variablesFor(template, campaign.variables));
+    if (missing.length) {
+      throw HttpError.badRequest(
+        `Fill in ${missing.join(", ")} before sending.`,
+        { missing },
+        "CAMPAIGN_VARIABLES_MISSING",
+      );
+    }
     const preview = await this.previewAudience(
       organizationId,
       accountId,
@@ -668,6 +762,11 @@ export class WhatsAppBroadcastService {
     return campaign.toJSON();
   }
 
+  /**
+   * "Retry failures": a new campaign to the people whose message failed for a reason a retry can
+   * fix (not "not on WhatsApp" or "stopped marketing messages"), sent now. Before, a campaign with
+   * no retryable failures was sent again to its whole audience.
+   */
   async resendCampaign(
     context: { organizationId: string; accountId: string; userId: string },
     id: string,
@@ -678,30 +777,25 @@ export class WhatsAppBroadcastService {
         source.status as any,
       )
     ) {
-      throw HttpError.badRequest("Only completed or failed campaigns can be resent");
+      throw HttpError.badRequest("Only completed or failed campaigns can be retried");
     }
-    const failed = await WhatsAppCampaignRecipientModel.find({
-      campaignId: source._id,
-      status: WHATSAPP_RECIPIENT_STATUS.FAILED,
-    }).select("contactId");
-    const contactIds = failed
-      .map((row) => String(row.contactId || ""))
-      .filter(Boolean);
-    const audience =
-      contactIds.length > 0
-        ? { mode: "contacts" as const, contactIds, filters: {} }
-        : source.audience;
+    const contactIds = await this.segmentContactIds(context.accountId, String(source._id), "failed");
+    if (!contactIds.length) {
+      throw HttpError.badRequest(
+        "No failed messages can be retried. Numbers that aren't on WhatsApp or that stopped marketing messages are left out.",
+        undefined,
+        "NOTHING_TO_RETRY",
+      );
+    }
     const created = await this.createCampaign(context, {
-      name: `${source.name} (resend)`,
+      name: `${source.name} (retry)`.slice(0, 120),
       templateId: String(source.templateId),
-      audience,
+      audience: { mode: "retarget", retarget: { campaignId: String(source._id), segment: "failed" } } as any,
+      variables: source.variables,
       excludeOptedOut: source.excludeOptedOut,
       timezone: source.timezone,
+      resendOf: source._id,
     });
-    await WhatsAppCampaignModel.updateOne(
-      { _id: created.id },
-      { $set: { resendOf: source._id } },
-    );
     return this.queueCampaign(
       context.organizationId,
       context.accountId,
@@ -710,15 +804,86 @@ export class WhatsAppBroadcastService {
     );
   }
 
+  /**
+   * "Retarget": a draft campaign to one segment of an earlier campaign (didn't read, failed, no
+   * reply) with the same template and variables. The user picks the template and time, then sends.
+   */
+  async retargetCampaign(
+    context: { organizationId: string; accountId: string; userId: string },
+    id: string,
+    segment: TRetargetSegment,
+  ) {
+    const source = await this.getCampaign(context.organizationId, context.accountId, id);
+    const count = (await this.segmentContactIds(context.accountId, String(source._id), segment)).length;
+    if (!count) {
+      throw HttpError.badRequest("Nobody in this campaign matches that group.", { segment }, "SEGMENT_EMPTY");
+    }
+    const template = await WhatsappTemplateModel.findOne({ _id: source.templateId, accountId: context.accountId });
+    const usable = template?.status === "APPROVED" && template?.category === "MARKETING";
+    if (!usable) {
+      throw HttpError.badRequest("This campaign's template is no longer approved. Create a new campaign instead.", undefined, "TEMPLATE_NOT_APPROVED");
+    }
+    const created = await this.createCampaign(context, {
+      name: `${source.name} · ${SEGMENT_LABEL[segment]}`.slice(0, 120),
+      templateId: String(source.templateId),
+      audience: { mode: "retarget", retarget: { campaignId: String(source._id), segment } } as any,
+      variables: source.variables,
+      excludeOptedOut: source.excludeOptedOut,
+      timezone: source.timezone,
+      resendOf: source._id,
+    });
+    return { ...created, segmentCount: count };
+  }
+
   async campaignAnalytics(organizationId: string, accountId: string, id: string) {
     const campaign = await this.getCampaign(organizationId, accountId, id);
-    const byStatus = await WhatsAppCampaignRecipientModel.aggregate([
-      { $match: { campaignId: campaign._id } },
-      { $group: { _id: "$status", count: { $sum: 1 } } },
+    const [byStatus, failures, unread, noReply, retryable] = await Promise.all([
+      WhatsAppCampaignRecipientModel.aggregate([
+        { $match: { campaignId: campaign._id } },
+        { $group: { _id: "$status", count: { $sum: 1 } } },
+      ]),
+      WhatsAppCampaignRecipientModel.aggregate([
+        { $match: { campaignId: campaign._id, status: WHATSAPP_RECIPIENT_STATUS.FAILED } },
+        { $group: { _id: { code: "$errorCode", error: "$error" }, count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+        { $limit: 200 },
+      ]),
+      WhatsAppCampaignRecipientModel.countDocuments({ campaignId: campaign._id, ...SEGMENT_FILTER.unread }),
+      WhatsAppCampaignRecipientModel.countDocuments({ campaignId: campaign._id, ...SEGMENT_FILTER.no_reply }),
+      this.segmentContactIds(accountId, String(campaign._id), "failed").then((ids) => ids.length),
     ]);
+
+    const groups = new Map<TFailureGroup, { count: number; example?: string }>();
+    for (const row of failures) {
+      const group = failureGroup(row._id?.code, row._id?.error);
+      const current = groups.get(group) || { count: 0, example: undefined };
+      current.count += row.count;
+      current.example = current.example || row._id?.error || undefined;
+      groups.set(group, current);
+    }
+    const failureReasons = [...groups.entries()]
+      .sort((a, b) => b[1].count - a[1].count)
+      .map(([group, value]) => ({
+        group,
+        label: FAILURE_GROUPS[group].label,
+        hint: FAILURE_GROUPS[group].hint,
+        retryable: FAILURE_GROUPS[group].retryable,
+        count: value.count,
+        example: value.example,
+      }));
+
     return {
       campaign: { ...campaign.toJSON(), rates: campaignRates(campaign) },
       byStatus: byStatus.map((row) => ({ status: row._id, count: row.count })),
+      funnel: {
+        sent: campaign.sentCount + campaign.failedCount,
+        delivered: campaign.deliveredCount,
+        read: campaign.readCount,
+        replied: campaign.repliedCount,
+      },
+      failureReasons,
+      segments: { unread, failed: retryable, no_reply: noReply },
+      cost: this.costEstimate(campaign.sentCount),
     };
   }
 
@@ -732,8 +897,14 @@ export class WhatsAppBroadcastService {
     const page = Math.max(Number(query.page) || 1, 1);
     const limit = Math.min(Number(query.limit) || 25, 100);
     const filter: Record<string, unknown> = { campaignId: id };
-    if (query.status && query.status !== "ALL") filter.status = query.status;
-    if (query.search) filter.phone = { $regex: query.search, $options: "i" };
+    if (query.status && query.status !== "ALL") filter.status = String(query.status).toUpperCase();
+    const search = searchPattern(query.search);
+    if (search) {
+      filter.$or = [
+        { name: { $regex: search, $options: "i" } },
+        { phone: { $regex: search.replace(/\D/g, "") || search, $options: "i" } },
+      ];
+    }
     const [docs, totalDocs] = await Promise.all([
       WhatsAppCampaignRecipientModel.find(filter)
         .sort({ createdAt: -1 })
@@ -742,7 +913,14 @@ export class WhatsAppBroadcastService {
       WhatsAppCampaignRecipientModel.countDocuments(filter),
     ]);
     return {
-      docs: docs.map((doc) => doc.toJSON()),
+      docs: docs.map((doc) => {
+        const row = doc.toJSON() as Record<string, any>;
+        if (row.status === WHATSAPP_RECIPIENT_STATUS.FAILED) {
+          const group = failureGroup(row.errorCode, row.error);
+          row.reason = { group, label: FAILURE_GROUPS[group].label, retryable: FAILURE_GROUPS[group].retryable };
+        }
+        return row;
+      }),
       pagination: buildPagination({ page, limit, totalDocs, docsCount: docs.length }),
     };
   }
@@ -750,21 +928,26 @@ export class WhatsAppBroadcastService {
   async sendTest(
     organizationId: string,
     accountId: string,
-    payload: { campaignId?: string; templateId?: string; phone: string; name?: string },
+    payload: { campaignId?: string; templateId?: string; phone: string; name?: string; variables?: TCampaignVariable[] },
   ) {
     await this.assertFeature(organizationId);
     let templateId = payload.templateId;
+    let variables = payload.variables;
     if (payload.campaignId) {
       const campaign = await this.getCampaign(organizationId, accountId, payload.campaignId);
       templateId = String(campaign.templateId);
+      variables = variables ?? campaign.variables;
     }
     const template = await this.requireMarketingTemplate(accountId, String(templateId));
     const to = toWhatsAppRecipient(payload.phone);
     if (!to) throw HttpError.badRequest("Invalid WhatsApp number");
-    await this.sendTemplate(accountId, template, {
-      phone: to,
-      name: payload.name || "there",
-    });
+    const mapping = this.variablesFor(template, this.cleanVariables(template, variables));
+    const missing = missingVariables(templateSlots(template as any), mapping);
+    if (missing.length) {
+      throw HttpError.badRequest(`Fill in ${missing.join(", ")} before sending a test.`, { missing }, "CAMPAIGN_VARIABLES_MISSING");
+    }
+    // The test goes to you: contact fields show their fallback, or "there" for names.
+    await this.sendTemplate(accountId, template, mapping, { phone: to, name: payload.name || "" });
     return { sent: true, to };
   }
 
@@ -863,6 +1046,16 @@ export class WhatsAppBroadcastService {
       { _id: template._id },
       { $set: { lastUsedAt: new Date() } },
     );
+    const mapping = this.variablesFor(template, campaign.variables);
+    // Email and contact attributes aren't on the recipient row; load them once per batch.
+    const needsContact = mapping.some((variable) => variable.source === "email" || variable.source === "attribute");
+    const contacts = new Map<string, TContactValues>();
+    if (needsContact) {
+      const rows = await WhatsAppCampaignRecipientModel.find({ _id: { $in: recipientIds }, campaignId }).select("contactId").lean();
+      const ids = rows.map((row) => row.contactId).filter(Boolean);
+      const found = await ContactModel.find({ _id: { $in: ids }, accountId: campaign.accountId }).select("name phone email attributes").lean();
+      for (const contact of found) contacts.set(String(contact._id), contact as TContactValues);
+    }
 
     for (const recipientId of recipientIds) {
       const recipient = await WhatsAppCampaignRecipientModel.findOneAndUpdate(
@@ -882,9 +1075,11 @@ export class WhatsAppBroadcastService {
           USAGE_METRIC.WHATSAPP_MESSAGES,
           1,
         );
-        const result = await this.sendTemplate(String(campaign.accountId), template, {
+        const contact = contacts.get(String(recipient.contactId || "")) || {};
+        const result = await this.sendTemplate(String(campaign.accountId), template, mapping, {
+          ...contact,
           phone: recipient.phone,
-          name: recipient.name,
+          name: recipient.name || contact.name,
         });
         const wamid = result?.doc?.messages?.[0]?.id;
         recipient.status = WHATSAPP_RECIPIENT_STATUS.SENT;
@@ -903,6 +1098,7 @@ export class WhatsAppBroadcastService {
         recipient.status = WHATSAPP_RECIPIENT_STATUS.FAILED;
         recipient.failedAt = new Date();
         recipient.error = (error as Error).message;
+        recipient.errorCode = failureCodeOf(error);
         await recipient.save();
         await WhatsAppCampaignModel.updateOne(
           { _id: campaignId },
@@ -954,9 +1150,10 @@ export class WhatsAppBroadcastService {
   private async sendTemplate(
     accountId: string,
     template: any,
-    contact: { phone: string; name?: string },
+    variables: TCampaignVariable[],
+    contact: TContactValues & { phone: string },
   ) {
-    const components = buildTemplateComponents(template, contact);
+    const components = buildCampaignComponents(template, variables, contact);
     return this.whatsappMessageService.send(accountId, {
       type: "template",
       to: contact.phone,
@@ -984,7 +1181,7 @@ export class WhatsAppBroadcastService {
     }
   }
 
-  private async resolveAudience(accountId: string, audience: Record<string, any>) {
+  private async resolveAudience(accountId: string, audience: TAudience) {
     const filter: Record<string, unknown> = {
       accountId,
       phone: { $exists: true, $nin: [null, ""] },
@@ -992,8 +1189,15 @@ export class WhatsAppBroadcastService {
     if (audience?.mode === "contacts" && audience?.contactIds?.length) {
       filter._id = { $in: audience.contactIds };
     }
+    if (audience?.mode === "retarget" && audience.retarget) {
+      filter._id = {
+        $in: await this.segmentContactIds(accountId, String(audience.retarget.campaignId), audience.retarget.segment as TRetargetSegment),
+      };
+    }
     const filters = audience?.filters || {};
-    if (filters.source) filter.source = filters.source;
+    const sources = [...(filters.sources || []), ...(filters.source ? [filters.source] : [])];
+    if (sources.length) filter.source = { $in: sources };
+    if (filters.tags?.length) filter.tags = { $in: filters.tags };
     if (filters.status) filter.status = filters.status;
     const contacts = await ContactModel.find(filter)
       .select("name phone whatsapp")
@@ -1005,6 +1209,51 @@ export class WhatsAppBroadcastService {
       phone: toWhatsAppRecipient(contact.phone || ""),
       optIn: contact.whatsapp?.optIn !== false,
     }));
+  }
+
+  /** Contacts in one segment of an earlier campaign; "failed" keeps only failures a retry can fix. */
+  private async segmentContactIds(accountId: string, campaignId: string, segment: TRetargetSegment) {
+    const rows = await WhatsAppCampaignRecipientModel.find({
+      accountId: new Types.ObjectId(accountId),
+      campaignId: new Types.ObjectId(campaignId),
+      contactId: { $exists: true, $ne: null },
+      ...SEGMENT_FILTER[segment],
+    })
+      .select("contactId error errorCode")
+      .limit(100000)
+      .lean();
+    const keep = segment === "failed" ? rows.filter((row) => FAILURE_GROUPS[failureGroup(row.errorCode, row.error)].retryable) : rows;
+    return [...new Set(keep.map((row) => String(row.contactId)))];
+  }
+
+  /** The audience as saved: a retarget must point at a campaign in this workspace. */
+  private async checkAudience(organizationId: string, accountId: string, audience?: TAudience, selfId?: string) {
+    const mode = audience?.mode || "all";
+    if (mode === "retarget") {
+      const source = audience?.retarget;
+      if (!source?.campaignId || String(source.campaignId) === selfId) {
+        throw HttpError.badRequest("Pick the campaign to follow up on", undefined, "CAMPAIGN_INVALID");
+      }
+      await this.getCampaign(organizationId, accountId, String(source.campaignId));
+      return { mode, contactIds: [], filters: {}, retarget: { campaignId: String(source.campaignId), segment: source.segment } };
+    }
+    return {
+      mode,
+      contactIds: mode === "contacts" ? audience?.contactIds || [] : [],
+      filters: mode === "all" ? {} : audience?.filters || {},
+    };
+  }
+
+  /** Only mappings for slots the template has; a header file needs its link. */
+  private cleanVariables(template: any, variables?: TCampaignVariable[] | null): TCampaignVariable[] {
+    const keys = new Set(templateSlots(template).map((slot) => slot.key));
+    return (variables || []).filter((variable) => keys.has(variable.key));
+  }
+
+  /** Saved mapping, or the old behaviour (every text variable = contact name) for older campaigns. */
+  private variablesFor(template: any, variables?: TCampaignVariable[] | null): TCampaignVariable[] {
+    const list = (variables || []).map((variable) => (typeof (variable as any)?.toObject === "function" ? (variable as any).toObject() : variable));
+    return list.length ? list : legacyVariables(templateSlots(template));
   }
 
   private dedupePhones(

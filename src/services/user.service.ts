@@ -1,4 +1,5 @@
 import { HttpError } from "../utils/http.error.js";
+import { parsePhoneInput } from "../utils/phone.util.js";
 import mongoose, { ClientSession } from "mongoose";
 import {
   CreateUserDto,
@@ -13,10 +14,60 @@ import { UserRepository } from "../repositories/user.repository.js";
 import { UserProfileRepository } from "../repositories/userprofile.repository.js";
 import { TGoogleUser, TUser, TUserLogin } from "../types/index.js";
 import { JwtUtil, PasswordUtil } from "../utils/index.js";
+import type { ShortJwtPayload } from "../utils/jwt.util.js";
+import { issueResetToken, passwordFingerprint } from "../utils/reset-token.util.js";
 import { SubscriptionRepository } from "./../repositories/subscription.repository.js";
 import { EmailService } from "./email.service.js";
 import { otpService } from "../container.js";
 import logger from "../utils/logger.js";
+import redisClient from "../config/redis.js";
+import { config } from "../config/index.js";
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Same rules as the sign-up form (Figma "Create account"): 8+ chars, upper + lower,
+// a number and a special character. Only applied to NEW passwords, never to sign-in.
+const PASSWORD_RULES = [/.{8,}/, /[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/];
+
+function assertStrongPassword(password: string) {
+  if (password.length > 128 || !PASSWORD_RULES.every((rule) => rule.test(password))) {
+    throw HttpError.badRequest(
+      "Password needs at least 8 characters, upper and lowercase letters, a number and a special character",
+      undefined,
+      "WEAK_PASSWORD",
+    );
+  }
+}
+
+const clean = (value: unknown, max = 100) =>
+  typeof value === "string" ? value.trim().slice(0, max) : "";
+
+function validateRegistration(dto: RegisterDto) {
+  const email = clean(dto?.email, 254).toLowerCase();
+  const password = typeof dto?.password === "string" ? dto.password : "";
+  const firstName = clean(dto?.firstName, 60);
+  const lastName = clean(dto?.lastName, 60);
+
+  if (!EMAIL_PATTERN.test(email)) {
+    throw HttpError.badRequest("Enter a valid email address", undefined, "INVALID_EMAIL");
+  }
+  if (!firstName) {
+    throw HttpError.badRequest("First name is required", undefined, "FIRST_NAME_REQUIRED");
+  }
+  assertStrongPassword(password);
+  // Optional; checked for its country and stored as E.164 (400 INVALID_PHONE otherwise).
+  const phone = parsePhoneInput((dto as { phone?: unknown })?.phone) || undefined;
+  return { email, password, firstName, lastName, phone };
+}
+
+/** Redis helpers on the sign-in path must never turn a Redis outage into a failed login. */
+async function safeRedis<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await fn();
+  } catch (error) {
+    logger.warn("Redis unavailable on auth path; continuing", { error: (error as Error)?.message });
+    return fallback;
+  }
+}
 
 export class UserService {
   constructor(
@@ -26,89 +77,118 @@ export class UserService {
     private emailService: EmailService,
   ) {}
 
-  async register(dto: RegisterDto): Promise<TUser> {
-    const session = await mongoose.startSession();
+  async register(dto: RegisterDto): Promise<UserDto> {
+    // Validate before opening a transaction (cheap failures stay cheap).
+    const input = validateRegistration(dto);
 
+    const existingUser = await this.userRepository.findByEmail(input.email);
+    if (existingUser) {
+      throw HttpError.conflict(
+        "An account with this email already exists",
+        undefined,
+        "EMAIL_ALREADY_REGISTERED",
+      );
+    }
+
+    const [hashedPassword, role, defaultPlan] = await Promise.all([
+      PasswordUtil.hash(input.password),
+      this.userRepository.findRole("ADMIN"),
+      this.resolveDefaultUserPlan(),
+    ]);
+
+    const session = await mongoose.startSession();
+    let newUser: TUser;
     try {
       session.startTransaction();
-      const existingUser = await this.userRepository.findByEmail(dto.email);
 
-      if (existingUser) {
-        throw HttpError.conflict("User with this email already exists");
-      }
-
-      const hashedPassword = await PasswordUtil.hash(dto?.password as string);
-
-      // find role of Admin
-      const role = await this.userRepository.findRole("ADMIN");
-
-      // 3. New user → create user
-      const userData = {
-        email: dto.email,
-        password: hashedPassword,
-        role: role?._id,
-      };
-
-      // 4. Create user
-      const userDataPayloadDto = new CreateUserDto(userData);
-      const newUser = await this.userRepository.create(
-        userDataPayloadDto,
+      newUser = await this.userRepository.create(
+        new CreateUserDto({
+          email: input.email,
+          password: hashedPassword,
+          role: role?._id,
+        } as Partial<CreateUserDto>),
         session,
       );
 
-      logger.info("User registered", { userId: newUser?.id });
+      await this.userProfileRepository.create(
+        new CreateUserProfileDto({
+          userId: newUser?.id as string,
+          firstName: input.firstName,
+          lastName: input.lastName,
+          phone: input.phone,
+        }),
+        session,
+      );
 
-      // 5. Create user profile
-      const userProfileDto = new CreateUserProfileDto({
-        userId: newUser?.id as string,
-        firstName: dto.firstName,
-        lastName: dto.lastName,
-      });
-
-      await this.userProfileRepository.create(userProfileDto, session);
-
-      const defaultPlan = await this.resolveDefaultUserPlan();
       if (defaultPlan) {
-        await this.subscriptionRepository.create(
-          newUser.id as string,
-          defaultPlan,
-          session,
-        );
+        await this.subscriptionRepository.create(newUser.id as string, defaultPlan, session);
       }
 
       await session.commitTransaction();
-
-      const userDto = newUser;
-
-      const token = JwtUtil.sign({
-        userId: newUser?.id as string,
-        email: newUser?.email as string,
-      });
-
-      return {
-        ...userDto,
-        token,
-      };
     } catch (error) {
       await session.abortTransaction();
+      // Two sign-ups with the same email at once: the unique index catches the second.
+      if ((error as { code?: number })?.code === 11000) {
+        throw HttpError.conflict(
+          "An account with this email already exists",
+          undefined,
+          "EMAIL_ALREADY_REGISTERED",
+        );
+      }
       throw error;
     } finally {
       session.endSession();
     }
+
+    logger.info("User registered", { userId: newUser?.id });
+
+    // Non-blocking: a mail-queue hiccup must not fail sign-up.
+    void this.emailService
+      .queueWelcomeEmail(input.email, `${config.url.frontendUrl || "https://crm.kyraitsolutions.com"}/login`)
+      .catch((error) => logger.warn("Welcome email not queued", { error: (error as Error)?.message }));
+
+    // Before: returned the raw user document, including the password hash.
+    const token = JwtUtil.sign({ userId: newUser.id as string, email: newUser.email });
+    return {
+      ...new UserDto({
+        ...(newUser as any),
+        userProfile: { firstName: input.firstName, lastName: input.lastName, phone: input.phone },
+      }),
+      token,
+    };
   }
+
   async login(dto: TUserLogin): Promise<UserDto> {
-    const user = await this.userRepository.findByEmail(dto.email);
-    if (!user || !user.password) {
+    const email = typeof dto?.email === "string" ? dto.email.trim() : "";
+    const password = typeof dto?.password === "string" ? dto.password : "";
+    if (!email || !password) {
+      throw HttpError.badRequest("Email and password are required");
+    }
+
+    // Brute-force guard per email. Fails OPEN: if Redis is down, sign-in still works.
+    const failKey = `login:fail:${email.toLowerCase()}`;
+    const failures = await safeRedis(() => redisClient.get(failKey), 0);
+    if (Number(failures) >= config.auth.loginMaxFailures) {
+      throw HttpError.tooManyRequests(
+        "Too many failed sign-in attempts. Try again in a few minutes or reset your password.",
+        undefined,
+        "LOGIN_RATE_LIMITED",
+      );
+    }
+
+    const user = await this.userRepository.findByEmail(email);
+    const isPasswordValid =
+      !!user?.password && (await PasswordUtil.compare(password, user.password));
+
+    if (!user || !isPasswordValid) {
+      await safeRedis(
+        () => redisClient.incrementRateLimit(failKey, config.auth.loginFailureWindowSeconds * 1000),
+        0,
+      );
       throw HttpError.unauthorized("Invalid credentials");
     }
 
-    const isPasswordValid = await PasswordUtil.compare(
-      dto.password,
-      user.password,
-    );
-    if (!isPasswordValid) {
-      throw HttpError.unauthorized("Invalid credentials");
-    }
+    void safeRedis(() => redisClient.del(failKey), undefined);
 
     const userDto = new UserDto(user as any);
     const token = JwtUtil.sign({
@@ -119,78 +199,223 @@ export class UserService {
     return { ...userDto, token };
   }
 
-  async forgotPassword(email: string): Promise<any> {
-    try {
-      const existingUser = await this.userRepository.findByEmail(email);
-
-      if (!existingUser) {
-        throw HttpError.badRequest("This email is not registered with us");
-      }
-
-      const otp = await otpService.issueOTP(email);
-      // tested with welcome mail, send otp here on mail for now , later on whatsapp
-      this.emailService.queueOTPEmail(email, otp);
-      return {};
-    } catch (error) {
-      throw error;
-    }
+  // ─── Sign in with OTP (email) ───────────────────────────────────────────────
+  // Separate Redis namespace ("login:") so a password-reset code can't be used to
+  // sign in and vice versa. Responses never reveal whether an email is registered.
+  private loginOtpKey(email: string): string {
+    return `login:${email}`;
   }
 
-  async verifyOTP(email: string, otp: string): Promise<string> {
-    try {
-      const isValid = await otpService.verifyOTP(email, otp);
+  async requestLoginOTP(email: string): Promise<Record<string, never>> {
+    if (!email) throw HttpError.badRequest("Email is required");
 
-      if (!isValid) {
-        throw HttpError.unauthorized("Invalid OTP");
-      }
-
-      const payload = {
-        email: email,
-        purpose: "password_reset",
-      };
-
-      const expiresIn = "10m";
-      const resetToken = JwtUtil.shortLivedToken(payload, expiresIn);
-      return resetToken;
-    } catch (error) {
-      throw error;
-    }
-  }
-
-  async resetPassword(resetToken: string, newPassword: string): Promise<any> {
-    const session = await mongoose.startSession();
-    try {
-      session.startTransaction();
-      let payload: any;
-      try {
-        payload = JwtUtil.verify(resetToken);
-      } catch {
-        throw HttpError.unauthorized("Reset link expired or invalid. Please start over.");
-      }
-
-      if (payload.purpose !== "password_reset") {
-        throw HttpError.unauthorized("Invalid reset token");
-      }
-
-      const existingUser = await this.userRepository.findByEmail(payload.email);
-      if (!existingUser) {
-        throw HttpError.notFound("User not found");
-      }
-
-      const hashedPassword = await PasswordUtil.hash(newPassword);
-      await this.userRepository.update(
-        existingUser.id,
-        { password: hashedPassword },
-        session,
+    const sendsKey = `otp:login:sends:${email.toLowerCase()}`;
+    const sends = await redisClient.incrementRateLimit(sendsKey, config.auth.otpSendWindowSeconds * 1000);
+    if (sends > config.auth.otpMaxSends) {
+      throw HttpError.tooManyRequests(
+        "Too many codes requested. Try again in a few minutes.",
+        undefined,
+        "OTP_RATE_LIMITED",
       );
-      await session.commitTransaction();
-      return { email: payload.email };
-    } catch (error) {
-      await session.abortTransaction();
-      throw error;
-    } finally {
-      session.endSession();
     }
+
+    // Exact match, same as password login.
+    const user = await this.userRepository.findByEmail(email);
+    if (user) {
+      const otp = await otpService.issueOTP(this.loginOtpKey(email));
+      await this.emailService.queueOTPEmail(email, otp);
+    }
+    return {};
+  }
+
+  async verifyLoginOTP(email: string, otp: string): Promise<UserDto> {
+    if (!email || !otp) throw HttpError.badRequest("Email and code are required");
+
+    let isValid = false;
+    try {
+      isValid = await otpService.verifyOTP(this.loginOtpKey(email), otp);
+    } catch (error) {
+      const message = (error as Error)?.message ?? "";
+      if (message.includes("expired")) {
+        throw HttpError.badRequest("Code expired. Request a new code.", undefined, "OTP_EXPIRED");
+      }
+      if (message.includes("Too many")) {
+        throw HttpError.badRequest(message, undefined, "OTP_TOO_MANY_ATTEMPTS");
+      }
+      throw error;
+    }
+    if (!isValid) {
+      throw HttpError.unauthorized("Invalid code", undefined, "OTP_INVALID");
+    }
+
+    const user = await this.userRepository.findByEmail(email);
+    if (!user) {
+      throw HttpError.unauthorized("Invalid code", undefined, "OTP_INVALID");
+    }
+
+    // Same response as password login: { ...user, token }.
+    const userDto = new UserDto(user as any);
+    const token = JwtUtil.sign({ userId: user.id as string, email: user.email });
+    return { ...userDto, token };
+  }
+
+  // ─── Password recovery ──────────────────────────────────────────────────────
+  // Contract kept for clients already in production:
+  //   forgot-password {email} → 201 · verify-otp {email, otp} → doc = resetToken · reset-password {resetToken, newPassword}
+  // Added: the email also carries a one-click link (FRONTEND_URL/reset-password#token=…), and
+  // reset-password/check {resetToken} lets the page say "link expired" before the user types.
+  // Reset tokens are one-time: they carry a fingerprint of the password hash (`pwv`), so they
+  // stop working as soon as the password changes.
+
+  private resetOtpKey(email: string): string {
+    return email.trim().toLowerCase();
+  }
+
+  private passwordFingerprint(user: TUser): string {
+    return passwordFingerprint(user);
+  }
+
+  private issueResetToken(user: TUser, ttl: `${number}m`): string {
+    return issueResetToken(user, ttl);
+  }
+
+  private buildResetUrl(token: string): string | undefined {
+    const base = String(config.url.frontendUrl || "").replace(/\/$/, "");
+    // Fragment, not query: browsers never send it to a server or in a Referer header.
+    return base ? `${base}/reset-password#token=${encodeURIComponent(token)}` : undefined;
+  }
+
+  /** Same reply whether or not the email is registered (no account lookup by outsiders). */
+  async forgotPassword(email: string): Promise<Record<string, never>> {
+    const normalized = clean(email, 254);
+    if (!EMAIL_PATTERN.test(normalized)) {
+      throw HttpError.badRequest("Enter a valid email address", undefined, "INVALID_EMAIL");
+    }
+
+    const sendsKey = `otp:reset:sends:${normalized.toLowerCase()}`;
+    const sends = await safeRedis(
+      () => redisClient.incrementRateLimit(sendsKey, config.auth.otpSendWindowSeconds * 1000),
+      0,
+    );
+    if (sends > config.auth.otpMaxSends) {
+      throw HttpError.tooManyRequests(
+        "Too many reset emails requested. Try again in a few minutes.",
+        undefined,
+        "OTP_RATE_LIMITED",
+      );
+    }
+
+    const user = await this.userRepository.findByEmail(normalized);
+    if (user) {
+      const otp = await otpService.issueOTP(this.resetOtpKey(normalized));
+      const resetUrl = this.buildResetUrl(
+        this.issueResetToken(user, `${config.auth.resetLinkTtlMinutes}m`),
+      );
+      await this.emailService.queueOTPEmail(user.email, otp, resetUrl);
+    }
+    return {};
+  }
+
+  /** Code from the reset email → short-lived reset token (doc is the token string, as before). */
+  async verifyOTP(email: string, otp: string): Promise<string> {
+    const normalized = clean(email, 254);
+    const code = clean(otp, 12);
+    if (!normalized || !code) throw HttpError.badRequest("Email and code are required");
+
+    let isValid = false;
+    try {
+      isValid = await otpService.verifyOTP(this.resetOtpKey(normalized), code);
+    } catch (error) {
+      const message = (error as Error)?.message ?? "";
+      if (message.includes("expired")) {
+        throw HttpError.badRequest("Code expired. Request a new code.", undefined, "OTP_EXPIRED");
+      }
+      if (message.includes("Too many")) {
+        throw HttpError.badRequest(message, undefined, "OTP_TOO_MANY_ATTEMPTS");
+      }
+      throw error;
+    }
+    if (!isValid) throw HttpError.unauthorized("Invalid code", undefined, "OTP_INVALID");
+
+    const user = await this.userRepository.findByEmail(normalized);
+    if (!user) throw HttpError.unauthorized("Invalid code", undefined, "OTP_INVALID");
+
+    return this.issueResetToken(user, "15m");
+  }
+
+  /** Validates a reset token and returns the user it belongs to. */
+  private async resolveResetToken(resetToken: unknown): Promise<TUser> {
+    const token = typeof resetToken === "string" ? resetToken.trim() : "";
+    if (!token) {
+      throw HttpError.unauthorized("This reset link is invalid.", undefined, "RESET_LINK_INVALID");
+    }
+
+    let payload: (ShortJwtPayload & { iat?: number }) | null = null;
+    try {
+      payload = JwtUtil.verify(token) as unknown as ShortJwtPayload & { iat?: number };
+    } catch (error) {
+      if ((error as Error)?.name === "TokenExpiredError") {
+        throw HttpError.unauthorized(
+          "This reset link has expired. Request a new one.",
+          undefined,
+          "RESET_LINK_EXPIRED",
+        );
+      }
+      throw HttpError.unauthorized("This reset link is invalid.", undefined, "RESET_LINK_INVALID");
+    }
+    if (payload?.purpose !== "password_reset" || !payload.email) {
+      throw HttpError.unauthorized("This reset link is invalid.", undefined, "RESET_LINK_INVALID");
+    }
+
+    const user = await this.userRepository.findByEmail(payload.email);
+    if (!user) {
+      throw HttpError.unauthorized("This reset link is invalid.", undefined, "RESET_LINK_INVALID");
+    }
+
+    if (payload.pwv) {
+      if (payload.pwv !== this.passwordFingerprint(user)) {
+        throw HttpError.unauthorized(
+          "This reset link was already used. Request a new one.",
+          undefined,
+          "RESET_LINK_USED",
+        );
+      }
+    } else {
+      // Tokens issued before this release have no fingerprint (and lived 7 days):
+      // honour them only inside the window they were meant to have.
+      const ageSeconds = Date.now() / 1000 - Number(payload.iat ?? 0);
+      if (!(ageSeconds >= 0 && ageSeconds <= 15 * 60)) {
+        throw HttpError.unauthorized(
+          "This reset link has expired. Request a new one.",
+          undefined,
+          "RESET_LINK_EXPIRED",
+        );
+      }
+    }
+    return user;
+  }
+
+  async checkResetToken(resetToken: unknown): Promise<{ email: string }> {
+    const user = await this.resolveResetToken(resetToken);
+    return { email: user.email };
+  }
+
+  async resetPassword(resetToken: unknown, newPassword: unknown): Promise<{ email: string }> {
+    const password = typeof newPassword === "string" ? newPassword : "";
+    const user = await this.resolveResetToken(resetToken);
+    assertStrongPassword(password);
+
+    // A single-document update is atomic; no transaction needed.
+    await this.userRepository.update(user.id as string, {
+      password: await PasswordUtil.hash(password),
+    });
+
+    // A successful reset clears the sign-in lockout and any unused reset code.
+    void safeRedis(() => redisClient.del(`login:fail:${user.email.toLowerCase()}`), undefined);
+    void safeRedis(() => otpService.clearOTP(this.resetOtpKey(user.email)), undefined);
+
+    logger.info("Password reset completed", { userId: user.id });
+    return { email: user.email };
   }
 
   async findOrCreateGoogleUser(
@@ -257,7 +482,7 @@ export class UserService {
 
     this.emailService.queueWelcomeEmail(
       email,
-      "https://crm.kyraitsolutions.com/login",
+      `${String(config.url.frontendUrl || "https://crm.kyraitsolutions.com").replace(/\/$/, "")}/login`,
     );
 
     if (!newUser) throw HttpError.notFound("User not found");
@@ -287,11 +512,18 @@ export class UserService {
     return JwtUtil.sign({ userId, email });
   }
 
+  // Cached for 5 minutes: it was up to 3 sequential queries on every sign-up.
+  private static planCache: { id: string | null; at: number } | null = null;
+
   private async resolveDefaultUserPlan(): Promise<string | null> {
+    const cached = UserService.planCache;
+    if (cached && Date.now() - cached.at < 5 * 60 * 1000) return cached.id;
     const plan =
       (await Plan.findOne({ code: PLAN_CODE.TRIAL })) ||
       (await Plan.findOne({ name: "free" })) ||
       (await Plan.findOne({ code: PLAN_CODE.STARTER }));
-    return plan ? String(plan._id) : null;
+    const id = plan ? String(plan._id) : null;
+    UserService.planCache = { id, at: Date.now() };
+    return id;
   }
 }

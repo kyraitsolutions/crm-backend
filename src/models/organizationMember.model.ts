@@ -34,11 +34,13 @@ const organizationMembershipSchema = new Schema(
       default: false,
     },
 
-    // inviteStatus: {
-    //   type: String,
-    //   enum: ["PENDING", "ACCEPTED", "DECLINED"],
-    //   default: "PENDING",
-    // },
+    // Team invitations (Figma N1 "Accept team invitation"). No default: members added before
+    // invitations existed have no value and count as accepted.
+    inviteStatus: {
+      type: String,
+      enum: ["PENDING", "ACCEPTED", "DECLINED"],
+    },
+    inviteRespondedAt: { type: Date },
   },
   {
     timestamps: true,

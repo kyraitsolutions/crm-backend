@@ -119,7 +119,8 @@ export default class AutomationService {
   ): Promise<TApiResponse<{ id: string }>> {
     const automation = await this.repository.findById(automationId);
 
-    if (!automation) {
+    // Only an automation of this workspace (was deleted by id alone, from any workspace).
+    if (!automation || String(automation.accountId) !== String(context.accountId)) {
       throw HttpError.notFound("Automation not found");
     }
 
