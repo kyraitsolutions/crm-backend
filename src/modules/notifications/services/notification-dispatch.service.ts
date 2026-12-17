@@ -22,11 +22,13 @@ import {
   sourceToLegacyChannel,
 } from "../utils/legacy-type.util.js";
 import { normalizeNotificationSource } from "../utils/source.util.js";
+import { buildPushData } from "../utils/push-data.util.js";
 import {
   resolvePreference,
   type PreferenceResolveResult,
 } from "./preference-resolver.service.js";
 import { resolveRecipients } from "./recipient-resolver.service.js";
+import { pushService } from "./push.service.js";
 
 const GROUP_WINDOW_MS = 5 * 60 * 1000;
 const DEDUPE_WINDOW_MS = 5 * 60 * 1000;
@@ -499,6 +501,33 @@ export class NotificationDispatchService {
         if (row.status === "sent" || row.status === "queued") {
           row.notificationId = notificationId || null;
         }
+      }
+
+      // Phone push: same people who get it in the bell (their in-app settings,
+      // quiet hours and mutes already applied above). Not awaited.
+      const pushUserIds = deliveries
+        .filter((row) => row.channel === "in_app" && row.status === "sent")
+        .map((row) => row.recipientUserId);
+      if (pushUserIds.length) {
+        void pushService.sendToUsers(pushUserIds, {
+          title: input.title,
+          body: input.body,
+          tag: notificationId || undefined,
+          data: {
+            notificationId,
+            accountId,
+            eventKey: input.eventKey,
+            entityType: input.entityType || "",
+            entityId: asEntityId(input.entityId) || "",
+            ...buildPushData({
+              eventKey: input.eventKey,
+              entityType: input.entityType,
+              source,
+              payload: input.payload,
+              unreadCount: (notification as { unreadCount?: unknown })?.unreadCount,
+            }),
+          },
+        });
       }
 
       const eventPayload = { notification };

@@ -27,6 +27,7 @@ const RECOMMENDED: TEnvGroup[] = [
 /** Feature switches: missing keys only turn that feature off. */
 const OPTIONAL: TEnvGroup[] = [
   { feature: "Payments (Razorpay)", keys: ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET"] },
+  { feature: "Push notifications (Firebase)", keys: ["FIREBASE_SERVICE_ACCOUNT_PATH"] },
   { feature: "SMS (Twilio)", keys: ["TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_PHONE_NUMBER"] },
   { feature: "WhatsApp / Meta", keys: ["META_APP_ID", "META_APP_SECRET"] },
   { feature: "File uploads (S3)", keys: ["AWS_ACCESS_KEY_ID", "AWS_S3_BUCKET", "AWS_REGION"] },

@@ -164,6 +164,10 @@ export const config = {
     authToken: ENV.TWILIO.TWILIO_AUTH_TOKEN,
   },
 
+  firebase: {
+    serviceAccountPath: ENV.FIREBASE.SERVICE_ACCOUNT_PATH,
+  },
+
   razorpay: {
     keyId: ENV.RAZORPAY.KEY_ID,
     keySecret: ENV.RAZORPAY.KEY_SECRET,

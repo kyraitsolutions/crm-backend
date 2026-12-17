@@ -122,6 +122,10 @@ export const ENV = {
     TWILIO_ACCOUNT_SID: process.env.TWILIO_ACCOUNT_SID!,
     TWILIO_AUTH_TOKEN: process.env.TWILIO_AUTH_TOKEN!,
   },
+  FIREBASE: {
+    SERVICE_ACCOUNT_PATH: process.env.FIREBASE_SERVICE_ACCOUNT_PATH,
+  },
+
   RAZORPAY: {
     KEY_ID: process.env.RAZORPAY_KEY_ID!,
     KEY_SECRET: process.env.RAZORPAY_KEY_SECRET!,

@@ -206,7 +206,7 @@ export class FollowUpService {
           body: `${task.title} · ${who}`,
           deepLink,
           groupKey: `lead.followup_due:${String(task._id)}`,
-          payload: { taskId: String(task._id), entityType: task.entityType, entityId, ...(task.entityType === "conversation" ? { conversationId: entityId } : { leadId: entityId }), kind: "followup_due" },
+          payload: { taskId: String(task._id), entityType: task.entityType, entityId, ...(task.entityType === "conversation" ? { conversationId: entityId } : { leadId: entityId }), kind: "followup_due", ...this.contactOf(task.entityType, entity) },
           isPriority: true,
         } as never);
         sent += 1;
@@ -268,7 +268,7 @@ export class FollowUpService {
           body: `${who}'s ${channel} chat closes in ${minutesLeftLabel(expiresAt, now)}. Reply before it does.`,
           deepLink: `${appPath(accountId)}/live-chat?conversation=${conversationId}`,
           groupKey: `conversation.window_expiring:${conversationId}`,
-          payload: { conversationId, platform: convo.platform, expiresAt: expiresAt.toISOString(), kind: "window_expiring" },
+          payload: { conversationId, platform: convo.platform, expiresAt: expiresAt.toISOString(), kind: "window_expiring", ...this.contactOf("conversation", convo) },
           isPriority: true,
         } as never);
         sent += 1;
@@ -340,6 +340,12 @@ export class FollowUpService {
       map.set(String(u._id), displayName(p?.firstName, p?.lastName, u.email));
     }
     return map;
+  }
+
+  /** Name + phone for the phone push (Call / Reply buttons). */
+  private contactOf(entityType: string, entity: Lean) {
+    if (entityType === "lead") return { name: entity?.name || "", phone: entity?.phone || "" };
+    return { name: entity?.contact?.name || "", phone: entity?.contact?.phoneNumber || "" };
   }
 
   private whoOf(entityType: string, entity: Lean) {
