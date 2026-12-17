@@ -166,6 +166,9 @@ export const config = {
 
   firebase: {
     serviceAccountPath: ENV.FIREBASE.SERVICE_ACCOUNT_PATH,
+    projectId: ENV.FIREBASE.PROJECT_ID,
+    clientEmail: ENV.FIREBASE.CLIENT_EMAIL,
+    privateKey: ENV.FIREBASE.PRIVATE_KEY,
   },
 
   razorpay: {

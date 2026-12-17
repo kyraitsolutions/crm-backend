@@ -8,7 +8,8 @@
 //
 // Do not import config/index.ts or the logger here: this runs before they exist.
 
-type TEnvGroup = { feature: string; keys: string[] };
+/** `unless`: another variable that also turns the feature on (then `keys` are not needed). */
+type TEnvGroup = { feature: string; keys: string[]; unless?: string };
 
 /** The server cannot start without these. */
 const REQUIRED: TEnvGroup[] = [
@@ -27,7 +28,11 @@ const RECOMMENDED: TEnvGroup[] = [
 /** Feature switches: missing keys only turn that feature off. */
 const OPTIONAL: TEnvGroup[] = [
   { feature: "Payments (Razorpay)", keys: ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET"] },
-  { feature: "Push notifications (Firebase)", keys: ["FIREBASE_SERVICE_ACCOUNT_PATH"] },
+  {
+    feature: "Push notifications (Firebase)",
+    keys: ["FIREBASE_PROJECT_ID", "FIREBASE_CLIENT_EMAIL", "FIREBASE_PRIVATE_KEY"],
+    unless: "FIREBASE_SERVICE_ACCOUNT_PATH",
+  },
   { feature: "SMS (Twilio)", keys: ["TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_PHONE_NUMBER"] },
   { feature: "WhatsApp / Meta", keys: ["META_APP_ID", "META_APP_SECRET"] },
   { feature: "File uploads (S3)", keys: ["AWS_ACCESS_KEY_ID", "AWS_S3_BUCKET", "AWS_REGION"] },
@@ -96,7 +101,10 @@ export function reportEnv(): void {
   }
 
   const warn = (title: string, groups: TEnvGroup[]) => {
-    const off = groups.map((g) => ({ ...g, missing: missing(g.keys) })).filter((g) => g.missing.length);
+    const off = groups
+      .filter((g) => !(g.unless && process.env[g.unless]))
+      .map((g) => ({ ...g, missing: missing(g.keys) }))
+      .filter((g) => g.missing.length);
     if (!off.length) return;
     console.warn(`[env] ${title}`);
     for (const g of off) console.warn(`  - ${g.feature}: ${g.missing.join(", ")}`);
