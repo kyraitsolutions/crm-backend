@@ -253,6 +253,8 @@ export class StaffAlertService {
           leadId: input.leadId,
           source: input.source,
           kind: "staff_alert",
+          name: input.name,
+          phone: input.phone,
         },
       });
     }

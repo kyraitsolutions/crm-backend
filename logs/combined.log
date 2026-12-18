@@ -43119,3 +43119,8 @@
 {"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-13 01:37:34"}
 {"level":"info","message":"Redis client connected","timestamp":"2026-12-13 01:37:39"}
 {"level":"info","message":"Redis client ready","timestamp":"2026-12-13 01:37:40"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-12-13 02:04:21"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-12-13 02:04:21"}
+{"count":19,"level":"info","message":"Notification event types synced","timestamp":"2026-12-13 02:04:25"}
+{"level":"info","message":"Database connected successfully","timestamp":"2026-12-13 02:04:25"}
+{"level":"info","message":"Server is running on port 3000","timestamp":"2026-12-13 02:04:28"}

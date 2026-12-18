@@ -191,6 +191,8 @@ export class NotificationService {
         leadId: input.leadId,
         accountId: input.accountId,
         source: input.source,
+        name: input.name,
+        phone: input.phone,
       },
     });
   }
@@ -235,6 +237,8 @@ export class NotificationService {
         accountId: input.accountId,
         platform: input.platform,
         phone: input.phone,
+        name: input.contactName,
+        preview: input.isNew ? undefined : input.preview,
       },
     });
   }
