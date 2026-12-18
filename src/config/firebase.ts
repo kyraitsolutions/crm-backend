@@ -21,6 +21,12 @@ function serviceAccount(): ServiceAccount {
   );
 }
 
+/** A key is set (either way), so pushes can be sent. */
+export function isFirebaseConfigured(): boolean {
+  const { projectId, clientEmail, privateKey, serviceAccountPath } = config.firebase;
+  return Boolean((projectId && clientEmail && privateKey) || serviceAccountPath);
+}
+
 // Created on first use, not at import, so a missing key only breaks Firebase calls
 // and never the whole server (same idea as razorpay.ts).
 export function getFirebaseApp(): App {

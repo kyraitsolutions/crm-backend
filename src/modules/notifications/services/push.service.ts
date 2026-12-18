@@ -1,5 +1,4 @@
-import { config } from "../../../config/index.js";
-import { firebaseMessaging } from "../../../config/firebase.js";
+import { firebaseMessaging, isFirebaseConfigured } from "../../../config/firebase.js";
 import logger from "../../../utils/logger.js";
 import { PushDeviceModel } from "../models/push-device.model.js";
 
@@ -16,6 +15,15 @@ export type PushMessage = {
 
 type Device = { fid: string; rich: boolean };
 
+/** What the app tells about the phone when it registers. All optional (older builds send none). */
+export type PushDeviceInfo = {
+  email?: string | null;
+  deviceName?: string | null;
+  osVersion?: string | null;
+  appVersion?: string | null;
+  permission?: string | null;
+};
+
 /** Firebase says this install is gone (app removed / data cleared): forget the phone. */
 const GONE_DEVICE_ERRORS = new Set([
   "messaging/registration-token-not-registered",
@@ -28,7 +36,7 @@ const BATCH_SIZE = 500;
 export class PushService {
   /** Push is optional: without a Firebase key the server simply sends none. */
   get isConfigured(): boolean {
-    return Boolean(config.firebase.serviceAccountPath);
+    return isFirebaseConfigured();
   }
 
   async registerDevice(
@@ -36,10 +44,15 @@ export class PushService {
     fid: string,
     platform: PushPlatform,
     rich = false,
+    info: PushDeviceInfo = {},
   ) {
+    // Only overwrite details the app actually sent
+    const details = Object.fromEntries(
+      Object.entries(info).filter(([, value]) => value != null && value !== ""),
+    );
     await PushDeviceModel.updateOne(
       { fid },
-      { $set: { userId, platform, rich, lastSeenAt: new Date() } },
+      { $set: { userId, platform, rich, ...details, lastSeenAt: new Date() } },
       { upsert: true },
     );
   }
@@ -105,12 +118,37 @@ export class PushService {
     if (goneFids.length) {
       await PushDeviceModel.deleteMany({ fid: { $in: goneFids } });
     }
+    await this.saveDeliveryHealth(devices, result.responses, goneFids);
     if (result.failureCount > goneFids.length) {
       logger.warn("Some push notifications failed", {
         failed: result.failureCount - goneFids.length,
         error: result.responses.find((response) => !response.success)?.error?.code,
       });
     }
+  }
+
+  /** Per phone: last success, or failure count + last error (removed phones skipped). */
+  private async saveDeliveryHealth(
+    devices: Device[],
+    responses: { success: boolean; error?: { code?: string } }[],
+    goneFids: string[],
+  ) {
+    const now = new Date();
+    const updates = responses
+      .map((response, index) => ({ response, fid: devices[index].fid }))
+      .filter(({ fid }) => !goneFids.includes(fid))
+      .map(({ response, fid }) => ({
+        updateOne: {
+          filter: { fid },
+          update: response.success
+            ? { $set: { lastSuccessAt: now, failureCount: 0, lastError: null } }
+            : {
+                $set: { lastFailureAt: now, lastError: response.error?.code || "unknown" },
+                $inc: { failureCount: 1 },
+              },
+        },
+      }));
+    if (updates.length) await PushDeviceModel.bulkWrite(updates, { ordered: false });
   }
 }
 
