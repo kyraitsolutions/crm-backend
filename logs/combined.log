@@ -43087,3 +43087,35 @@
 {"level":"http","message":"GET /api/subscription 200 615ms","timestamp":"2026-12-13 01:12:07"}
 {"level":"http","message":"GET /api/account/workspaces/summary 200 617ms","timestamp":"2026-12-13 01:12:07"}
 {"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/dashboard?range=30d&tz=Asia%2FCalcutta 200 1380ms","timestamp":"2026-12-13 01:12:08"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-12-13 01:18:43"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-12-13 01:18:43"}
+{"count":19,"level":"info","message":"Notification event types synced","timestamp":"2026-12-13 01:18:50"}
+{"level":"info","message":"Database connected successfully","timestamp":"2026-12-13 01:18:50"}
+{"level":"info","message":"Server is running on port 3000","timestamp":"2026-12-13 01:18:55"}
+{"level":"http","message":"GET /api/team 200 362ms","timestamp":"2026-12-13 01:19:06"}
+{"level":"http","message":"GET /api/configuration?module=conversation&configType=status 200 470ms","timestamp":"2026-12-13 01:19:06"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/inbox/conversations?view=all&page=1&limit=30 200 562ms","timestamp":"2026-12-13 01:19:06"}
+{"level":"http","message":"GET /api/account/6a7c854242116e6531df0bcb/dashboard?range=30d&tz=Asia%2FCalcutta 200 1227ms","timestamp":"2026-12-13 01:19:08"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-12-13 01:22:03"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-12-13 01:22:04"}
+{"count":19,"level":"info","message":"Notification event types synced","timestamp":"2026-12-13 01:22:09"}
+{"level":"info","message":"Database connected successfully","timestamp":"2026-12-13 01:22:09"}
+{"level":"info","message":"Server is running on port 3000","timestamp":"2026-12-13 01:22:12"}
+{"error":"read ECONNRESET","level":"error","message":"Redis error","timestamp":"2026-12-13 01:28:33"}
+{"error":"read ECONNRESET","level":"error","message":"Redis client error","timestamp":"2026-12-13 01:28:33"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-13 01:28:33"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-13 01:28:33"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-12-13 01:28:39"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-12-13 01:28:39"}
+{"error":"read ECONNRESET","level":"error","message":"Redis error","timestamp":"2026-12-13 01:34:50"}
+{"error":"read ECONNRESET","level":"error","message":"Redis client error","timestamp":"2026-12-13 01:34:50"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-13 01:34:50"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-13 01:34:50"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-12-13 01:34:56"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-12-13 01:34:56"}
+{"error":"read ECONNRESET","level":"error","message":"Redis error","timestamp":"2026-12-13 01:37:34"}
+{"error":"read ECONNRESET","level":"error","message":"Redis client error","timestamp":"2026-12-13 01:37:34"}
+{"level":"warn","message":"Redis client connection closed","timestamp":"2026-12-13 01:37:34"}
+{"level":"info","message":"Redis client reconnecting...","timestamp":"2026-12-13 01:37:34"}
+{"level":"info","message":"Redis client connected","timestamp":"2026-12-13 01:37:39"}
+{"level":"info","message":"Redis client ready","timestamp":"2026-12-13 01:37:40"}
