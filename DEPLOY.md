@@ -58,6 +58,7 @@ Everything below is on the `fix/*` branches and **not yet done on production** (
 | `META_CONFIG_ID`, `META_WEBHOOK_VERIFY_TOKEN_WA`, `META_WEBHOOK_VERIFY_TOKEN_FB` | Required for WhatsApp / Facebook | WhatsApp connect and incoming messages | `fix/whatsapp-settings` |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Required to sell plans | Upgrade / payment screens | earlier |
 | `WHATSAPP_MARKETING_RATE`, `WHATSAPP_RATE_CURRENCY` | Optional (default 0.78, INR) | Cost estimate on WhatsApp campaigns (Meta's marketing price per delivered message); update when Meta changes prices | `fix/whatsapp-campaigns` |
+| `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` (or `FIREBASE_SERVICE_ACCOUNT_PATH`) | Required for app push notifications | Push to the Kyra mobile app (FCM). Values from the Firebase service account key; private key in double quotes on one line with `\n`. Unset = no pushes, server still starts | `sarthak` (push notifications) |
 
 Old keys you can remove: `API_KEY`, `WEBHOOK_VERIFY_TOKEN`, `SMTP_*` (mail goes through SES).
 Rename `AWS_SECRET_KEY` → `AWS_SECRET_ACCESS_KEY` (the old name still works).
