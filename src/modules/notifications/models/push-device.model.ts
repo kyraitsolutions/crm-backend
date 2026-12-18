@@ -21,7 +21,21 @@ const PushDeviceSchema = new Schema(
      * don't, and keep getting the plain notification.
      */
     rich: { type: Boolean, default: false },
+
+    // Who and what phone (shown to support / admins, not used for sending)
+    email: { type: String, default: null },
+    deviceName: { type: String, default: null }, // e.g. "Xiaomi 2311DRK48I"
+    osVersion: { type: String, default: null }, // e.g. "Android 14 (SDK 34)"
+    appVersion: { type: String, default: null }, // e.g. "1.0.2+3"
+    /** Notification permission on the phone: authorized | denied | notDetermined. */
+    permission: { type: String, default: null },
     lastSeenAt: { type: Date, default: Date.now },
+
+    // Delivery health: reset on every successful push
+    failureCount: { type: Number, default: 0 },
+    lastSuccessAt: { type: Date, default: null },
+    lastFailureAt: { type: Date, default: null },
+    lastError: { type: String, default: null },
   },
   {
     timestamps: true,
