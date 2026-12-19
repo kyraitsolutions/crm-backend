@@ -68,6 +68,11 @@ const chatbotSchema = new Schema(
         default: null,
       },
 
+      // Website analytics: chat events go to the site's Google Tag Manager / GA4.
+      trackEvents: { type: Boolean, default: false },
+      gtmId: { type: String, default: "", trim: true },
+      ga4MeasurementId: { type: String, default: "", trim: true },
+
       brandLabelText: {
         type: String,
         default: "",

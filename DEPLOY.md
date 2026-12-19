@@ -120,6 +120,10 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
   status, nodes and edges. Deleting a flow now detaches it from chatbots and switches off WhatsApp
   auto-reply that used it. Deploy the frontend soon after: it moves to the
   `/chatflow/:accountId/flow/:chatflowId` addresses (the old ones keep working meanwhile).
+- Chatbot tracking (`fix/chatbot-tracking`): no migration. Chatbot `config` gets three optional
+  fields (`trackEvents`, `gtmId`, `ga4MeasurementId`; ids must look like `GTM-…` / `G-…`).
+  **Deploy this before the frontend's `fix/chatbot-tracking`**: until then the dashboard's
+  Tracking settings are dropped on save. The website widget is already live and works without it.
 - Never point a local `npm run dev:worker` / `dev:all` at production Redis: it would pick up live
   campaign and WhatsApp jobs.
 

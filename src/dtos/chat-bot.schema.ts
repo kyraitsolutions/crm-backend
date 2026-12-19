@@ -52,6 +52,10 @@ const ConfigSchema = z
     initiateChatbot: z.enum(["immediate", "action"]),
     showBranding: z.boolean(),
     autoOpenAfterSeconds: z.number().int().min(0).max(3600).nullable(),
+    // Only well-formed ids: the widget loads Google's tag for them on the customer's website.
+    trackEvents: z.boolean(),
+    gtmId: z.union([z.literal(""), z.string().trim().toUpperCase().regex(/^GTM-[A-Z0-9]{4,12}$/, "Use a GTM-XXXXXXX container id")]),
+    ga4MeasurementId: z.union([z.literal(""), z.string().trim().toUpperCase().regex(/^G-[A-Z0-9]{4,15}$/, "Use a G-XXXXXXXXXX measurement id")]),
     brandLabelText: text(80),
     enableBrandLabel: z.boolean(),
     showTypingIndicator: z.boolean(),

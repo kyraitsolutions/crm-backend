@@ -22,6 +22,9 @@ export class CreateChatBotDto {
     initiateChatbot: "immediate" | "action";
     showBranding: boolean;
     autoOpenAfterSeconds: number | null;
+    trackEvents: boolean;
+    gtmId: string;
+    ga4MeasurementId: string;
     brandLabelText: string;
     enableBrandLabel: boolean;
     showTypingIndicator: boolean;
@@ -80,6 +83,9 @@ export class CreateChatBotDto {
       initiateChatbot: data.config?.initiateChatbot || "immediate",
       showBranding: data.config?.showBranding ?? true,
       autoOpenAfterSeconds: data.config?.autoOpenAfterSeconds ?? null,
+      trackEvents: data.config?.trackEvents ?? false,
+      gtmId: data.config?.gtmId ?? "",
+      ga4MeasurementId: data.config?.ga4MeasurementId ?? "",
       brandLabelText: data.config?.brandLabelText ?? "",
       enableBrandLabel: data.config?.enableBrandLabel ?? true,
     };
@@ -147,6 +153,9 @@ export class ResponseChatBotDto {
     initiateChatbot: "immediate" | "action";
     showBranding: boolean;
     autoOpenAfterSeconds: number | null;
+    trackEvents: boolean;
+    gtmId: string;
+    ga4MeasurementId: string;
     brandLabelText: string;
     enableBrandLabel: boolean;
     showTypingIndicator: boolean;
@@ -213,6 +222,9 @@ export class ResponseChatBotDto {
       initiateChatbot: data.config?.initiateChatbot || "immediate",
       showBranding: data.config?.showBranding ?? true,
       autoOpenAfterSeconds: data.config?.autoOpenAfterSeconds ?? null,
+      trackEvents: data.config?.trackEvents ?? false,
+      gtmId: data.config?.gtmId ?? "",
+      ga4MeasurementId: data.config?.ga4MeasurementId ?? "",
       brandLabelText: data.config?.brandLabelText ?? "",
       enableBrandLabel: data.config?.enableBrandLabel ?? true,
     };

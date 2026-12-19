@@ -100,5 +100,16 @@ if (AccountRouter) {
   });
 }
 
+check("tracking ids: well-formed ids saved upper-case, anything else refused", () => {
+  const ok = parseChatbotUpdate({ config: { trackEvents: true, gtmId: " gtm-ab12cd3 ", ga4MeasurementId: "g-XYZ12345" } });
+  assert.equal(ok.$set["config.trackEvents"], true);
+  assert.equal(ok.$set["config.gtmId"], "GTM-AB12CD3");
+  assert.equal(ok.$set["config.ga4MeasurementId"], "G-XYZ12345");
+  assert.equal(parseChatbotUpdate({ config: { gtmId: "" } }).$set["config.gtmId"], "");
+  throwsCode(() => parseChatbotUpdate({ config: { gtmId: "<script>" } }), "CHATBOT_INVALID");
+  throwsCode(() => parseChatbotUpdate({ config: { ga4MeasurementId: "UA-1234-1" } }), "CHATBOT_INVALID");
+  assert.equal(new CreateChatBotDto({ name: "x" } as never).config.trackEvents, false);
+});
+
 console.log(`chatbot checks passed (${passed})`);
 process.exit(0);
