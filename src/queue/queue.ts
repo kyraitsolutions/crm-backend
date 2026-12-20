@@ -1,13 +1,14 @@
 import Queue from "bull";
 import logger from "../utils/logger.js";
 import { createBullClient, redisConfig, redisErrorMessage } from "../config/redis.config.js";
+import { COMPLETED_JOB_RETENTION, FAILED_JOB_RETENTION } from "../config/bull.config.js";
 
 const emailQueue = new Queue("email processing", {
   redis: redisConfig,
   createClient: createBullClient,
   defaultJobOptions: {
-    removeOnComplete: 10,
-    removeOnFail: 5,
+    removeOnComplete: COMPLETED_JOB_RETENTION,
+    removeOnFail: FAILED_JOB_RETENTION,
     attempts: 5,
     backoff: {
       type: "exponential",

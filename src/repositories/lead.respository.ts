@@ -75,7 +75,13 @@ export class LeadRespository {
   }
 
   async bulkWrite(ops: any[]) {
-    return await LeadModel.bulkWrite(ops, { ordered: false });
+    try {
+      return await LeadModel.bulkWrite(ops, { ordered: false });
+    } finally {
+      // Model hooks don't see bulkWrite ops after the write, so clear the dashboards here
+      // (also on a partial failure: with ordered:false some rows may have been written).
+      void clearDashboards(ops);
+    }
   }
 
   async updateLeadById(id: string, lead: any) {
@@ -579,3 +585,25 @@ tempLeadSeedRouter.post(
     }
   },
 );
+
+/** Fire-and-forget: never lets a Redis problem affect the lead write itself. */
+async function clearDashboards(ops: any[]) {
+  try {
+    // Loaded lazily so scripts importing this repository don't open a Redis connection.
+    const { accountIdsFrom, invalidateDashboardCache } = await import("../services/dashboard-cache.js");
+    invalidateDashboardCache(
+      ops.flatMap((op) => {
+        const body = op?.insertOne?.document ?? op?.updateOne ?? op?.updateMany ?? op?.replaceOne ?? op?.deleteOne ?? op?.deleteMany ?? {};
+        return [
+          ...accountIdsFrom(body.accountId),
+          ...accountIdsFrom(body.filter?.accountId),
+          ...accountIdsFrom(body.update?.$set?.accountId),
+          ...accountIdsFrom(body.update?.$setOnInsert?.accountId),
+          ...accountIdsFrom(body.replacement?.accountId),
+        ];
+      }),
+    );
+  } catch {
+    // The dashboard still refreshes on its 60 s TTL.
+  }
+}

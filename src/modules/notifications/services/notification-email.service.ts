@@ -1,3 +1,4 @@
+import { COMPLETED_JOB_RETENTION, FAILED_JOB_RETENTION } from "../../../config/bull.config.js";
 import { ENV } from "../../../constants/env.constants.js";
 import { QUEUE_JOBS } from "../../../constants/queue-jobs.constant.js";
 import { UserModel } from "../../../models/user.model.js";
@@ -59,8 +60,8 @@ export class NotificationEmailService {
       {
         attempts: 5,
         backoff: { type: "exponential", delay: 2000 },
-        removeOnComplete: 50,
-        removeOnFail: 30,
+        removeOnComplete: COMPLETED_JOB_RETENTION,
+        removeOnFail: FAILED_JOB_RETENTION,
       },
     );
   }
@@ -278,7 +279,7 @@ export class NotificationEmailService {
         repeat: { every: 60 * 60 * 1000 }, // hourly
         jobId: "notification-email-digest-repeat",
         removeOnComplete: true,
-        removeOnFail: 20,
+        removeOnFail: FAILED_JOB_RETENTION,
       },
     );
     logger.info("Notification digest scheduler registered");

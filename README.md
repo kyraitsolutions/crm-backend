@@ -459,3 +459,11 @@ Rule for every area: the UI and its API are fixed together on a `fix/<area>` bra
 - [x] **Security:** `/search` built a regex from the raw query (`(a+)+$` could stall the database). Escaped and capped at 100 characters; deleted leads no longer appear
 - [x] `/search` (top-bar Ctrl K search) returns only the fields shown (name, email, phone, company, stage), newest first, 6 leads and 6 contacts, as `{ doc, docs }` (the old box read `doc` and never showed results)
 - [x] `npm run test:dashboard` (time zones incl. DST and UTC+14, periods, custom ranges, funnel, heatmap, changes)
+
+### On `fix/redis`: Redis health check, live dashboard, job cleanup (cut from `fix/chatbot-tracking`)
+
+- [x] **Health check:** `/health` always said Redis was `down` (it called a `ping` the Redis wrapper didn't have). The wrapper now has `ping()` with a 2 s timeout, so `/health` shows Redis's real status and can't hang while Redis reconnects
+- [x] **Dashboard shows new leads at once:** every lead write (create, import, update, stage change, soft / hard delete, Meta lead ads, webhook, form, chatbot, AI agent) bumps a per-workspace counter `dashboard:ver:<accountId>` (`services/dashboard-cache.ts`, lead model hooks + `LeadRespository.bulkWrite`). The dashboard cache key includes it, so the 60 s cache is skipped right after a change. Fire-and-forget: a Redis outage never fails a lead write
+- [x] **Finished jobs no longer pile up in Redis:** all queues keep completed jobs 1 hour and failed jobs 3 days (at most 100 / 50 per queue; `config/bull.config.ts`). The worker also sweeps KyraCRM's queues hourly (`queue/queue-cleanup.ts`), so queues that went quiet are trimmed too. Waiting, delayed and active jobs are never touched. The first sweep after deploy removes ~260 old jobs (Dec 2026 count)
+- [ ] The shared Redis also holds queues from another app (`retry-queue` with 269 jobs waiting since June 2026, `logistics.*`, `ari-sync`, `reservation-sync`, `communication.dispatch`). Not KyraCRM code, left untouched: ask the owner whether they can be removed
+- [ ] ESLint doesn't start (`@eslint/eslintrc` missing from devDependencies)

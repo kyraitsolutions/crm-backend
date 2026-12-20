@@ -270,4 +270,87 @@ leadSchema.index({
   company: "text",
 });
 
+// ── Dashboard cache: any lead write marks the workspace's dashboard as stale ──
+// Loaded on first write, so scripts that import the model don't open a Redis connection.
+const dashboardCache = () => import("../services/dashboard-cache.js");
+
+function invalidate(ids: string[]) {
+  if (!ids.length) return;
+  void dashboardCache()
+    .then(({ invalidateDashboardCache }) => invalidateDashboardCache(ids))
+    .catch(() => undefined);
+}
+
+type LeadQuery = {
+  getFilter(): Record<string, unknown>;
+  getUpdate?(): Record<string, unknown> | null;
+  model: { distinct(field: string, filter: Record<string, unknown>): Promise<unknown[]> };
+  _dashboardAccountIds?: string[];
+};
+
+/** Workspaces a query touches, read from its filter or update (no database call). */
+async function idsFromQuery(query: LeadQuery): Promise<string[]> {
+  const { accountIdsFrom } = await dashboardCache();
+  const update = query.getUpdate?.() ?? {};
+  const set = (update.$set ?? {}) as Record<string, unknown>;
+  const insert = (update.$setOnInsert ?? {}) as Record<string, unknown>;
+  return [
+    ...accountIdsFrom(query.getFilter()?.accountId),
+    ...accountIdsFrom(update.accountId),
+    ...accountIdsFrom(set.accountId),
+    ...accountIdsFrom(insert.accountId),
+  ];
+}
+
+/** Falls back to looking the workspaces up when the filter has no accountId (e.g. by _id). */
+async function resolveQueryIds(query: LeadQuery): Promise<string[]> {
+  const ids = await idsFromQuery(query);
+  if (ids.length) return ids;
+  const { accountIdsFrom } = await dashboardCache();
+  return accountIdsFrom(await query.model.distinct("accountId", query.getFilter()));
+}
+
+leadSchema.post("save", function (doc) {
+  invalidate([String(doc.accountId ?? "")].filter(Boolean));
+});
+
+leadSchema.post("insertMany", function (docs: Array<{ accountId?: unknown }>) {
+  invalidate((Array.isArray(docs) ? docs : []).map((d) => String(d?.accountId ?? "")).filter(Boolean));
+});
+
+// findOneAnd* hand back the document, which carries its accountId.
+leadSchema.post(
+  ["findOneAndUpdate", "findOneAndReplace", "findOneAndDelete"],
+  function (this: LeadQuery, doc: { accountId?: unknown } | null) {
+    const fromDoc = doc?.accountId ? [String(doc.accountId)] : [];
+    void idsFromQuery(this)
+      .then((ids) => invalidate([...fromDoc, ...ids]))
+      .catch(() => undefined);
+  },
+);
+
+// Updates: the leads still exist afterwards, so the lookup can run after the write.
+leadSchema.post(
+  ["updateOne", "updateMany", "replaceOne"],
+  { document: false, query: true },
+  function (this: LeadQuery) {
+    void resolveQueryIds(this).then(invalidate).catch(() => undefined);
+  },
+);
+
+// Hard deletes: find the workspaces before the leads are gone, clear after the write.
+leadSchema.pre(["deleteOne", "deleteMany"], { document: false, query: true }, async function (this: LeadQuery) {
+  try {
+    this._dashboardAccountIds = await resolveQueryIds(this);
+  } catch {
+    this._dashboardAccountIds = [];
+  }
+});
+leadSchema.post(["deleteOne", "deleteMany"], { document: false, query: true }, function (this: LeadQuery) {
+  invalidate(this._dashboardAccountIds ?? []);
+});
+leadSchema.post("deleteOne", { document: true, query: false }, function (doc: { accountId?: unknown }) {
+  invalidate([String(doc?.accountId ?? "")].filter(Boolean));
+});
+
 export const LeadModel = model<Lead>("Lead", leadSchema);

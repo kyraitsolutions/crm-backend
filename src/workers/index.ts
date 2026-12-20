@@ -19,6 +19,10 @@ async function start() {
   const { startInboxRemindersWorker } = await import("./inbox-reminders.worker.js");
   startInboxRemindersWorker();
   startWorker();
+
+  // Hourly: remove completed jobs older than 1 hour and failed ones older than 3 days from Redis.
+  const { startQueueCleanup } = await import("../queue/queue-cleanup.js");
+  startQueueCleanup();
 }
 
 start().catch((err) => {

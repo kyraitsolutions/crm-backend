@@ -1,6 +1,7 @@
 import { Types, type PipelineStage } from "mongoose";
 
 import redisClient from "../config/redis.js";
+import { getDashboardCacheVersion } from "./dashboard-cache.js";
 import { DEFAULT_CONFIGS } from "../constants/defaultConfigs.constant.js";
 import {
   buildFunnel,
@@ -63,7 +64,10 @@ export class DashboardService {
   async getHome(accountId: string, organizationId: unknown, query: DashboardQuery) {
     await this.assertAccount(accountId, organizationId);
 
-    const cacheKey = `dashboard:v1:${accountId}:${query.range}:${query.tz}:${query.from ?? ""}:${query.to ?? ""}`;
+    // The workspace's version bumps on every lead write (see dashboard-cache.ts), so new
+    // leads show at once instead of after the 60 s TTL.
+    const version = await getDashboardCacheVersion(accountId);
+    const cacheKey = `dashboard:v2:${accountId}:${version}:${query.range}:${query.tz}:${query.from ?? ""}:${query.to ?? ""}`;
     const cached = await soft("cache read", () => redisClient.get(cacheKey), null);
     if (cached) return cached;
 

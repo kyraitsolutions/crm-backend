@@ -82,6 +82,21 @@ class RedisClient {
     return this.isConnected;
   }
 
+  /** Round-trip check for health probes; rejects after `timeoutMs` instead of hanging while Redis reconnects. */
+  async ping(timeoutMs = 2000): Promise<string> {
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      return await Promise.race([
+        this.client.ping(),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error("Redis ping timed out")), timeoutMs);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   // Cache methods
   async set(key: string, value: JsonValue, ttl?: number): Promise<void> {
     try {
