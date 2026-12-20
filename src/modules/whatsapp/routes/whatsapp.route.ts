@@ -7,6 +7,7 @@ import { WhatsappBroadcastRouter } from "./whatsapp-broadcast.route.js";
 import { WhatsappLiveChatRouter } from "./whatsapp-live-chat.route.js";
 import { WhatsappCannedMessageRouter } from "./whatsapp-canned.route.js";
 import { WhatsappAiAgentRouter } from "./whatsapp-ai-agent.route.js";
+import { WhatsappCreditsRouter } from "./whatsapp-credits.route.js";
 
 export class WhatsappRouter {
   public router: Router;
@@ -19,6 +20,7 @@ export class WhatsappRouter {
   private whatsappLiveChatRouter = new WhatsappLiveChatRouter();
   private whatsappCannedRouter = new WhatsappCannedMessageRouter();
   private whatsappAiAgentRouter = new WhatsappAiAgentRouter();
+  private whatsappCreditsRouter = new WhatsappCreditsRouter();
 
   constructor() {
     this.router = Router();
@@ -66,6 +68,12 @@ export class WhatsappRouter {
     this.router.use(
       "/account/:accountId/ai-agent",
       this.whatsappAiAgentRouter.getRouter(),
+    );
+
+    // Credits & spend: Meta's per-message spend and the workspace's balance entries.
+    this.router.use(
+      "/account/:accountId/credits",
+      this.whatsappCreditsRouter.getRouter(),
     );
 
     // Webhook endpoint

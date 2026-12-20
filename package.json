@@ -46,6 +46,7 @@
     "test:profile": "tsx src/scripts/test/profile.check.ts",
     "test:lead-list": "tsx src/scripts/test/lead-list.check.ts",
     "test:dashboard": "tsx src/scripts/test/dashboard.check.ts",
+    "test:whatsapp-credits": "tsx src/scripts/test/whatsapp-credits.check.ts",
     "test:inbox": "tsx src/scripts/test/inbox.check.ts",
     "test:lead-form": "tsx src/scripts/test/lead-form.check.ts",
     "test:whatsapp-templates": "tsx src/scripts/test/whatsapp-templates.check.ts",

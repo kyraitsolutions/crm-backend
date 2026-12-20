@@ -105,6 +105,31 @@ export class WhatsAppClient {
     return data;
   }
 
+  /** The WABA's billing currency (ISO code), the currency `pricing_analytics` costs are in. */
+  async getWabaCurrency(wabaId: string, accessToken: string, timeout?: number): Promise<string | null> {
+    const { data } = await this.graphApi.get(`/${wabaId}`, {
+      params: { access_token: accessToken, fields: "currency" },
+      ...(timeout ? { timeout } : {}),
+    });
+    return typeof data?.currency === "string" && data.currency ? data.currency.toUpperCase() : null;
+  }
+
+  /**
+   * Per-message spend from Meta (`pricing_analytics`): one data point per day, category,
+   * pricing type and country. `start` / `end` are unix seconds; Meta keeps one year.
+   */
+  async getPricingAnalytics(wabaId: string, accessToken: string, range: { start: number; end: number }, timeout?: number) {
+    const field =
+      `pricing_analytics.start(${Math.floor(range.start)}).end(${Math.floor(range.end)})` +
+      ".granularity(DAILY).dimensions(PRICING_CATEGORY,PRICING_TYPE,COUNTRY)";
+    const { data } = await this.graphApi.get(`/${wabaId}`, {
+      params: { access_token: accessToken, fields: field },
+      ...(timeout ? { timeout } : {}),
+    });
+    const groups: Array<{ data_points?: unknown[] }> = Array.isArray(data?.pricing_analytics?.data) ? data.pricing_analytics.data : [];
+    return groups.flatMap((group) => (Array.isArray(group?.data_points) ? group.data_points : [])) as Array<Record<string, unknown>>;
+  }
+
   async getBusinessInfo(wabaId: string, accessToken: string) {
     const waba = await this.getWaba(wabaId, accessToken);
 
