@@ -154,3 +154,50 @@ export type TConnectedFacebookPage = {
 export type TMetaPaginatedResponse<T> = TPaginatedResponse<T> & {
   warning: string | null;
 };
+
+export type TFacebookOverview = {
+  checkedAt: string;
+  period: number;
+  timezone: string;
+  pages: {
+    id: string;
+    name: string;
+    picture: string | null;
+    category: string | null;
+    link: string | null;
+    active: boolean;
+    webhookSubscribed: boolean;
+    instagram: { id: string; username: string | null } | null;
+    /** Leads Kyra received from this Page in the period. */
+    leads: number;
+  }[];
+  leads: {
+    current: number;
+    previous: number;
+    change: number | null;
+    daily: { date: string; leads: number }[];
+    unassigned: number;
+  };
+  forms: {
+    activePageId: string | null;
+    total: number;
+    active: number;
+    items: {
+      id: string;
+      name: string;
+      status: string | null;
+      metaLeads: number;
+      leads: number;
+      createdTime: string | null;
+    }[];
+    warning: string | null;
+  };
+  recent: {
+    id: string;
+    name: string | null;
+    email: string | null;
+    pageName: string | null;
+    formName: string | null;
+    createdAt: string | null;
+  }[];
+};

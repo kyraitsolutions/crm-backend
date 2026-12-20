@@ -1,4 +1,6 @@
+import { Types } from "mongoose";
 import { IntegrationProvider } from "../../../models/integration.model.js";
+import { LeadModel } from "../../../models/lead.model.js";
 import { MetaClient } from "../../../providers/meta/meta.client.js";
 import { LeadRespository } from "../../../repositories/lead.respository.js";
 import { TApiResponse } from "../../../types/api-response.type.js";
@@ -12,6 +14,7 @@ import {
   TFacebookInsightMetric,
   TFacebookInsights,
   TFacebookLead,
+  TFacebookOverview,
   TFacebookLeadForm,
   TFacebookPost,
   TGraphError,
@@ -21,7 +24,8 @@ import {
   TMetaPageQuery,
   TMetaPaginatedResponse,
 } from "../types/index.js";
-import { getActiveFacebookPage } from "../utils/meta-account.utils.js";
+import { getActiveFacebookPage, getStoredFacebookPages } from "../utils/meta-account.utils.js";
+import { DAY_MS, fillLeadDays, mergeForms, parsePeriod, percentChange, safeTimeZone } from "../utils/meta-overview.utils.js";
 
 export class MetaPageService {
   constructor(
@@ -105,12 +109,8 @@ export class MetaPageService {
 
     return {
       docs: docs.map((lead) => this.mapLead(lead)),
-      pagination: this.buildGraphPagination(
-        page,
-        limit,
-        docs.length,
-        Boolean(totalDocs > skip + limit),
-      ),
+      // A real count from our database (the Graph helper guesses one more when there is a next page).
+      pagination: buildPagination({ page, limit, docsCount: docs.length, totalDocs }),
       warning: null,
     };
   }
@@ -143,6 +143,123 @@ export class MetaPageService {
           this.mapInsightMetric(metric),
         ),
         warning,
+      },
+    };
+  }
+
+  /**
+   * Settings › Facebook › Overview (Figma "Meta Overview"): connected Pages, leads in the period
+   * against the one before (by day, by Page, by form), the active Page's lead forms and the newest
+   * leads. Leads are counted from our database; forms come from Meta, and if Meta refuses (missing
+   * permission) the rest still loads with a warning.
+   */
+  async getOverview(accountId: string, query: { period?: unknown; tz?: unknown } = {}, now = new Date()): Promise<TApiResponse<TFacebookOverview>> {
+    const period = parsePeriod(query.period);
+    const timezone = safeTimeZone(query.tz);
+    if (!Types.ObjectId.isValid(accountId)) throw HttpError.notFound("Workspace not found");
+    const integration = await this.integrationRepo.findByAccountAndProvider(accountId, IntegrationProvider.FACEBOOK);
+    if (!integration) throw HttpError.notFound("Facebook integration is not connected");
+
+    const [credential, metaAccount] = await Promise.all([
+      this.credentialRepo.findByIntegrationId(String(integration._id)),
+      this.metaRepo.findByIntegrationId(String(integration._id)),
+    ]);
+    const stored = getStoredFacebookPages(metaAccount);
+    const activePage = getActiveFacebookPage(metaAccount);
+
+    const start = new Date(now.getTime() - period * DAY_MS);
+    const previousStart = new Date(start.getTime() - period * DAY_MS);
+    const [facts] = await LeadModel.aggregate<{
+      current: { n: number }[];
+      previous: { n: number }[];
+      perDay: { _id: string; n: number }[];
+      perPage: { _id: string | null; n: number }[];
+      perForm: { _id: string | null; n: number }[];
+      recent: { _id: unknown; name?: string; email?: string; source?: { pageId?: string; formId?: string }; createdAt?: Date }[];
+    }>([
+      {
+        $match: {
+          accountId: new Types.ObjectId(accountId),
+          isDeleted: { $ne: true },
+          "source.name": "facebook",
+          createdAt: { $gte: previousStart, $lte: now },
+        },
+      },
+      {
+        $facet: {
+          current: [{ $match: { createdAt: { $gte: start } } }, { $count: "n" }],
+          previous: [{ $match: { createdAt: { $lt: start } } }, { $count: "n" }],
+          perDay: [
+            { $match: { createdAt: { $gte: start } } },
+            { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone } }, n: { $sum: 1 } } },
+          ],
+          perPage: [{ $match: { createdAt: { $gte: start } } }, { $group: { _id: "$source.pageId", n: { $sum: 1 } } }],
+          perForm: [{ $match: { createdAt: { $gte: start } } }, { $group: { _id: "$source.formId", n: { $sum: 1 } } }],
+          recent: [
+            { $match: { createdAt: { $gte: start } } },
+            { $sort: { createdAt: -1 } },
+            { $limit: 5 },
+            { $project: { name: 1, email: 1, "source.pageId": 1, "source.formId": 1, createdAt: 1 } },
+          ],
+        },
+      },
+    ]);
+
+    const current = facts?.current[0]?.n ?? 0;
+    const previous = facts?.previous[0]?.n ?? 0;
+    const pageLeads = new Map((facts?.perPage ?? []).map((row) => [String(row._id ?? ""), row.n]));
+
+    let graphForms: TFacebookLeadForm[] = [];
+    let formsWarning: string | null = null;
+    const token = activePage?.accessToken || credential?.accessToken;
+    if (activePage?.id && token) {
+      const response = await this.metaClient.getLeadgenForms(activePage.id, token, { limit: 50 });
+      graphForms = (response.data ?? []).map((form: TGraphLeadForm) => this.mapLeadForm(form));
+      formsWarning = this.graphWarning(response.error, "lead forms");
+    }
+    const forms = mergeForms(graphForms, facts?.perForm ?? []);
+    const formName = new Map(forms.filter((form) => form.name).map((form) => [form.id, form.name]));
+    const pageName = new Map(stored.map((page) => [page.id, page.name]));
+
+    return {
+      doc: {
+        checkedAt: now.toISOString(),
+        period,
+        timezone,
+        pages: stored.map((page) => ({
+          id: page.id,
+          name: page.name,
+          picture: page.picture ?? null,
+          category: page.category ?? null,
+          link: page.link ?? null,
+          active: page.id === activePage?.id,
+          webhookSubscribed: Boolean(page.webhookSubscribed),
+          instagram: page.instagram?.id ? { id: page.instagram.id, username: page.instagram.username ?? null } : null,
+          leads: pageLeads.get(page.id) ?? 0,
+        })),
+        leads: {
+          current,
+          previous,
+          change: percentChange(current, previous),
+          daily: fillLeadDays(facts?.perDay ?? [], period, now, timezone),
+          // Leads saved before the Page id was stored on them.
+          unassigned: pageLeads.get("") ?? 0,
+        },
+        forms: {
+          activePageId: activePage?.id ?? null,
+          total: graphForms.length,
+          active: graphForms.filter((form) => String(form.status ?? "").toUpperCase() === "ACTIVE").length,
+          items: forms.slice(0, 25),
+          warning: formsWarning,
+        },
+        recent: (facts?.recent ?? []).map((lead) => ({
+          id: String(lead._id),
+          name: lead.name ?? null,
+          email: lead.email ?? null,
+          pageName: (lead.source?.pageId && pageName.get(lead.source.pageId)) || null,
+          formName: (lead.source?.formId && formName.get(lead.source.formId)) || null,
+          createdAt: lead.createdAt ? new Date(lead.createdAt).toISOString() : null,
+        })),
       },
     };
   }

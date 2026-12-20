@@ -181,6 +181,19 @@ export class MetaIntegrationController {
     }
   };
 
+  public getOverview = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await this.metaPageService.getOverview(String(req.params.accountId), {
+        period: req.query.period,
+        tz: req.query.tz,
+      });
+
+      return httpResponse(req, res, 200, "Facebook overview fetched successfully", result);
+    } catch (error) {
+      return handleRouteError("MetaIntegrationController.getOverview", error, next, req);
+    }
+  };
+
   public setActivePage = async (
     req: Request,
     res: Response,

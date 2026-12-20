@@ -60,6 +60,13 @@ export class MetaIntegrationRouter {
     );
 
     this.router.get(
+      "/:accountId/overview",
+      AuthMiddleware.authenticate,
+      requirePermission([...metaView]),
+      this.controller.getOverview.bind(this.controller),
+    );
+
+    this.router.get(
       "/:accountId/insights",
       AuthMiddleware.authenticate,
       requirePermission([...metaView]),
