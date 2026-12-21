@@ -39,7 +39,7 @@ const route =
 
 export class CareersController {
   enabled = route("enabled", async (req, res) => {
-    httpResponse(req, res, 200, "Careers", { doc: { enabled: careersEnabledFor(account(req)) } });
+    httpResponse(req, res, 200, "Careers", { doc: { enabled: await careersEnabledFor(account(req)) } });
   });
 
   listJobs = route("listJobs", async (req, res) => {
@@ -94,16 +94,24 @@ export class CareersController {
     httpResponse(req, res, 200, "Application deleted", { doc: await careersService.deleteApplication(account(req), routeParam(req.params.applicationId)) });
   });
 
+  getSettings = route("getSettings", async (req, res) => {
+    httpResponse(req, res, 200, "Careers settings", { doc: await careersService.getSettings(account(req)) });
+  });
+
+  updateSettings = route("updateSettings", async (req, res) => {
+    httpResponse(req, res, 200, "Settings saved", { doc: await careersService.updateSettings(account(req), req.body) });
+  });
+
   // ── Website ──
 
   publicJobs = route("publicJobs", async (req, res) => {
-    const docs = await careersService.publicJobs();
+    const docs = await careersService.publicJobs(account(req));
     res.setHeader("Cache-Control", "public, max-age=60");
     httpResponse(req, res, 200, "Jobs", { docs });
   });
 
   publicJob = route("publicJob", async (req, res) => {
-    const doc = await careersService.publicJob(routeParam(req.params.slug));
+    const doc = await careersService.publicJob(account(req), routeParam(req.params.slug));
     res.setHeader("Cache-Control", "public, max-age=60");
     httpResponse(req, res, 200, "Job", { doc });
   });
@@ -122,7 +130,7 @@ export class CareersController {
       logger.warn("Careers apply rate limit unavailable", { error: error instanceof Error ? error.message : String(error) });
     }
     if (count > APPLY_LIMIT) throw HttpError.tooManyRequests("Too many applications from this connection. Please try again in an hour.", undefined, "APPLICATION_RATE_LIMITED");
-    const doc = await careersService.apply(req.body, req.file, { ip, userAgent: req.get("user-agent") || "" });
+    const doc = await careersService.apply(account(req), req.body, req.file, { ip, userAgent: req.get("user-agent") || "" });
     httpResponse(req, res, 201, "Application received", { doc });
   });
 }

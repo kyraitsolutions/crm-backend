@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { checkResume, parseApplication, parseApplicationQuery, parseApplicationUpdate, parseJobCreate, parseJobUpdate, slugify } from "../../modules/careers/careers.dto.js";
+import { checkResume, parseApplication, parseApplicationQuery, parseApplicationUpdate, parseJobCreate, parseJobUpdate, parseSettings, slugify } from "../../modules/careers/careers.dto.js";
 import { hrEmailHtml, resumeFileName, sendApplicationToHr } from "../../modules/careers/careers.mail.js";
 import { HttpError } from "../../utils/http.error.js";
 
@@ -102,6 +102,14 @@ assert.deepEqual(parseApplicationQuery({ page: "-3", limit: "1000", stage: "bad"
   assert.match(raw, /Reply-To: .*priya@example\.com/);
   assert.match(raw, /filename="?Priya Sharma - QA Engineer\.pdf/);
   await assert.rejects(sendApplicationToHr(applicant, { fileName: "a.pdf", content: Buffer.alloc(1), contentType: "application/pdf" }, { to: [], send: async () => ({}) }));
+}
+
+// Settings: application emails are cleaned, de-duplicated and checked.
+{
+  assert.deepEqual(parseSettings({ notifyEmails: [" HR@Example.com ", "hr@example.com", "lead@example.com"] }).notifyEmails, ["hr@example.com", "lead@example.com"]);
+  assert.deepEqual(parseSettings({ notifyEmails: [] }).notifyEmails, []);
+  fails(() => parseSettings({ notifyEmails: ["not-an-email"] }), "SETTINGS_INVALID");
+  fails(() => parseSettings({ notifyEmails: Array.from({ length: 11 }, (_, i) => `a${i}@example.com`) }), "SETTINGS_INVALID");
 }
 
 console.log("careers checks passed");

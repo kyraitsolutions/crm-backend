@@ -207,11 +207,12 @@ Rate limits live in Redis and **fail open**: if Redis is down, sign-in and sign-
 ### Done on `fix/careers`: careers (jobs on the website + applications)
 
 - [x] New module `src/modules/careers/`: job openings (Draft / Open / Closed, optional closing date, order) and applications (stage New → Reviewing → Shortlisted → Interview → Offer → Hired / Rejected, 1–5 rating, team notes, stage history with who and when)
-- [x] Switched on **only** for the workspace in `CAREERS_ACCOUNT_ID` (Kyra's own); every other workspace gets 404 `CAREERS_NOT_ENABLED`, so customers never see it. New permissions `careers.view` / `careers.edit` (Owner + Admin by default, not Account Manager)
-- [x] Website API (no sign-in): `GET /api/public/careers/jobs`, `GET /api/public/careers/jobs/:slug` (only open, unexpired jobs), `POST /api/public/careers/apply` (multipart). Resume: PDF / DOC / DOCX up to 5 MB, checked by its real bytes, held in memory only and **emailed to `CAREERS_HR_EMAIL`** as an attachment (Reply-To the applicant, link to the dashboard). Not stored. If the email can't be sent, nothing is saved and the applicant is asked to retry. Confirmation email to the applicant. 5 applications per IP per hour, hidden honeypot field, one application per person per role per 24 h (`409 ALREADY_APPLIED`), consent required and timestamped
+- [x] Off for every workspace until Kyra switches it on (`careerssettings.enabled`, `npm run careers:enable -- --account <id> --apply`; later from the admin dashboard). A workspace without it gets 404 `CAREERS_NOT_ENABLED` everywhere, so customers never see it. No env keys. New permissions `careers.view` / `careers.edit` (Owner + Admin by default, not Account Manager)
+- [x] Website API (no sign-in, per workspace): `GET /api/public/careers/:accountId/jobs`, `GET /api/public/careers/:accountId/jobs/:slug` (only open, unexpired jobs), `POST /api/public/careers/:accountId/apply` (multipart). Resume: PDF / DOC / DOCX up to 5 MB, checked by its real bytes, held in memory only and **emailed to the addresses in Careers › Settings** (`GET/PUT /careers/:accountId/settings`; empty = the workspace's email) as an attachment (Reply-To the applicant, link to the dashboard). Not stored. If the email can't be sent, nothing is saved and the applicant is asked to retry. Confirmation email to the applicant. 5 applications per IP per hour, hidden honeypot field, one application per person per role per 24 h (`409 ALREADY_APPLIED`), consent required and timestamped
 - [x] Dashboard API: jobs CRUD with application counts, applications list (job / stage / search filters, stage counts, paging), detail, stage + rating, notes, delete (for "remove my data" requests), CSV export (formula-safe)
-- [x] The website is told to refresh its careers pages when a job changes (`CAREERS_WEBSITE_REVALIDATE_URL`), otherwise it refreshes within 5 minutes
-- [x] `npm run seed:careers-jobs` copies the 20 jobs that were hard-coded on the website; `npm run test:careers`
+- [x] The website refreshes its careers pages within 5 minutes of a change
+- [x] `npm run seed:careers-jobs -- --account <id>` copies the 20 jobs that were hard-coded on the website; `npm run test:careers`
+
 ## Work plan (one area per day, backend fixed alongside the UI)
 
 | Day | Area | Backend focus |

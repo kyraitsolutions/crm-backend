@@ -1,11 +1,11 @@
 /**
  * One-time: copies the job openings that were hard-coded on the website (data/careers-jobs.json)
- * into the careers workspace (CAREERS_ACCOUNT_ID), as Open jobs. Jobs whose address (slug)
+ * into a workspace (--account <id>) as Open jobs. Careers must be on for it (careers:enable). Jobs whose address (slug)
  * already exists are skipped, so running it twice is safe.
  *
  * Usage:
- *   npm run seed:careers-jobs            dry run: lists what it would add
- *   npm run seed:careers-jobs -- --apply
+ *   npm run seed:careers-jobs -- --account <workspaceId>            dry run: lists what it would add
+ *   npm run seed:careers-jobs -- --account <workspaceId> --apply
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -21,8 +21,9 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 async function main() {
   const apply = process.argv.includes("--apply");
   const { config } = await import("../../config/index.js");
-  const accountId = config.careers.accountId;
-  if (!accountId) throw new Error("Set CAREERS_ACCOUNT_ID (the Kyra workspace id) first.");
+  const i = process.argv.indexOf("--account");
+  const accountId = i > -1 ? process.argv[i + 1] : undefined;
+  if (!accountId || !mongoose.isValidObjectId(accountId)) throw new Error("Give the workspace id: --account <workspaceId>");
 
   const jobs = JSON.parse(readFileSync(path.join(here, "data", "careers-jobs.json"), "utf8")) as Record<string, unknown>[];
   await mongoose.connect(config.db.url);

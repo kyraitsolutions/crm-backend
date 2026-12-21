@@ -16,6 +16,7 @@
     "db:studio": "drizzle-kit studio",
     "seed:plans": "tsx src/scripts/seed/seedPlan.ts",
     "seed:careers-jobs": "tsx src/scripts/seed/seed-careers-jobs.ts",
+    "careers:enable": "tsx src/scripts/migrate/careers-enable.ts",
     "migrate:subscriptions": "tsx src/scripts/migrate/backfill-org-subscriptions.ts",
     "migrate:contact-import-indexes": "tsx src/scripts/migrate/ensure-contact-import-indexes.ts",
     "migrate:grant-contacts-import": "tsx src/scripts/migrate/grant-contacts-import.ts",

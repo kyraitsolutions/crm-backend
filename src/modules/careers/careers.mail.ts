@@ -75,9 +75,9 @@ const sesRaw: TRawSender = (raw, destinations) => sesClient.send(new SendRawEmai
 export async function sendApplicationToHr(
   applicant: TApplicantForEmail,
   resume: { fileName: string; content: Buffer; contentType: string },
-  { to = config.careers.hrEmails, send = sesRaw }: { to?: string[]; send?: TRawSender } = {},
+  { to, send = sesRaw }: { to: string[]; send?: TRawSender },
 ) {
-  if (!to.length) throw new Error("CAREERS_HR_EMAIL is not set");
+  if (!to.length) throw new Error("No careers email address for this workspace");
   const html = hrEmailHtml(applicant);
   const composer = new MailComposer({
     from: { name: "Kyra Careers", address: fromAddress() },

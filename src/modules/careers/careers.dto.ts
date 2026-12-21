@@ -164,6 +164,20 @@ export function parseNote(body: unknown): string {
   return parsed.data.text;
 }
 
+/** Careers › Settings: who gets the application emails (empty = the workspace's own email). */
+export function parseSettings(body: unknown): { notifyEmails: string[] } {
+  const parsed = z
+    .object({
+      notifyEmails: z
+        .array(z.string().trim().toLowerCase().email("Enter valid email addresses."))
+        .max(10, "Up to 10 email addresses.")
+        .transform((list) => [...new Set(list)]),
+    })
+    .safeParse(body ?? {});
+  if (!parsed.success) throw firstIssue(parsed.error, "SETTINGS_INVALID");
+  return parsed.data;
+}
+
 const listQuerySchema = z.object({
   jobId: z.string().trim().max(40).optional(),
   stage: z.enum(APPLICATION_STAGES).optional().catch(undefined),

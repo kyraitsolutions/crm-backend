@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-import { config } from "../../config/index.js";
+import { AccountModel } from "../../models/accounts.model.js";
 import { UserProfileModel } from "../../models/userProfile.model.js";
 import { HttpError } from "../../utils/http.error.js";
 import logger from "../../utils/logger.js";
@@ -12,30 +12,42 @@ import {
   parseJobCreate,
   parseJobUpdate,
   parseNote,
+  parseSettings,
   slugify,
 } from "./careers.dto.js";
 import { GENERAL_APPLICATION, resumeFileName, sendApplicantConfirmation, sendApplicationToHr } from "./careers.mail.js";
 import { APPLICATION_STAGES, JobApplicationModel, type TApplicationStage } from "./models/job-application.model.js";
+import { CareersSettingsModel } from "./models/careers-settings.model.js";
 import { JobOpeningModel, type TJobOpening } from "./models/job-opening.model.js";
 
-// Careers: job openings managed in the dashboard and shown on the website, and the people who
-// apply. Switched on for one workspace only (CAREERS_ACCOUNT_ID); everywhere else it's 404.
+// Careers: job openings managed in the dashboard and shown on the workspace's website, and the
+// people who apply. Off by default: Kyra switches it on per workspace (CareersSettings.enabled,
+// set with `npm run careers:enable`, later from the admin dashboard). Off means 404 everywhere.
 
 export type TActor = { id: string; organizationId?: string | null };
 
 const isId = (value: string) => mongoose.isValidObjectId(value);
 
-export const careersEnabledFor = (accountId: string) => !!config.careers.accountId && config.careers.accountId === accountId;
-
-function assertEnabled(accountId: string) {
-  if (!careersEnabledFor(accountId)) throw HttpError.notFound("Careers isn't switched on for this workspace.", undefined, "CAREERS_NOT_ENABLED");
+export async function careersEnabledFor(accountId: string) {
+  if (!isId(accountId)) return false;
+  return !!(await CareersSettingsModel.exists({ accountId, enabled: true }));
 }
 
-/** The website's workspace, for the public routes. */
-function publicAccountId() {
-  const id = config.careers.accountId;
-  if (!id) throw HttpError.notFound("No openings right now.", undefined, "CAREERS_NOT_ENABLED");
-  return id;
+async function assertEnabled(accountId: string) {
+  if (!(await careersEnabledFor(accountId))) throw HttpError.notFound("Careers isn't switched on for this workspace.", undefined, "CAREERS_NOT_ENABLED");
+}
+
+/** Public routes: the workspace must have careers on, or it looks like there's nothing there. */
+async function assertPublic(accountId: string) {
+  if (!(await careersEnabledFor(accountId))) throw HttpError.notFound("No openings right now.", undefined, "CAREERS_NOT_ENABLED");
+}
+
+/** Where applications are emailed: Careers › Settings, or the workspace's own email. */
+async function notifyEmailsFor(accountId: string) {
+  const settings = await CareersSettingsModel.findOne({ accountId }).select("notifyEmails").lean<{ notifyEmails?: string[] }>();
+  if (settings?.notifyEmails?.length) return settings.notifyEmails;
+  const account = await AccountModel.findById(accountId).select("email").lean<{ email?: string }>();
+  return account?.email ? [account.email] : [];
 }
 
 async function actorName(userId: string) {
@@ -131,30 +143,11 @@ export const applicationDto = (a: TApplicationDoc | Record<string, any>, { full 
   };
 };
 
-// ── Website refresh ──
-
-/** Asks the website to rebuild its careers pages now (otherwise it refreshes within 5 minutes). */
-export async function refreshWebsite(slugs: string[] = []) {
-  const { websiteRevalidateUrl: url, websiteRevalidateSecret: secret } = config.careers;
-  if (!url || !secret) return;
-  try {
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${secret}` },
-      body: JSON.stringify({ slugs }),
-      signal: AbortSignal.timeout(8_000),
-    });
-    if (!res.ok) logger.warn("Careers website refresh failed", { status: res.status });
-  } catch (error) {
-    logger.warn("Careers website refresh failed", { error: error instanceof Error ? error.message : String(error) });
-  }
-}
-
 export class CareersService {
   // ── Jobs (dashboard) ──
 
   async listJobs(accountId: string) {
-    assertEnabled(accountId);
+    await assertEnabled(accountId);
     const [jobs, counts] = await Promise.all([
       JobOpeningModel.find({ accountId }).sort({ sortOrder: 1, createdAt: -1 }).lean<TJobOpening[]>(),
       JobApplicationModel.aggregate<{ _id: mongoose.Types.ObjectId | null; total: number; new: number }>([
@@ -171,7 +164,7 @@ export class CareersService {
   }
 
   async getJob(accountId: string, jobId: string) {
-    assertEnabled(accountId);
+    await assertEnabled(accountId);
     if (!isId(jobId)) throw HttpError.notFound("Job not found.", undefined, "JOB_NOT_FOUND");
     const job = await JobOpeningModel.findOne({ _id: jobId, accountId }).lean<TJobOpening>();
     if (!job) throw HttpError.notFound("Job not found.", undefined, "JOB_NOT_FOUND");
@@ -193,7 +186,7 @@ export class CareersService {
   }
 
   async createJob(accountId: string, actor: TActor, body: unknown) {
-    assertEnabled(accountId);
+    await assertEnabled(accountId);
     const input = parseJobCreate(body);
     const slug = await this.uniqueSlug(accountId, input.slug || input.title);
     const doc = await JobOpeningModel.create({
@@ -205,12 +198,11 @@ export class CareersService {
       createdBy: isId(actor.id) ? actor.id : null,
       updatedBy: isId(actor.id) ? actor.id : null,
     });
-    void refreshWebsite([slug]);
     return jobDto(doc.toObject() as TJobOpening, { total: 0, new: 0 });
   }
 
   async updateJob(accountId: string, actor: TActor, jobId: string, body: unknown) {
-    assertEnabled(accountId);
+    await assertEnabled(accountId);
     if (!isId(jobId)) throw HttpError.notFound("Job not found.", undefined, "JOB_NOT_FOUND");
     const patch = parseJobUpdate(body);
     const current = await JobOpeningModel.findOne({ _id: jobId, accountId }).lean<TJobOpening>();
@@ -226,24 +218,22 @@ export class CareersService {
 
     const doc = await JobOpeningModel.findOneAndUpdate({ _id: jobId, accountId }, { $set: set }, { new: true }).lean<TJobOpening>();
     if (!doc) throw HttpError.notFound("Job not found.", undefined, "JOB_NOT_FOUND");
-    void refreshWebsite([current.slug, doc.slug]);
     return this.getJob(accountId, jobId);
   }
 
   /** Deletes the job; its applications stay (with the job's title) so no candidate is lost. */
   async deleteJob(accountId: string, jobId: string) {
-    assertEnabled(accountId);
+    await assertEnabled(accountId);
     if (!isId(jobId)) throw HttpError.notFound("Job not found.", undefined, "JOB_NOT_FOUND");
     const doc = await JobOpeningModel.findOneAndDelete({ _id: jobId, accountId }).lean<TJobOpening>();
     if (!doc) throw HttpError.notFound("Job not found.", undefined, "JOB_NOT_FOUND");
-    void refreshWebsite([doc.slug]);
     return { id: jobId };
   }
 
   // ── Applications (dashboard) ──
 
   async listApplications(accountId: string, query: unknown) {
-    assertEnabled(accountId);
+    await assertEnabled(accountId);
     const { jobId, stage, q, page, limit } = parseApplicationQuery(query);
     const filter = applicationFilter(accountId, jobId, q);
 
@@ -269,7 +259,7 @@ export class CareersService {
   }
 
   async getApplication(accountId: string, id: string) {
-    assertEnabled(accountId);
+    await assertEnabled(accountId);
     if (!isId(id)) throw HttpError.notFound("Application not found.", undefined, "APPLICATION_NOT_FOUND");
     const doc = await JobApplicationModel.findOne({ _id: id, accountId }).lean();
     if (!doc) throw HttpError.notFound("Application not found.", undefined, "APPLICATION_NOT_FOUND");
@@ -277,7 +267,7 @@ export class CareersService {
   }
 
   async updateApplication(accountId: string, actor: TActor, id: string, body: unknown) {
-    assertEnabled(accountId);
+    await assertEnabled(accountId);
     if (!isId(id)) throw HttpError.notFound("Application not found.", undefined, "APPLICATION_NOT_FOUND");
     const patch = parseApplicationUpdate(body);
     const current = await JobApplicationModel.findOne({ _id: id, accountId }).select("stage").lean();
@@ -291,7 +281,7 @@ export class CareersService {
   }
 
   async addNote(accountId: string, actor: TActor, id: string, body: unknown) {
-    assertEnabled(accountId);
+    await assertEnabled(accountId);
     if (!isId(id)) throw HttpError.notFound("Application not found.", undefined, "APPLICATION_NOT_FOUND");
     const text = parseNote(body);
     const res = await JobApplicationModel.updateOne(
@@ -304,7 +294,7 @@ export class CareersService {
 
   /** For "delete my data" requests: removes the applicant's details for good. */
   async deleteApplication(accountId: string, id: string) {
-    assertEnabled(accountId);
+    await assertEnabled(accountId);
     if (!isId(id)) throw HttpError.notFound("Application not found.", undefined, "APPLICATION_NOT_FOUND");
     const res = await JobApplicationModel.deleteOne({ _id: id, accountId });
     if (!res.deletedCount) throw HttpError.notFound("Application not found.", undefined, "APPLICATION_NOT_FOUND");
@@ -313,7 +303,7 @@ export class CareersService {
 
   /** Spreadsheet of the applications that match the filters (no paging, up to 5,000). */
   async exportApplications(accountId: string, query: unknown) {
-    assertEnabled(accountId);
+    await assertEnabled(accountId);
     const { jobId, stage, q } = parseApplicationQuery(query);
     const filter = applicationFilter(accountId, jobId, q);
     if (stage) filter.stage = stage;
@@ -333,23 +323,41 @@ export class CareersService {
     return `\uFEFF${[head.join(","), ...lines].join("\r\n")}`;
   }
 
+  // ── Settings (dashboard) ──
+
+  async getSettings(accountId: string) {
+    await assertEnabled(accountId);
+    const [settings, account] = await Promise.all([
+      CareersSettingsModel.findOne({ accountId }).select("notifyEmails").lean<{ notifyEmails?: string[] }>(),
+      AccountModel.findById(accountId).select("email").lean<{ email?: string }>(),
+    ]);
+    return { notifyEmails: settings?.notifyEmails ?? [], defaultEmail: account?.email ?? "" };
+  }
+
+  async updateSettings(accountId: string, body: unknown) {
+    await assertEnabled(accountId);
+    const { notifyEmails } = parseSettings(body);
+    await CareersSettingsModel.updateOne({ accountId }, { $set: { notifyEmails } });
+    return this.getSettings(accountId);
+  }
+
   // ── Website (public) ──
 
-  async publicJobs() {
-    const accountId = publicAccountId();
+  async publicJobs(accountId: string) {
+    await assertPublic(accountId);
     const jobs = await JobOpeningModel.find(liveFilter(accountId)).sort({ sortOrder: 1, publishedAt: -1 }).lean<TJobOpening[]>();
     return jobs.map(publicJobDto);
   }
 
-  async publicJob(slug: string) {
-    const accountId = publicAccountId();
+  async publicJob(accountId: string, slug: string) {
+    await assertPublic(accountId);
     const job = await JobOpeningModel.findOne({ ...liveFilter(accountId), slug: slugify(slug) }).lean<TJobOpening>();
     if (!job) throw HttpError.notFound("This job is no longer open.", undefined, "JOB_NOT_FOUND");
     return publicJobDto(job);
   }
 
-  async apply(body: unknown, file: { originalname: string; buffer: Buffer; size: number } | undefined, meta: { ip: string; userAgent: string }) {
-    const accountId = publicAccountId();
+  async apply(accountId: string, body: unknown, file: { originalname: string; buffer: Buffer; size: number } | undefined, meta: { ip: string; userAgent: string }) {
+    await assertPublic(accountId);
     const input = parseApplication(body);
     const resume = checkResume(file);
 
@@ -386,7 +394,7 @@ export class CareersService {
     // and the applicant is asked to try again.
     let sent: { to: string[] };
     try {
-      sent = await sendApplicationToHr(applicant, { fileName, content: file!.buffer, contentType: resume.contentType });
+      sent = await sendApplicationToHr(applicant, { fileName, content: file!.buffer, contentType: resume.contentType }, { to: await notifyEmailsFor(accountId) });
     } catch (error) {
       logger.error("Careers: application email to HR failed", { error: error instanceof Error ? error.message : String(error) });
       throw HttpError.internal("We couldn't send your application just now. Please try again in a few minutes.", undefined, "APPLICATION_SEND_FAILED");

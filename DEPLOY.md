@@ -58,9 +58,6 @@ Everything below is on the `fix/*` branches and **not yet done on production** (
 | `META_CONFIG_ID`, `META_WEBHOOK_VERIFY_TOKEN_WA`, `META_WEBHOOK_VERIFY_TOKEN_FB` | Required for WhatsApp / Facebook | WhatsApp connect and incoming messages | `fix/whatsapp-settings` |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Required to sell plans | Upgrade / payment screens | earlier |
 | `WHATSAPP_MARKETING_RATE`, `WHATSAPP_RATE_CURRENCY` | Optional (default 0.78, INR) | Cost estimate on WhatsApp campaigns (Meta's marketing price per delivered message); update when Meta changes prices | `fix/whatsapp-campaigns` |
-| `CAREERS_ACCOUNT_ID` | Required for Careers | The Kyra workspace id. Careers (jobs + applications) is switched on **only** for this workspace; unset = off for everyone | `fix/careers` |
-| `CAREERS_HR_EMAIL` | Required for Careers | Where applications and resumes are emailed (comma-separated for several). Resumes are not stored anywhere else; without it the website form says "couldn't send, try again" | `fix/careers` |
-| `CAREERS_WEBSITE_REVALIDATE_URL`, `CAREERS_WEBSITE_REVALIDATE_SECRET` | Optional | `https://<website>/api/careers/refresh` and the same secret as the website's `CAREERS_REVALIDATE_SECRET`. Job changes then show on the website at once (otherwise within 5 minutes) | `fix/careers` |
 
 Old keys you can remove: `API_KEY`, `WEBHOOK_VERIFY_TOKEN`, `SMTP_*` (mail goes through SES).
 Rename `AWS_SECRET_KEY` → `AWS_SECRET_ACCESS_KEY` (the old name still works).
@@ -83,18 +80,24 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
   npm run migrate:sync-permissions             # dry run: shows missing links per role
   npm run migrate:sync-permissions -- --apply
   ```
-- [ ] **Careers** (`fix/careers`), after `CAREERS_ACCOUNT_ID` is set:
+- [ ] **Careers** (`fix/careers`). No env keys: Careers is off for every workspace until Kyra
+  switches it on for one (stored in the database, `careerssettings`; later from the admin dashboard).
   1. Give Admins the new `careers.view` / `careers.edit` permissions: `npm run migrate:sync-permissions -- --apply`
      (owners already have them; Account Managers don't, on purpose, as applicants' details are personal).
-  2. Copy the 20 jobs that were hard-coded on the website into the dashboard, as Open jobs:
+  2. Switch Careers on for Kyra's own workspace (`6a7c854242116e6531df0bcb`, Kyra IT Solutions):
      ```bash
-     npm run seed:careers-jobs            # dry run: lists the jobs it would add
-     npm run seed:careers-jobs -- --apply
+     npm run careers:enable -- --account 6a7c854242116e6531df0bcb            # dry run
+     npm run careers:enable -- --account 6a7c854242116e6531df0bcb --apply
      ```
-     Safe to run twice (existing job addresses are skipped). Do this **before** the website starts
-     reading jobs from the API, or its careers page shows no openings.
-  3. SES must be allowed to send from the `AWS_FROM_EMAIL` address to `CAREERS_HR_EMAIL` (any
-     address once SES is out of the sandbox).- [ ] **Do not run `npm run seed:plans` on production** unless the trial plan is missing (sign-up
+     Do the same for a client workspace when Kyra approves it (`--off --apply` switches it off again;
+     jobs and applications are kept).
+  3. Jobs: the 20 website jobs were already copied into Kyra's workspace on 21 Dec 2026. For another
+     workspace: `npm run seed:careers-jobs -- --account <id>` (dry run), then add `--apply`.
+  4. Applications are emailed to the addresses in the dashboard's **Careers › Settings**, or to the
+     workspace's own email when none are set. SES must be allowed to send to them (any address once
+     SES is out of the sandbox).
+
+- [ ] **Do not run `npm run seed:plans` on production** unless the trial plan is missing (sign-up
   then fails with "Trial plan is not configured"). It **overwrites** every plan's price and limits
   with the values in `seedPlan.ts`. It is for fresh / dev databases.
 

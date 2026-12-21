@@ -4,7 +4,8 @@ import { AuthMiddleware } from "../../middleware/auth.middleware.js";
 import { requirePermission } from "../../middleware/authorization.middleware.js";
 import { CareersController, resumeUpload } from "./careers.controller.js";
 
-// Dashboard (signed in, careers.* permissions; 404 unless the workspace is CAREERS_ACCOUNT_ID):
+// Dashboard (signed in, careers.* permissions; 404 unless Kyra has switched careers on for the
+// workspace: CareersSettings.enabled, see npm run careers:enable):
 //   GET    /careers/:accountId/enabled                         { enabled } (any signed-in member)
 //   GET    /careers/:accountId/jobs                            jobs + application counts
 //   POST   /careers/:accountId/jobs                            create
@@ -17,10 +18,12 @@ import { CareersController, resumeUpload } from "./careers.controller.js";
 //   PATCH  /careers/:accountId/applications/:applicationId     { stage?, rating? }
 //   POST   /careers/:accountId/applications/:applicationId/notes  { text }
 //   DELETE /careers/:accountId/applications/:applicationId
-// Website (no sign-in):
-//   GET  /public/careers/jobs          open jobs
-//   GET  /public/careers/jobs/:slug    one open job (404 when closed)
-//   POST /public/careers/apply         multipart: fields + "resume" (PDF/DOC/DOCX ≤ 5 MB)
+//   GET    /careers/:accountId/settings                        { notifyEmails, defaultEmail }
+//   PUT    /careers/:accountId/settings                        { notifyEmails }
+// Website (no sign-in; 404 unless careers is on for the workspace):
+//   GET  /public/careers/:accountId/jobs          open jobs
+//   GET  /public/careers/:accountId/jobs/:slug    one open job (404 when closed)
+//   POST /public/careers/:accountId/apply         multipart: fields + "resume" (PDF/DOC/DOCX ≤ 5 MB)
 
 export class CareersRouter {
   public router = Router();
@@ -44,6 +47,9 @@ export class CareersRouter {
     this.router.patch("/:accountId/applications/:applicationId", ...edit, c.updateApplication);
     this.router.post("/:accountId/applications/:applicationId/notes", ...edit, c.addNote);
     this.router.delete("/:accountId/applications/:applicationId", ...edit, c.deleteApplication);
+
+    this.router.get("/:accountId/settings", ...view, c.getSettings);
+    this.router.put("/:accountId/settings", ...edit, c.updateSettings);
   }
 
   public getRouter(): Router {
@@ -56,9 +62,9 @@ export class PublicCareersRouter {
   private c = new CareersController();
 
   constructor() {
-    this.router.get("/jobs", this.c.publicJobs);
-    this.router.get("/jobs/:slug", this.c.publicJob);
-    this.router.post("/apply", resumeUpload, this.c.apply);
+    this.router.get("/:accountId/jobs", this.c.publicJobs);
+    this.router.get("/:accountId/jobs/:slug", this.c.publicJob);
+    this.router.post("/:accountId/apply", resumeUpload, this.c.apply);
   }
 
   public getRouter(): Router {
