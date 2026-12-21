@@ -1,0 +1,927 @@
+[
+  {
+    "slug": "frontend-developer",
+    "title": "Frontend Developer",
+    "department": "Engineering",
+    "type": "Full Time",
+    "location": "Remote",
+    "experience": "2-4 Years",
+    "overview": "We're looking for a Frontend Developer who loves building beautiful, responsive, and high-performance web applications using modern JavaScript technologies.",
+    "responsibilities": [
+      "Develop scalable React applications.",
+      "Build reusable UI components.",
+      "Collaborate with designers and backend engineers.",
+      "Optimize application performance.",
+      "Write clean, maintainable code.",
+      "Participate in code reviews."
+    ],
+    "requirements": [
+      "2+ years of React experience.",
+      "Strong JavaScript & TypeScript knowledge.",
+      "Good understanding of REST APIs.",
+      "Experience with Tailwind CSS.",
+      "Git workflow experience.",
+      "Strong communication skills."
+    ],
+    "skills": [
+      "React",
+      "TypeScript",
+      "JavaScript",
+      "Tailwind CSS",
+      "Redux",
+      "HTML",
+      "CSS",
+      "Git"
+    ],
+    "goodToHave": [
+      "Next.js",
+      "React Query",
+      "Node.js",
+      "Figma",
+      "Docker"
+    ],
+    "benefits": [
+      "100% Remote",
+      "Flexible working hours",
+      "Learning budget",
+      "Annual bonus",
+      "Health insurance",
+      "Latest Laptop",
+      "Paid vacations"
+    ],
+    "hiringProcess": [
+      "Application Review",
+      "Technical Assessment",
+      "Technical Interview",
+      "Culture Fit Interview",
+      "Offer"
+    ],
+    "sortOrder": 0
+  },
+  {
+    "slug": "backend-developer",
+    "title": "Backend Developer",
+    "department": "Engineering",
+    "type": "Full Time",
+    "location": "Remote",
+    "experience": "2-4 Years",
+    "overview": "Build secure, scalable backend services and APIs powering our products.",
+    "responsibilities": [
+      "Develop REST APIs.",
+      "Design scalable backend architecture.",
+      "Optimize database queries.",
+      "Integrate third-party services.",
+      "Write unit tests.",
+      "Maintain server infrastructure."
+    ],
+    "requirements": [
+      "2+ years of Node.js experience.",
+      "Strong SQL knowledge.",
+      "Experience with Express.",
+      "Understanding of authentication.",
+      "Git experience.",
+      "Problem-solving skills."
+    ],
+    "skills": [
+      "Node.js",
+      "Express",
+      "PostgreSQL",
+      "MongoDB",
+      "Redis",
+      "Docker",
+      "Git"
+    ],
+    "goodToHave": [
+      "AWS",
+      "NestJS",
+      "GraphQL",
+      "RabbitMQ"
+    ],
+    "benefits": [
+      "100% Remote",
+      "Flexible working hours",
+      "Learning budget",
+      "Performance bonus",
+      "Health insurance",
+      "Paid vacations"
+    ],
+    "hiringProcess": [
+      "Application Review",
+      "Coding Test",
+      "Technical Interview",
+      "HR Discussion",
+      "Offer"
+    ],
+    "sortOrder": 10
+  },
+  {
+    "slug": "fullstack-developer",
+    "title": "Full Stack Developer",
+    "department": "Engineering",
+    "type": "Full Time",
+    "location": "Remote",
+    "experience": "2-4 Years",
+    "overview": "Develop end-to-end web applications across frontend and backend.",
+    "responsibilities": [
+      "Build frontend interfaces.",
+      "Develop backend APIs.",
+      "Manage databases.",
+      "Deploy applications.",
+      "Fix production issues.",
+      "Collaborate across teams."
+    ],
+    "requirements": [
+      "Experience with React and Node.js.",
+      "Knowledge of databases.",
+      "REST API experience.",
+      "Git proficiency.",
+      "Good debugging skills.",
+      "Strong communication."
+    ],
+    "skills": [
+      "React",
+      "Node.js",
+      "TypeScript",
+      "MongoDB",
+      "PostgreSQL",
+      "Git"
+    ],
+    "goodToHave": [
+      "Docker",
+      "AWS",
+      "Next.js"
+    ],
+    "benefits": [
+      "100% Remote",
+      "Flexible working hours",
+      "Learning budget",
+      "Health insurance",
+      "Annual bonus"
+    ],
+    "hiringProcess": [
+      "Application Review",
+      "Technical Assessment",
+      "Interview",
+      "Final Discussion",
+      "Offer"
+    ],
+    "sortOrder": 20
+  },
+  {
+    "slug": "ui-ux-designer",
+    "title": "UI/UX Designer",
+    "department": "Design",
+    "type": "Full Time",
+    "location": "Remote",
+    "experience": "1-3 Years",
+    "overview": "Design intuitive and engaging digital experiences for web and mobile.",
+    "responsibilities": [
+      "Create wireframes.",
+      "Design interfaces.",
+      "Build prototypes.",
+      "Collaborate with developers.",
+      "Conduct UX research.",
+      "Maintain design systems."
+    ],
+    "requirements": [
+      "Experience with Figma.",
+      "Strong design portfolio.",
+      "Understanding of UX principles.",
+      "Communication skills.",
+      "Problem-solving mindset.",
+      "Attention to detail."
+    ],
+    "skills": [
+      "Figma",
+      "Adobe XD",
+      "UI Design",
+      "UX Research",
+      "Prototyping"
+    ],
+    "goodToHave": [
+      "Illustrator",
+      "Motion Design"
+    ],
+    "benefits": [
+      "100% Remote",
+      "Flexible working hours",
+      "Learning budget",
+      "Paid vacations"
+    ],
+    "hiringProcess": [
+      "Portfolio Review",
+      "Design Task",
+      "Interview",
+      "Offer"
+    ],
+    "sortOrder": 30
+  },
+  {
+    "slug": "graphic-designer",
+    "title": "Graphic Designer",
+    "department": "Design",
+    "type": "Full Time",
+    "location": "Remote",
+    "experience": "1-3 Years",
+    "overview": "Create marketing and branding visuals across digital platforms.",
+    "responsibilities": [
+      "Design social creatives.",
+      "Create branding assets.",
+      "Prepare print materials.",
+      "Collaborate with marketing.",
+      "Maintain brand consistency.",
+      "Deliver creative concepts."
+    ],
+    "requirements": [
+      "Portfolio required.",
+      "Adobe Creative Suite experience.",
+      "Creative thinking.",
+      "Typography knowledge.",
+      "Time management.",
+      "Attention to detail."
+    ],
+    "skills": [
+      "Photoshop",
+      "Illustrator",
+      "Canva",
+      "Branding"
+    ],
+    "goodToHave": [
+      "After Effects",
+      "Figma"
+    ],
+    "benefits": [
+      "100% Remote",
+      "Flexible hours",
+      "Learning budget"
+    ],
+    "hiringProcess": [
+      "Portfolio Review",
+      "Design Assignment",
+      "Interview",
+      "Offer"
+    ],
+    "sortOrder": 40
+  },
+  {
+    "slug": "digital-marketing-executive",
+    "title": "Digital Marketing Executive",
+    "department": "Marketing",
+    "type": "Full Time",
+    "location": "Remote",
+    "experience": "1-3 Years",
+    "overview": "Drive digital campaigns that increase traffic, leads, and brand awareness.",
+    "responsibilities": [
+      "Run paid campaigns.",
+      "Manage SEO activities.",
+      "Create marketing strategies.",
+      "Track campaign performance.",
+      "Coordinate with design team.",
+      "Generate leads."
+    ],
+    "requirements": [
+      "Knowledge of Google Ads.",
+      "SEO understanding.",
+      "Content marketing experience.",
+      "Analytical mindset.",
+      "Communication skills.",
+      "Marketing fundamentals."
+    ],
+    "skills": [
+      "Google Ads",
+      "SEO",
+      "Meta Ads",
+      "Analytics",
+      "Email Marketing"
+    ],
+    "goodToHave": [
+      "HubSpot",
+      "WordPress"
+    ],
+    "benefits": [
+      "100% Remote",
+      "Flexible hours",
+      "Performance bonus"
+    ],
+    "hiringProcess": [
+      "Application Review",
+      "Interview",
+      "Marketing Task",
+      "Offer"
+    ],
+    "sortOrder": 50
+  },
+  {
+    "slug": "content-writer",
+    "title": "Content Writer",
+    "department": "Marketing",
+    "type": "Full Time",
+    "location": "Remote",
+    "experience": "0-2 Years",
+    "overview": "Write engaging content for websites, blogs, and marketing campaigns.",
+    "responsibilities": [
+      "Write blog articles.",
+      "Create landing page copy.",
+      "Research topics.",
+      "Proofread content.",
+      "Collaborate with SEO team.",
+      "Maintain content calendar."
+    ],
+    "requirements": [
+      "Excellent English.",
+      "Writing portfolio.",
+      "SEO basics.",
+      "Research skills.",
+      "Creativity.",
+      "Time management."
+    ],
+    "skills": [
+      "Content Writing",
+      "SEO",
+      "Research",
+      "Copywriting"
+    ],
+    "goodToHave": [
+      "AI Writing Tools",
+      "WordPress"
+    ],
+    "benefits": [
+      "100% Remote",
+      "Flexible hours"
+    ],
+    "hiringProcess": [
+      "Application",
+      "Writing Test",
+      "Interview",
+      "Offer"
+    ],
+    "sortOrder": 60
+  },
+  {
+    "slug": "seo-specialist",
+    "title": "SEO Specialist",
+    "department": "Marketing",
+    "type": "Full Time",
+    "location": "Remote",
+    "experience": "1-3 Years",
+    "overview": "Improve website rankings and organic traffic through SEO strategies.",
+    "responsibilities": [
+      "Keyword research.",
+      "On-page optimization.",
+      "Technical SEO.",
+      "Link building.",
+      "Performance tracking.",
+      "Competitor analysis."
+    ],
+    "requirements": [
+      "SEO experience.",
+      "Google Search Console.",
+      "Analytics knowledge.",
+      "Research skills.",
+      "Communication.",
+      "Problem-solving."
+    ],
+    "skills": [
+      "SEO",
+      "Google Analytics",
+      "Ahrefs",
+      "SEMrush"
+    ],
+    "goodToHave": [
+      "WordPress"
+    ],
+    "benefits": [
+      "100% Remote",
+      "Learning budget"
+    ],
+    "hiringProcess": [
+      "Application",
+      "Interview",
+      "Offer"
+    ],
+    "sortOrder": 70
+  },
+  {
+    "slug": "business-development-executive",
+    "title": "Business Development Executive",
+    "department": "Sales",
+    "type": "Full Time",
+    "location": "Remote",
+    "experience": "1-3 Years",
+    "overview": "Identify business opportunities and generate new client relationships.",
+    "responsibilities": [
+      "Generate leads.",
+      "Reach out to prospects.",
+      "Conduct product demos.",
+      "Negotiate deals.",
+      "Maintain CRM.",
+      "Achieve sales targets."
+    ],
+    "requirements": [
+      "Sales experience.",
+      "Excellent communication.",
+      "Negotiation skills.",
+      "CRM knowledge.",
+      "Self-motivated.",
+      "Relationship building."
+    ],
+    "skills": [
+      "Sales",
+      "CRM",
+      "Lead Generation",
+      "Negotiation"
+    ],
+    "goodToHave": [
+      "SaaS Sales"
+    ],
+    "benefits": [
+      "100% Remote",
+      "Performance incentives"
+    ],
+    "hiringProcess": [
+      "Application",
+      "Interview",
+      "Offer"
+    ],
+    "sortOrder": 80
+  },
+  {
+    "slug": "sales-executive",
+    "title": "Sales Executive",
+    "department": "Sales",
+    "type": "Full Time",
+    "location": "Remote",
+    "experience": "0-2 Years",
+    "overview": "Drive revenue by converting qualified leads into customers.",
+    "responsibilities": [
+      "Contact leads.",
+      "Present solutions.",
+      "Close deals.",
+      "Follow up clients.",
+      "Maintain records.",
+      "Meet targets."
+    ],
+    "requirements": [
+      "Good communication.",
+      "Sales interest.",
+      "Confidence.",
+      "CRM basics.",
+      "Negotiation.",
+      "Self-driven."
+    ],
+    "skills": [
+      "Sales",
+      "Communication",
+      "CRM"
+    ],
+    "goodToHave": [
+      "SaaS Experience"
+    ],
+    "benefits": [
+      "100% Remote",
+      "Sales incentives"
+    ],
+    "hiringProcess": [
+      "Application",
+      "Interview",
+      "Offer"
+    ],
+    "sortOrder": 90
+  },
+  {
+    "slug": "hr-executive",
+    "title": "HR Executive",
+    "department": "Human Resources",
+    "type": "Full Time",
+    "location": "Remote",
+    "experience": "1-3 Years",
+    "overview": "Manage recruitment, onboarding, and employee engagement.",
+    "responsibilities": [
+      "Hire candidates.",
+      "Conduct interviews.",
+      "Maintain HR records.",
+      "Employee engagement.",
+      "Onboarding.",
+      "Policy implementation."
+    ],
+    "requirements": [
+      "HR knowledge.",
+      "Communication skills.",
+      "Interviewing skills.",
+      "MS Office.",
+      "Organization.",
+      "Problem solving."
+    ],
+    "skills": [
+      "Recruitment",
+      "HRMS",
+      "Communication"
+    ],
+    "goodToHave": [
+      "Payroll"
+    ],
+    "benefits": [
+      "100% Remote",
+      "Flexible hours"
+    ],
+    "hiringProcess": [
+      "Application",
+      "Interview",
+      "Offer"
+    ],
+    "sortOrder": 100
+  },
+  {
+    "slug": "devops-engineer",
+    "title": "DevOps Engineer",
+    "department": "Engineering",
+    "type": "Full Time",
+    "location": "Remote",
+    "experience": "2-4 Years",
+    "overview": "Automate deployments and maintain cloud infrastructure.",
+    "responsibilities": [
+      "Manage CI/CD.",
+      "Monitor infrastructure.",
+      "Improve reliability.",
+      "Deploy applications.",
+      "Automate processes.",
+      "Ensure security."
+    ],
+    "requirements": [
+      "Docker experience.",
+      "AWS knowledge.",
+      "Linux skills.",
+      "CI/CD tools.",
+      "Git.",
+      "Troubleshooting."
+    ],
+    "skills": [
+      "AWS",
+      "Docker",
+      "Kubernetes",
+      "Linux",
+      "GitHub Actions"
+    ],
+    "goodToHave": [
+      "Terraform"
+    ],
+    "benefits": [
+      "100% Remote",
+      "Learning budget"
+    ],
+    "hiringProcess": [
+      "Application",
+      "Technical Interview",
+      "Offer"
+    ],
+    "sortOrder": 110
+  },
+  {
+    "slug": "qa-engineer",
+    "title": "QA Engineer",
+    "department": "Engineering",
+    "type": "Full Time",
+    "location": "Remote",
+    "experience": "1-3 Years",
+    "overview": "Ensure software quality through testing and automation.",
+    "responsibilities": [
+      "Create test cases.",
+      "Execute testing.",
+      "Report bugs.",
+      "Regression testing.",
+      "Automation testing.",
+      "Collaborate with developers."
+    ],
+    "requirements": [
+      "Testing experience.",
+      "Attention to detail.",
+      "Automation basics.",
+      "Communication.",
+      "Problem solving.",
+      "Bug tracking."
+    ],
+    "skills": [
+      "Manual Testing",
+      "Selenium",
+      "Postman"
+    ],
+    "goodToHave": [
+      "Cypress"
+    ],
+    "benefits": [
+      "100% Remote"
+    ],
+    "hiringProcess": [
+      "Application",
+      "Test",
+      "Interview",
+      "Offer"
+    ],
+    "sortOrder": 120
+  },
+  {
+    "slug": "mobile-app-developer",
+    "title": "Mobile App Developer",
+    "department": "Engineering",
+    "type": "Full Time",
+    "location": "Remote",
+    "experience": "2-4 Years",
+    "overview": "Build high-quality Android and iOS applications.",
+    "responsibilities": [
+      "Develop mobile apps.",
+      "Integrate APIs.",
+      "Fix bugs.",
+      "Optimize performance.",
+      "Publish updates.",
+      "Collaborate with team."
+    ],
+    "requirements": [
+      "Flutter or React Native.",
+      "API integration.",
+      "Git.",
+      "Problem solving.",
+      "Debugging.",
+      "Communication."
+    ],
+    "skills": [
+      "Flutter",
+      "React Native",
+      "Firebase"
+    ],
+    "goodToHave": [
+      "Swift",
+      "Kotlin"
+    ],
+    "benefits": [
+      "100% Remote"
+    ],
+    "hiringProcess": [
+      "Application",
+      "Technical Interview",
+      "Offer"
+    ],
+    "sortOrder": 130
+  },
+  {
+    "slug": "data-analyst",
+    "title": "Data Analyst",
+    "department": "Analytics",
+    "type": "Full Time",
+    "location": "Remote",
+    "experience": "1-3 Years",
+    "overview": "Analyze business data to provide actionable insights.",
+    "responsibilities": [
+      "Prepare reports.",
+      "Analyze datasets.",
+      "Create dashboards.",
+      "Support business decisions.",
+      "Maintain data quality.",
+      "Present findings."
+    ],
+    "requirements": [
+      "SQL knowledge.",
+      "Excel.",
+      "Analytical thinking.",
+      "Power BI.",
+      "Communication.",
+      "Statistics basics."
+    ],
+    "skills": [
+      "SQL",
+      "Power BI",
+      "Excel",
+      "Python"
+    ],
+    "goodToHave": [
+      "Tableau"
+    ],
+    "benefits": [
+      "100% Remote"
+    ],
+    "hiringProcess": [
+      "Application",
+      "Assessment",
+      "Interview",
+      "Offer"
+    ],
+    "sortOrder": 140
+  },
+  {
+    "slug": "software-engineer-intern",
+    "title": "Software Engineer Intern",
+    "department": "Engineering",
+    "type": "Internship",
+    "location": "Remote",
+    "experience": "0-1 Year",
+    "overview": "Work alongside experienced engineers building real-world software.",
+    "responsibilities": [
+      "Write code.",
+      "Fix bugs.",
+      "Learn development practices.",
+      "Attend code reviews.",
+      "Assist senior developers.",
+      "Document features."
+    ],
+    "requirements": [
+      "Basic programming knowledge.",
+      "JavaScript fundamentals.",
+      "Git basics.",
+      "Eagerness to learn.",
+      "Communication.",
+      "Problem solving."
+    ],
+    "skills": [
+      "JavaScript",
+      "React",
+      "Git"
+    ],
+    "goodToHave": [
+      "TypeScript"
+    ],
+    "benefits": [
+      "100% Remote",
+      "Mentorship",
+      "Certificate"
+    ],
+    "hiringProcess": [
+      "Application",
+      "Coding Task",
+      "Interview",
+      "Offer"
+    ],
+    "sortOrder": 150
+  },
+  {
+    "slug": "marketing-intern",
+    "title": "Marketing Intern",
+    "department": "Marketing",
+    "type": "Internship",
+    "location": "Remote",
+    "experience": "0-1 Year",
+    "overview": "Learn digital marketing while working on live campaigns.",
+    "responsibilities": [
+      "Assist campaigns.",
+      "Research competitors.",
+      "Prepare reports.",
+      "Support social media.",
+      "Content planning.",
+      "SEO assistance."
+    ],
+    "requirements": [
+      "Marketing interest.",
+      "Communication.",
+      "Creativity.",
+      "Learning attitude.",
+      "Organization.",
+      "Basic computer skills."
+    ],
+    "skills": [
+      "Marketing",
+      "SEO",
+      "Social Media"
+    ],
+    "goodToHave": [
+      "Canva"
+    ],
+    "benefits": [
+      "100% Remote",
+      "Certificate",
+      "Mentorship"
+    ],
+    "hiringProcess": [
+      "Application",
+      "Interview",
+      "Offer"
+    ],
+    "sortOrder": 160
+  },
+  {
+    "slug": "business-development-intern",
+    "title": "Business Development Intern",
+    "department": "Sales",
+    "type": "Internship",
+    "location": "Remote",
+    "experience": "0-1 Year",
+    "overview": "Support business growth by assisting with lead generation and outreach.",
+    "responsibilities": [
+      "Research leads.",
+      "Cold outreach.",
+      "CRM updates.",
+      "Meeting scheduling.",
+      "Market research.",
+      "Sales support."
+    ],
+    "requirements": [
+      "Communication skills.",
+      "Confidence.",
+      "Learning mindset.",
+      "MS Office.",
+      "Organization.",
+      "Teamwork."
+    ],
+    "skills": [
+      "Sales",
+      "CRM",
+      "Excel"
+    ],
+    "goodToHave": [
+      "LinkedIn Sales Navigator"
+    ],
+    "benefits": [
+      "100% Remote",
+      "Mentorship"
+    ],
+    "hiringProcess": [
+      "Application",
+      "Interview",
+      "Offer"
+    ],
+    "sortOrder": 170
+  },
+  {
+    "slug": "graphic-design-intern",
+    "title": "Graphic Design Intern",
+    "department": "Design",
+    "type": "Internship",
+    "location": "Remote",
+    "experience": "0-1 Year",
+    "overview": "Create visual assets while learning from experienced designers.",
+    "responsibilities": [
+      "Design social posts.",
+      "Create banners.",
+      "Edit images.",
+      "Support branding.",
+      "Maintain assets.",
+      "Learn design workflows."
+    ],
+    "requirements": [
+      "Portfolio.",
+      "Basic Photoshop.",
+      "Creativity.",
+      "Communication.",
+      "Learning attitude.",
+      "Attention to detail."
+    ],
+    "skills": [
+      "Photoshop",
+      "Canva",
+      "Figma"
+    ],
+    "goodToHave": [
+      "Illustrator"
+    ],
+    "benefits": [
+      "100% Remote",
+      "Certificate"
+    ],
+    "hiringProcess": [
+      "Portfolio",
+      "Interview",
+      "Offer"
+    ],
+    "sortOrder": 180
+  },
+  {
+    "slug": "customer-success-executive",
+    "title": "Customer Success Executive",
+    "department": "Customer Success",
+    "type": "Full Time",
+    "location": "Remote",
+    "experience": "0-2 Years",
+    "overview": "Help customers succeed with our products through excellent support.",
+    "responsibilities": [
+      "Handle customer queries.",
+      "Provide onboarding.",
+      "Resolve issues.",
+      "Collect feedback.",
+      "Improve satisfaction.",
+      "Coordinate internally."
+    ],
+    "requirements": [
+      "Excellent communication.",
+      "Customer-first mindset.",
+      "Problem solving.",
+      "Basic technical understanding.",
+      "Patience.",
+      "Team player."
+    ],
+    "skills": [
+      "Customer Support",
+      "CRM",
+      "Communication"
+    ],
+    "goodToHave": [
+      "SaaS Experience"
+    ],
+    "benefits": [
+      "100% Remote",
+      "Flexible hours"
+    ],
+    "hiringProcess": [
+      "Application",
+      "Interview",
+      "Offer"
+    ],
+    "sortOrder": 190
+  }
+]

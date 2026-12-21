@@ -164,6 +164,15 @@ export const config = {
     authToken: ENV.TWILIO.TWILIO_AUTH_TOKEN,
   },
 
+  // Careers (job openings + applications). Switched on only for the one workspace named here
+  // (Kyra's own); unset = off everywhere. Resumes are emailed to hrEmails, never stored.
+  careers: {
+    accountId: optionalString(ENV.CAREERS.ACCOUNT_ID),
+    hrEmails: (ENV.CAREERS.HR_EMAIL ?? "").split(",").map((s: string) => s.trim().toLowerCase()).filter(Boolean),
+    websiteRevalidateUrl: optionalString(ENV.CAREERS.WEBSITE_REVALIDATE_URL),
+    websiteRevalidateSecret: optionalString(ENV.CAREERS.WEBSITE_REVALIDATE_SECRET),
+  },
+
   razorpay: {
     keyId: ENV.RAZORPAY.KEY_ID,
     keySecret: ENV.RAZORPAY.KEY_SECRET,

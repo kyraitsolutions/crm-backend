@@ -30,6 +30,7 @@ import { AiAgentRouter } from "../modules/ai-agent/routes/ai-agent.route.js";
 // import { TwilioRouter } from "../modules/salesAgent/routes/twilio.route.js";
 import { IntegrationsRouter } from "../modules/integrations/routes/index.js";
 import { MetaRouter } from "../modules/meta/routes/meta.route.js";
+import { CareersRouter, PublicCareersRouter } from "../modules/careers/careers.routes.js";
 
 export class AppRoutes {
   private organizationRouter: OrganizationRouter;
@@ -141,6 +142,8 @@ export class AppRoutes {
     this.router.use("/health", this.healthRouter.getRouter());
     this.router.use("/geo", this.geoRouter.getRouter());
     this.router.use("/public/forms", new PublicFormRouter().getRouter());
+    this.router.use("/careers", new CareersRouter().getRouter());
+    this.router.use("/public/careers", new PublicCareersRouter().getRouter());
     this.router.use("/invitations", new InvitationRouter().getRouter());
   }
 

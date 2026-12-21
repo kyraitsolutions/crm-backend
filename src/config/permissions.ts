@@ -166,6 +166,17 @@ export const PERMISSION_CATALOG: PermissionSectionDef[] = [
     ],
   },
   {
+    title: "COMPANY",
+    modules: [
+      {
+        key: "careers",
+        label: "Careers",
+        description: "Job openings on the website and the people who apply. Only in workspaces with careers switched on.",
+        actions: ["view", "edit"],
+      },
+    ],
+  },
+  {
     title: "WORKSPACE SETTINGS",
     modules: [
       {
@@ -233,6 +244,9 @@ export const NOT_ALLOWED_PERMISSIONS_ACCOUNT_MANGER = [
   "webhooks.edit",
   "recycleBin.edit",
   "storage.edit",
+  // Applicants' personal details: Owner and Admin by default; give HR a custom role.
+  "careers.view",
+  "careers.edit",
 ];
 
 export function getPermissionCatalog() {
