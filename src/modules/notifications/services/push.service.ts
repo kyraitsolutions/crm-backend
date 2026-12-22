@@ -28,6 +28,8 @@ export type PushDeviceInfo = {
 const GONE_DEVICE_ERRORS = new Set([
   "messaging/registration-token-not-registered",
   "messaging/invalid-registration-token",
+  // Sending by Firebase Installation ID (fid): reinstall / data clear
+  "messaging/installation-id-not-registered",
 ]);
 
 /** FCM sendEach accepts up to 500 messages per call. */

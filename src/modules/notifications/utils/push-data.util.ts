@@ -45,7 +45,9 @@ export function buildPushData(input: {
   const payload = input.payload || {};
   const category = pushCategoryOf(input.eventKey, input.entityType);
   const source = text(input.source);
-  const unread = Number(input.unreadCount);
+  // Chat: unread messages in the conversation (matches the inbox badge), not
+  // how many times the bell entry was bumped.
+  const unread = Number(payload.unreadCount ?? input.unreadCount);
 
   const fields: Record<string, string> = {
     category,

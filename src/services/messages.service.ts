@@ -97,6 +97,8 @@ export class MessageService {
             contactName: convo?.contact?.name,
             preview: String(preview).slice(0, 140),
             assigneeId: assigneeId ? String(assigneeId) : null,
+            // Same number as the inbox badge (unread messages in this chat)
+            unreadCount: Number(convo?.unreadCount) || undefined,
           });
         }
       } else if (payload.direction === "outbound") {

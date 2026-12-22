@@ -370,7 +370,8 @@ export class NotificationDispatchService {
 
       for (const userId of recipientUserIds) {
         for (const channel of channels) {
-          const dedupeKey = buildDedupeKey({
+          const alertsEveryTime = Boolean(event.alertEveryTime) && channel === "in_app";
+          const windowKey = buildDedupeKey({
             organizationId,
             eventKey: input.eventKey,
             entityKey,
@@ -378,11 +379,15 @@ export class NotificationDispatchService {
             channel,
             now,
           });
+          // Every chat message rings the phone: its own key, never a duplicate.
+          const dedupeKey = alertsEveryTime ? `${windowKey}:${now.getTime()}` : windowKey;
 
-          const existing = await NotificationDeliveryModel.exists({
-            dedupeKey,
-            status: { $in: ["sent", "queued"] },
-          });
+          const existing =
+            !alertsEveryTime &&
+            (await NotificationDeliveryModel.exists({
+              dedupeKey,
+              status: { $in: ["sent", "queued"] },
+            }));
           if (existing) {
             deliveries.push({
               organizationId,

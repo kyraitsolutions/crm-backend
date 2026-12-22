@@ -207,6 +207,8 @@ export class NotificationService {
     phone?: string;
     preview?: string;
     assigneeId?: string | null;
+    /** Unread messages in the chat (inbox badge), shown on the phone notification. */
+    unreadCount?: number;
   }) {
     const who = input.contactName || input.phone || "a customer";
     const platformLabel =
@@ -239,6 +241,7 @@ export class NotificationService {
         phone: input.phone,
         name: input.contactName,
         preview: input.isNew ? undefined : input.preview,
+        unreadCount: input.unreadCount,
       },
     });
   }

@@ -67,6 +67,11 @@ export type NotificationEventTypeDef = {
   supportedFilters: SupportedFilter[];
   recipientStrategy: RecipientStrategy;
   groupable: boolean;
+  /**
+   * Bell + phone push on every occurrence (e.g. each chat message), not once per
+   * 5 minutes. Email is still deduped.
+   */
+  alertEveryTime?: boolean;
   /** Maps legacy UI toggle buckets for migration. */
   legacyBucket?:
     | "new_lead"

@@ -1,4 +1,5 @@
 import { ROLES } from "../../../config/permissions.js";
+import { AccountModel } from "../../../models/accounts.model.js";
 import { RoleModel } from "../../../models/role.model.js";
 import { UserAccount } from "../../../models/user.accounts.model.js";
 import type { RecipientStrategy } from "../types/notification-config.types.js";
@@ -17,18 +18,30 @@ function uniqueIds(ids: Array<string | null | undefined>): string[] {
   return [...new Set(ids.filter((id): id is string => Boolean(id)))];
 }
 
+/**
+ * The workspace owner (who created it). Owners have no UserAccount row, so
+ * without this they never got member / admin notifications.
+ */
+async function workspaceOwnerId(accountId: string): Promise<string | null> {
+  const account = await AccountModel.findById(accountId).select("createdBy").lean();
+  return account?.createdBy ? String(account.createdBy) : null;
+}
+
 async function accountMemberIds(
   organizationId: string,
   accountId: string,
 ): Promise<string[]> {
-  const rows = await UserAccount.find({
-    accountId,
-    $or: [{ organizationId }, { organizationId: { $exists: false } }],
-  })
-    .select("userId")
-    .lean();
+  const [rows, ownerId] = await Promise.all([
+    UserAccount.find({
+      accountId,
+      $or: [{ organizationId }, { organizationId: { $exists: false } }],
+    })
+      .select("userId")
+      .lean(),
+    workspaceOwnerId(accountId),
+  ]);
 
-  return uniqueIds(rows.map((row) => String(row.userId)));
+  return uniqueIds([ownerId, ...rows.map((row) => String(row.userId))]);
 }
 
 async function adminMemberIds(
@@ -47,14 +60,17 @@ async function adminMemberIds(
     return accountMemberIds(organizationId, accountId);
   }
 
-  const rows = await UserAccount.find({
-    accountId,
-    roleId: { $in: roleIds },
-  })
-    .select("userId")
-    .lean();
+  const [rows, ownerId] = await Promise.all([
+    UserAccount.find({
+      accountId,
+      roleId: { $in: roleIds },
+    })
+      .select("userId")
+      .lean(),
+    workspaceOwnerId(accountId),
+  ]);
 
-  const ids = uniqueIds(rows.map((row) => String(row.userId)));
+  const ids = uniqueIds([ownerId, ...rows.map((row) => String(row.userId))]);
   return ids.length ? ids : accountMemberIds(organizationId, accountId);
 }
 
