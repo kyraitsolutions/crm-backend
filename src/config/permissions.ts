@@ -202,7 +202,7 @@ export const PERMISSION_CATALOG: PermissionSectionDef[] = [
       {
         key: "storage",
         label: "Storage",
-        actions: ["view"],
+        actions: ["view", "edit"],
       },
     ],
   },
@@ -232,6 +232,7 @@ export const NOT_ALLOWED_PERMISSIONS_ACCOUNT_MANGER = [
   "organization.edit",
   "webhooks.edit",
   "recycleBin.edit",
+  "storage.edit",
 ];
 
 export function getPermissionCatalog() {

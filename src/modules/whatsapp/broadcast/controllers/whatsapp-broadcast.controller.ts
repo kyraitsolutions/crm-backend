@@ -8,10 +8,13 @@ import {
 } from "../../../../utils/request-context.utils.js";
 import {
   CreateWhatsAppCampaignDto,
+  parseCampaignUpdate,
+  parseRetarget,
   TestWhatsAppCampaignDto,
   UpdateWhatsAppOptInDto,
 } from "../dtos/broadcast.dto.js";
 import { whatsappBroadcastService } from "../services/whatsapp-broadcast.service.js";
+import { templatePerformance, whatsappInsights } from "../services/whatsapp-insights.service.js";
 import { routeParam } from "../../../../utils/route-param.js";
 
 export class WhatsAppBroadcastController {
@@ -31,6 +34,27 @@ export class WhatsAppBroadcastController {
       httpResponse(req, res, 200, "Broadcast context", { doc });
     } catch (error) {
       handleRouteError("WhatsAppBroadcastController.context", error, next, req);
+    }
+  };
+
+  /** Overview for a period: ?range=7d|30d|90d&tz=Asia/Kolkata */
+  insights = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { organizationId, accountId } = this.orgAccount(req);
+      const doc = await whatsappInsights(organizationId, accountId, { range: req.query.range, tz: req.query.tz });
+      httpResponse(req, res, 200, "WhatsApp marketing insights", { doc });
+    } catch (error) {
+      handleRouteError("WhatsAppBroadcastController.insights", error, next, req);
+    }
+  };
+
+  templatePerformance = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { organizationId, accountId } = this.orgAccount(req);
+      const docs = await templatePerformance(organizationId, accountId);
+      httpResponse(req, res, 200, "Template performance", { docs });
+    } catch (error) {
+      handleRouteError("WhatsAppBroadcastController.templatePerformance", error, next, req);
     }
   };
 
@@ -107,7 +131,7 @@ export class WhatsAppBroadcastController {
         organizationId,
         accountId,
         routeParam(req.params.id),
-        req.body,
+        parseCampaignUpdate(req.body),
       );
       httpResponse(req, res, 200, "Campaign updated", { doc });
     } catch (error) {
@@ -223,6 +247,33 @@ export class WhatsAppBroadcastController {
     }
   };
 
+  retarget = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const context = buildRequestContext(req, routeParam(req.params.accountId));
+      const { segment } = parseRetarget(req.body);
+      const doc = await whatsappBroadcastService.retargetCampaign(
+        {
+          organizationId: String(context.organizationId),
+          accountId: String(context.accountId),
+          userId: String(context.userId),
+        },
+        routeParam(req.params.id),
+        segment,
+      );
+      httpResponse(req, res, 200, "Follow-up campaign created", { doc });
+    } catch (error) {
+      handleRouteError("WhatsAppBroadcastController.retarget", error, next, req);
+    }
+  };
+  audienceOptions = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { accountId } = this.orgAccount(req);
+      const doc = await whatsappBroadcastService.audienceOptions(accountId);
+      httpResponse(req, res, 200, "Audience options", { doc });
+    } catch (error) {
+      handleRouteError("WhatsAppBroadcastController.audienceOptions", error, next, req);
+    }
+  };
   analytics = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { organizationId, accountId } = this.orgAccount(req);

@@ -4,6 +4,8 @@ import { RecyclebinModel } from "../models/recyclebin.model.js";
 import { ConversationModel } from "../models/conversations.model.js";
 import { ContactModel } from "../models/contact.model.js";
 import { HttpError } from "../utils/http.error.js";
+import { mediaLibraryService } from "./media-library.service.js";
+import { storageService } from "./storage.service.js";
 import { phoneMatchValues } from "../utils/phone.util.js";
 
 const RETENTION_DAYS = 30;
@@ -19,6 +21,7 @@ const asObjectId = (value: string) => new Types.ObjectId(value);
 export class RecyclebinService {
   async list(accountId: string) {
     await this.purgeExpired(accountId);
+    await mediaLibraryService.sweepExpired(accountId).catch(() => 0);
     const docs = await RecyclebinModel.find({ accountId })
       .sort({ deletedAt: -1 })
       .lean();
@@ -32,6 +35,7 @@ export class RecyclebinService {
       _id: { $in: ids },
     });
 
+    let restored = 0;
     for (const item of items) {
       if (item.expiresAt && item.expiresAt.getTime() < Date.now()) {
         continue;
@@ -40,11 +44,21 @@ export class RecyclebinService {
         await this.restoreConversation(accountId, item);
       } else if (item.moduleName === RecycleBinType.CONTACT) {
         await this.restoreContact(accountId, item);
+      } else if (item.moduleName === RecycleBinType.MEDIA) {
+        // A file deleted for good meanwhile can't come back: drop the entry, count it as skipped.
+        const back = await mediaLibraryService.restore(accountId, String((item.data as { fileId?: string })?.fileId ?? ""));
+        if (!back) {
+          await item.deleteOne();
+          continue;
+        }
       }
       await item.deleteOne();
+      restored++;
     }
 
-    return { restored: items.length };
+    storageService.forget(accountId);
+    // Expired records are skipped (they are purged), so count only what came back.
+    return { restored, skipped: items.length - restored };
   }
 
   async permanentDelete(accountId: string, ids: string[]) {
@@ -57,6 +71,7 @@ export class RecyclebinService {
       await this.hardDeleteSnapshot(accountId, item);
       await item.deleteOne();
     }
+    storageService.forget(accountId);
     return { deleted: items.length };
   }
 
@@ -66,6 +81,7 @@ export class RecyclebinService {
       await this.hardDeleteSnapshot(accountId, item);
     }
     await RecyclebinModel.deleteMany({ accountId });
+    storageService.forget(accountId);
     return { deleted: items.length };
   }
 
@@ -256,6 +272,9 @@ export class RecyclebinService {
         });
       }
     }
+    if (item.moduleName === RecycleBinType.MEDIA) {
+      await mediaLibraryService.purge(accountId, String(item.data?.fileId ?? "")).catch(() => 0);
+    }
     if (item.moduleName === RecycleBinType.CONTACT) {
       await ContactModel.deleteOne({
         _id: item.originalId,
@@ -284,12 +303,14 @@ export class RecyclebinService {
       originalId: String(doc.originalId),
       moduleName: doc.moduleName,
       name:
+        (doc.moduleName === RecycleBinType.MEDIA && data.name) ||
         conversation?.contact?.name ||
         conversation?.contact?.phoneNumber ||
         contact?.name ||
         contact?.phone ||
         "Deleted record",
       type: doc.moduleName,
+      ...(doc.moduleName === RecycleBinType.MEDIA ? { kind: data.kind, source: data.source, size: data.size } : {}),
       deletedAt: doc.deletedAt,
       expiresAt: doc.expiresAt,
       deletedBy: doc.deletedBy,

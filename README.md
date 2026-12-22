@@ -4,6 +4,7 @@ Node.js + TypeScript, Express 5, MongoDB (Mongoose), Passport (local, Google, JW
 
 - Detailed developer notes: [development.md](development.md) · API and architecture docs: [`docs/`](docs/)
 - Frontend: `crm-frontend` · Designs: [Figma — Kyra AI CRM](https://www.figma.com/design/vD3WNMYeUAhM6aSMMz7Qxm/Untitled?node-id=0-1)
+- **Deploying?** Read [DEPLOY.md](DEPLOY.md) first: env keys, one-off migrations (dry run, then `--apply`), DNS / console steps still open for production. Backend deploys before the frontend.
 
 ## Getting started
 
@@ -213,7 +214,7 @@ Rate limits live in Redis and **fail open**: if Redis is down, sign-in and sign-
 | 4 (done) | Notification bell panel | notification list/unread indexes |
 | 5 (done) | Notification settings + Notifications page | per-user visibility, paged list, browser channels, validation |
 | 6 | Lead detail | 404 for missing leads, permission on AI summary |
-| next | Inbox, Contacts, Campaigns, Dashboard home | audit that module's routes for N+1 queries, missing indexes, unbounded lists (add pagination), and secrets in logs |
+| next | Chatbots, then the remaining modules | audit that module's routes for N+1 queries, missing indexes, unbounded lists (add pagination), and secrets in logs |
 
 Rule for every area: the UI and its API are fixed together on a `fix/<area>` branch, README tracker updated, never pushed to `main`.
 
@@ -235,6 +236,58 @@ Rule for every area: the UI and its API are fixed together on a `fix/<area>` bra
 - [x] **Security**: `/lead` accepted any valid token for any workspace in the URL; now the token must belong to that workspace. Token queries are scoped to the user's organization (owners skip the workspace check in `requirePermission`). Leads are logged as the token's creator. Removed logs that printed the token hash.
 - [x] Checks: `npm run test:webhook` (31).
 - Env (optional): `WEBHOOK_TOKEN_SECRET` (set a long random value in production and keep it; changing it only hides older tokens), `WEBHOOK_REVEAL_MINUTES`.
+
+### On `fix/settings-data`: API docs, storage, recycle bin, workspace scope
+- [x] **API docs** at `/api/docs` (JSON at `/api/docs.json`): added what was fixed and built recently (`src/docs/kyra.swagger.ts`): Incoming webhook (`POST /webhook/{accountId}/lead` with the `webhookToken` scheme), Webhook tokens (list, create, pause, delete, reveal code, reveal), Sign-in (register, login, login codes, password reset, me), Company, Configuration (incl. reorder), Activity log (all filters), Storage, Automations. `npm run test:docs` checks every `$ref` resolves, every `{param}` is declared and each operation has tags and responses (73 operations).
+- [x] **Storage** `GET /account/:accountId/storage` (`storage.view`, `src/services/storage.service.ts`): records per module (leads, contacts, tasks, forms, conversations, messages, notes, chatbots, chatflows, automations, email templates / campaigns / groups, activity log, recycle bin) and an approximate size (count × the collection's average document size, cached 1 h). The summary is cached 2 min per workspace; `?fresh=1` recounts. A module that fails to count shows 0 instead of failing the page.
+- [x] **Recycle bin**: restore / delete take 1–500 valid ids (`400 RECYCLEBIN_IDS_REQUIRED | RECYCLEBIN_TOO_MANY | RECYCLEBIN_IDS_INVALID` instead of a 500); restore answers `{ restored, skipped }` so the UI can say when some had already expired.
+- [x] **Security (all routes)**: `requirePermission` refuses a workspace id from another organization with 404 (`workspaceOutsideOrg`), before the owner shortcut. Owners skipped the workspace check, so an owner could read or change another company's workspace by putting its id in the URL.
+- [x] **Media files** (`services/media-library.service.ts`, `models/media-file.model.ts`, `utils/file-sniff.util.ts`): `GET /account/:id/storage/media?kind=` lists WhatsApp chat files, uploads and email attachments (signed view links, 15 min; Meta-held files through the media proxy). Upload: `POST …/storage/media/upload-url` (type and size checked, signed PUT with the size and type locked) then `POST …/storage/media` checks the stored object (exists, allowed type, size within limit, first bytes match the type; a failing file is deleted) before recording it. Storage totals include uploads.
+- [x] **Delete → recycle bin**: `DELETE …/storage/media/:fileId` hides the file (upload `deletedAt`, message `media.removedAt`, attachment `deletedAt`) and adds a recycle bin entry (`moduleName: "media"`, 30 days); restore and Delete forever work from the bin; `?permanent=1` skips it. Files in the bin over 30 days are deleted for good by a sweep (the bin entry itself expires by TTL). Attachments of emails not sent yet can't be deleted (409). New permission `storage.edit` (not for account managers).
+- [x] **Webhook show-token code**: still only to the signed-in user's own login email (proves the person asking controls the account; users have no verified phone, so no SMS / WhatsApp code yet). The email now says what it's for ("Show a webhook token … of the Sales workspace") and what to do if it wasn't you; the reply includes `channel: "email"`.
+- [x] **Code emails that SES refuses now fail the job** (`requireSent` in `utils/email.utils.ts`, used by the email worker for code, welcome, team-invite and account emails). `sendEmail` returns `false` instead of throwing, so such jobs showed "completed", were never retried and the code silently never arrived. They now retry (5 attempts) and end up in the failed list with the reason in the log.
+  - Not a code problem, but why codes can land in Spam: mail goes out through SES from `support@kyraitsolutions.com`, and the domain (mail on Google Workspace) has no SPF record and DMARC `p=none`. Turn on SES Easy DKIM for the domain and add `v=spf1 include:_spf.google.com include:amazonses.com ~all`.
+  - Local `npm run dev` starts no worker: queued emails are picked up by whichever worker shares the Redis in `.env` (production's, running `main`). Don't run `dev:worker` / `dev:all` against production Redis: it would also take live campaign and WhatsApp jobs.
+- [x] Checks: `npm run test:data` (17), `npm run test:media` (38), `npm run test:docs` (77 operations), `npm run test:webhook` (34).
+
+### On `fix/email-templates`: email templates API (cut from `fix/chatbot`)
+- [x] **Security:** the template list returned every workspace's templates in the organisation (`$or: [accountId, organizationId]`), and campaign creation accepted another workspace's template the same way; both are now limited to the workspace. The legacy `POST /account/:accountId/template`, `GET /account/:accountId/templates` and `POST /account/:accountId/ai-template` only checked sign-in; they now check the workspace and `emailMarketing.view` / `create`. `POST /account/webhook` (no sign-in, sent any text to the paid AI API) is removed; nothing called it.
+- [x] **Categories:** the editor offers General, Promotion, Offer, Welcome and Event, which the model refused, so those templates failed to save. Added to `TemplateCategory`; the older values stay for existing templates.
+- [x] zod `parseEmailTemplateCreate` / `parseEmailTemplateUpdate` (`dtos/email-template.schema.ts`): name (120), subject (200), preview text (200), HTML (400 KB), category, tags, status; anything else ignored; `EMAIL_TEMPLATE_INVALID`. Edit / delete / copy of a missing or other workspace's template give 404 `EMAIL_TEMPLATE_NOT_FOUND` (delete used to report success); bad ids no longer 500.
+- [x] **Results per template** on `GET /email-marketing/:accountId/templates`: `stats` (campaigns made from it, sent, delivered, opened, clicked, bounced, unsubscribed, open and click rate), `automations` that send it, `lastUsedAt` (set when a campaign is created from it). Newest edit first; the editor JSON is left out of the list.
+- [x] Each save adds 1 to `version`; activity logs carry the real user; a copy starts at version 1 and unused.
+- [x] API docs: 5 email template operations, the removed webhook dropped (`npm run test:docs`: 107). Checks: `npm run test:email-template` (25).
+
+### On `fix/chatbot`: chatbot API audit (cut from `fix/whatsapp-campaigns`)
+- [x] **Security:** the old `/api/chatbot` routes (`GET /:chatbotId`, `PUT /:id`, `DELETE /:id`, `POST /:accountId`) only checked sign-in. With no `accountId` in the URL, Mongoose dropped the `undefined` filter keys, so any signed-in user could read, reset to defaults or **delete the first chatbot of any company**, and create chatbots in any workspace. Removed (the app uses `/account/:accountId/chatbot(s)`, which checks the workspace and permission); the widget's public `GET /chatbot/:accountId/:chatbotId/flow` stays and now answers 404 for a bad or missing id instead of a 500.
+- [x] **Updates no longer wipe settings:** `PUT /account/:id/chatbot/:chatbotId` ran the body through the create DTO, so switching a chatbot on / off or attaching a flow from the list reset its theme, settings and messages to defaults. Now validated with zod (`dtos/chat-bot.schema.ts`, `400 CHATBOT_INVALID`) and saved as a partial `$set` (empty / null `flowId` detaches the flow).
+- [x] **Create:** validated (name required, hex colours, http(s) avatar link, bounded numbers and text, unknown fields dropped); description optional (was required, so creating without one failed); rating default fixed (was 0, outside the allowed 1–5, so a create without it failed).
+- [x] **List:** real pagination (was hard-coded page 1 / limit 1), newest first, escaped search, `counts { total, active }`. Malformed ids answer 404 (`CHATBOT_NOT_FOUND`); activity log records who changed or deleted a chatbot.
+- [x] Checks: `npm run test:chatbot` (16). API docs updated (`account.swagger.ts`).
+
+### On `fix/chatbot` (part 2): chatflows API audit
+- [x] **Security:** `PUT /chatflow/:chatflowId` and `DELETE /chatflow/:chatflowId` found the flow by id only, so a user with chatbot rights in any company could change or delete another company's flow; the update also spread the whole body into the document (`accountId`, `organizationId`, `createdBy` could be overwritten). Both now look up the flow's workspace first and run the normal workspace + permission check against it; every repository query is scoped by `accountId`.
+- [x] New workspace addresses: `PUT|DELETE /chatflow/:accountId/flow/:chatflowId`, `POST /chatflow/:accountId/flow/:chatflowId/duplicate` (copy as draft). The old id-only addresses stay for the live app.
+- [x] zod `parseChatflowCreate` / `parseChatflowUpdate` (`dtos/chatflow.schema.ts`): name (120), description (500), status, nodes (1–500), edges (≤ 2000); anything else ignored; `CHATFLOW_INVALID`. Bad ids give 404 `CHATFLOW_NOT_FOUND` instead of a 500.
+- [x] List: newest edit first, search (escaped), status filter, `counts` per status, real paging (no `limit` keeps the old "every flow" answer, capped at 200); `summary=1` drops nodes / edges and adds `steps` and `usage` (chatbots and WhatsApp auto-reply using the flow).
+- [x] Delete: chatbots drop the flow and WhatsApp auto-reply by that flow switches off (it used to point at a missing flow). Each save adds 1 to `version` (it added 0.1). `lastEditedBy`, `isPublished`, `publishedAt` kept up to date; activity log with the real actor.
+- [x] API docs: 9 chatflow operations (`npm run test:docs`: 103). Checks: `npm run test:chatflow` (13).
+
+### On `fix/chatbot` (part 3): AI agent API check
+- [x] Checked for the AI Agent studio redesign (frontend): every route in `modules/ai-agent/routes/ai-agent.route.ts` (mounted at `/ai-agent/account/:accountId`) and the WhatsApp AI agent routes (`/whatsapp/account/:accountId/ai-agent`) run `authenticate` + `requirePermission`. The agent is found by `accountId`, versions are only used when they belong to that agent (rollback / get version check `agentId`), and knowledge queries are scoped by account and organisation. No changes needed.
+
+### On `fix/whatsapp-campaigns`: WhatsApp campaigns + marketing overview API (Figma N7), deploy guide
+- [x] **Deploy guide**: `DEPLOY.md` lists what every deploy needs (checks, env compare, migrations with a dry run, API + worker together, after-deploy checks) and everything still pending for the next production deploy (env keys, one-off scripts, DNS / console steps). `CLAUDE.md` tells an AI assistant to walk through it whenever someone mentions deploying.
+- [x] **Template variables** (`broadcast/utils/campaign-template.util.ts`): each approved template lists its `slots` (header photo / video / document link, header and body variables, dynamic link endings, coupon codes). A campaign saves `variables`: what fills each slot (name, first / last name, phone, email, a contact field, or the same text for everyone) with a fallback. Named parameters (`{{first_name}}`) are sent with `parameter_name`; they used to fail at Meta for every recipient, as did header-media templates.
+- [x] **Sending checks**: send, schedule and test refuse a campaign with an unfilled slot (`400 CAMPAIGN_VARIABLES_MISSING`) instead of failing per recipient. Validation with zod (`CAMPAIGN_INVALID`), escaped search.
+- [x] **Audience**: all contacts, by source and / or tag (`GET /audiences/options` gives the choices with counts), chosen contacts, or a follow-up segment of an earlier campaign. The preview returns the count, who is left out and a cost estimate (`WHATSAPP_MARKETING_RATE`, `WHATSAPP_RATE_CURRENCY`).
+- [x] **Follow-ups** `POST /campaigns/:id/retarget` (`unread`, `failed`, `no_reply`) creates a draft for that segment. **Retry failures** now resends only to failed recipients whose failure can be retried; it used to resend to the whole audience.
+- [x] **Report**: funnel (sent → delivered → read → replied), failure reasons in plain words with "can retry / won't retry" (`utils/failure-reason.util.ts`, from Meta's error code, stored per recipient as `errorCode`), segment sizes, cost; the list returns counts per status; failed recipients carry a reason.
+- [x] **Overview** `GET /broadcast/insights?range=7d|30d|90d&tz=<IANA>` (`services/whatsapp-insights.service.ts`): totals and rates with change vs the previous period, funnel, every day, reads / replies by hour and weekday in the viewer's time zone (best hour and day), average time to read / reply and read within an hour, failure reasons, top campaigns, template results, active campaigns, estimated cost. One `$facet` over recipients by `createdAt`, using a new index `{ accountId, createdAt }`.
+- [x] **Template results** `GET /broadcast/templates/performance`: campaigns, sent, delivered, read, replied, failed, last use and rates per template (non-draft campaigns).
+- [x] Removed a duplicate `providerMessageId` index declaration (Mongoose warned at start).
+- [x] API docs: 15 WhatsApp campaign operations in `/api/docs` (`npm run test:docs`: 94 operations).
+- [x] Checks: `npm run test:whatsapp-campaigns` (45).
 
 ### On `fix/settings-company-config`: company details + configuration
 

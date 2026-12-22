@@ -1,5 +1,8 @@
 import { Router } from "express";
 import { AuthMiddleware } from "../middleware/index.js";
+import { mediaLibraryService } from "../services/media-library.service.js";
+import { storageService } from "../services/storage.service.js";
+import httpResponse from "../utils/http.response.js";
 import { ChatBotController } from "../controllers/chat-bot.controller.js";
 import { FormController } from "../controllers/form.controller.js";
 import { LeadController } from "../controllers/lead.controller.js";
@@ -292,11 +295,15 @@ export class AccountRouter {
     this.router.post(
       "/:accountId/template",
       AuthMiddleware.authenticate,
+      accountGuard("params"),
+      requirePermission("emailMarketing.create"),
       this.emailController.createTemplate.bind(this.emailController),
     );
     this.router.get(
       "/:accountId/templates",
       AuthMiddleware.authenticate,
+      accountGuard("params"),
+      requirePermission("emailMarketing.view"),
       this.emailController.getTemplates.bind(this.emailController),
     );
 
@@ -307,11 +314,8 @@ export class AccountRouter {
     this.router.post(
       "/:accountId/ai-template",
       AuthMiddleware.authenticate,
-      this.aiController.createTemplateContent.bind(this.aiController),
-    );
-    this.router.post(
-      "/webhook",
-      // AuthMiddleware.authenticate,
+      accountGuard("params"),
+      requirePermission("emailMarketing.create"),
       this.aiController.createTemplateContent.bind(this.aiController),
     );
 
@@ -328,6 +332,76 @@ export class AccountRouter {
     );
 
     // TODO: =============================================================================================
+
+    // Storage › Media files: list one kind, upload (signed URL, then verified), delete.
+    const media = (handler: (req: any) => Promise<{ status: number; message: string; data: unknown }>) => async (req: any, res: any, next: any) => {
+      try {
+        const out = await handler(req);
+        httpResponse(req, res, out.status, out.message, out.data);
+      } catch (error) {
+        next(error);
+      }
+    };
+    this.router.get(
+      "/:accountId/storage/media",
+      AuthMiddleware.authenticate,
+      requirePermission("storage.view"),
+      media(async (req) => ({
+        status: 200,
+        message: "Files fetched",
+        data: await mediaLibraryService.list(String(req.params.accountId), String(req.query.kind ?? ""), {
+          before: typeof req.query.before === "string" ? req.query.before : undefined,
+          limit: Number(req.query.limit) || undefined,
+        }),
+      })),
+    );
+    this.router.post(
+      "/:accountId/storage/media/upload-url",
+      AuthMiddleware.authenticate,
+      requirePermission("storage.edit"),
+      media(async (req) => ({ status: 200, message: "Upload ready", data: { doc: await mediaLibraryService.uploadUrl(String(req.params.accountId), req.body ?? {}) } })),
+    );
+    this.router.post(
+      "/:accountId/storage/media",
+      AuthMiddleware.authenticate,
+      requirePermission("storage.edit"),
+      media(async (req) => {
+        const accountId = String(req.params.accountId);
+        const doc = await mediaLibraryService.confirm(accountId, req.user?.id ? String(req.user.id) : undefined, req.body ?? {});
+        storageService.forget(accountId);
+        return { status: 201, message: "File uploaded", data: { doc } };
+      }),
+    );
+    this.router.delete(
+      "/:accountId/storage/media/:fileId",
+      AuthMiddleware.authenticate,
+      requirePermission("storage.edit"),
+      media(async (req) => {
+        const accountId = String(req.params.accountId);
+        // Default: to the recycle bin (30 days). ?permanent=1: deleted for good.
+        const doc = await mediaLibraryService.remove(accountId, String(req.params.fileId), {
+          userId: req.user?.id ? String(req.user.id) : undefined,
+          permanent: req.query.permanent === "1",
+        });
+        storageService.forget(accountId);
+        return { status: 200, message: "File deleted", data: { doc } };
+      }),
+    );
+
+    // Storage: records per module for Settings › Data › Storage (?fresh=1 skips the 2-minute cache)
+    this.router.get(
+      "/:accountId/storage",
+      AuthMiddleware.authenticate,
+      requirePermission("storage.view"),
+      async (req, res, next) => {
+        try {
+          const doc = await storageService.summary(String(req.params.accountId), { fresh: req.query.fresh === "1" });
+          httpResponse(req, res, 200, "Storage fetched", { doc });
+        } catch (error) {
+          next(error);
+        }
+      },
+    );
 
     // Recyclebin
     this.router.get(

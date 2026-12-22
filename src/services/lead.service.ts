@@ -212,6 +212,7 @@ export class LeadService {
     await this.syncContactFromLead(created, lead);
     await this.recordLeadUsage(account?.organizationId && String(account.organizationId));
     const leadId = String((created as any)?._id || (created as any)?.id || "");
+    
     if (account?.organizationId) {
       await this.activityLogService.logCreate({
         accountId: String(lead.accountId),
@@ -230,6 +231,7 @@ export class LeadService {
       typeof (created as any)?.toJSON === "function"
         ? (created as any).toJSON()
         : created;
+
     await this.automationEngine.process({
       accountId: String(lead.accountId || (createdJson as any)?.accountId),
       trigger: AUTOMATION_TRIGGERS.LEAD_CREATED,
@@ -247,6 +249,7 @@ export class LeadService {
       accountId: asEntityId(lead.accountId),
       lead: created,
     });
+
     return created;
   }
   async createLead(
@@ -735,6 +738,7 @@ export class LeadService {
               ? data.leadScore
               : null,
       });
+      
       emitToAccount(asEntityId(accountId), WEBSOCKET_EVENTS["Chatbot Lead Created"], {
         lead: data,
       });

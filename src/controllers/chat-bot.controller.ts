@@ -2,35 +2,23 @@ import { NextFunction, Request, Response } from "express";
 import { handleRouteError } from "../utils/asyncHandler.js";
 import { ChatBotService } from "../services/chat-bot.service.js";
 import { CreateChatBotDto, ResponseChatBotDto } from "../dtos/index.js";
+import { isObjectId, parseChatbotCreate, parseChatbotUpdate } from "../dtos/chat-bot.schema.js";
+import { HttpError } from "../utils/http.error.js";
 import httpResponse from "../utils/http.response.js";
 import { WebSocketServer, WebSocket } from "ws";
 import { routeParam } from "../utils/route-param.js";
+
+/** The chatbot id from the URL; a malformed id is a 404, like a missing one. */
+function chatbotIdParam(req: Request) {
+  const id = routeParam(req.params.chatbotId);
+  if (!isObjectId(id)) throw HttpError.notFound("Chatbot not found", undefined, "CHATBOT_NOT_FOUND");
+  return id;
+}
 
 export class ChatBotController {
   private chatBotService: ChatBotService;
   constructor() {
     this.chatBotService = new ChatBotService();
-  }
-
-  async getChatBot(
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> {
-    try {
-      const user = req.user as any;
-      const chatbots = await this.chatBotService.getAllChatBotsByUserId(
-        user.id,
-      );
-      httpResponse(req, res, 200, "Chatbot fetched successfully", {
-        docs: chatbots,
-        limit: 10,
-        skip: 0,
-        count: chatbots.length,
-      });
-    } catch (error) {
-      handleRouteError("ChatBotController", error, next, req);
-    }
   }
 
   async getChatBotById(
@@ -40,7 +28,7 @@ export class ChatBotController {
   ): Promise<void> {
     try {
       const accountId = routeParam(req.params.accountId);
-      const chatbotId = routeParam(req.params.chatbotId);
+      const chatbotId = chatbotIdParam(req);
       const chatbot = await this.chatBotService.getChatBotById(
         accountId,
         chatbotId,
@@ -58,8 +46,8 @@ export class ChatBotController {
     try {
       const accountId = routeParam(req.params.accountId);
       const query = {
-        page: Number(req.query.page) || 1,
-        limit: Number(req.query.limit) || 10,
+        page: Math.max(1, Math.floor(Number(req.query.page)) || 1),
+        limit: Math.min(100, Math.max(1, Math.floor(Number(req.query.limit)) || 50)),
         search: req.query.search?.toString(),
       };
 
@@ -77,7 +65,7 @@ export class ChatBotController {
       const chatBot = await this.chatBotService.createChatBot(
         user.id,
         accountId,
-        req.body,
+        new CreateChatBotDto(parseChatbotCreate(req.body) as any),
       );
       httpResponse(req, res, 201, "Chatbot Created successfully", {
         docs: chatBot,
@@ -90,7 +78,7 @@ export class ChatBotController {
   async getChatbotFlowById(req: Request, res: Response, next: NextFunction) {
     try {
       const accountId = routeParam(req.params.accountId);
-      const chatbotId = routeParam(req.params.chatbotId);
+      const chatbotId = chatbotIdParam(req);
 
       const chatbotFlow = await this.chatBotService.getChatBotFlowById(
         accountId,
@@ -107,8 +95,10 @@ export class ChatBotController {
 
   async getChatBotWithFlow(req: Request, res: Response, next: NextFunction) {
     try {
+      // Public: the website widget loads its settings and flow here (no sign-in).
       const accountId = routeParam(req.params.accountId);
       const chatbotId = routeParam(req.params.chatbotId);
+      if (!isObjectId(accountId) || !isObjectId(chatbotId)) throw HttpError.notFound("Chatbot not found", undefined, "CHATBOT_NOT_FOUND");
 
       const chatBotsWithFlow = await this.chatBotService.getChatBotWithFlow(
         accountId,
@@ -126,12 +116,12 @@ export class ChatBotController {
   async updateChatBot(req: Request, res: Response, next: NextFunction) {
     try {
       const accountId = routeParam(req.params.accountId);
-      const chatbotId = routeParam(req.params.chatbotId);
-      const updateChatBotDto = new CreateChatBotDto(req.body);
+      const chatbotId = chatbotIdParam(req);
       const chatBot = await this.chatBotService.updateChatBot(
         accountId,
         chatbotId,
-        updateChatBotDto,
+        parseChatbotUpdate(req.body),
+        req.user as any,
       );
       httpResponse(req, res, 200, "Chatbot Updated successfully", {
         docs: new ResponseChatBotDto(chatBot),
@@ -144,11 +134,12 @@ export class ChatBotController {
   async deleteChatBot(req: Request, res: Response, next: NextFunction) {
     try {
       const accountId = routeParam(req.params.accountId);
-      const chatbotId = routeParam(req.params.chatbotId);
+      const chatbotId = chatbotIdParam(req);
 
       const result = await this.chatBotService.deleteChatBot(
         accountId,
         chatbotId,
+        req.user as any,
       );
       httpResponse(req, res, 200, "Chatbot Deleted successfully", {
         status: result,

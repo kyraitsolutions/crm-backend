@@ -112,12 +112,23 @@ const MessageSchema = new Schema(
       messageId: String,
       message: String,
     },
+    
+    reactions: [
+      {
+        emoji: { type: String, required: true },
+        from: { type: String, enum: ["user", "agent", "bot"], default: "user" },
+        reactedAt: { type: Date, default: Date.now },
+        _id: false,
+      },
+    ],
 
     media: {
       type: {
         type: String,
         enum: ["image", "video", "audio", "document"],
       },
+      /** Set when the file was deleted in Settings › Storage (recycle bin, or for good once link/id are gone); the message stays. */
+      removedAt: Date,
       image: {
         id: String,
         link: String,

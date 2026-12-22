@@ -176,6 +176,7 @@ export class TeamRepository {
             id: "$role._id",
             name: "$role.name",
           },
+          status: { $ifNull: ["$isActive", true] },
           accounts: 1,
         },
       },

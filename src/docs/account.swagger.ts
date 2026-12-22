@@ -26,7 +26,101 @@ const accountIdParam = {
   description: "Account ID",
 };
 
+const chatflowIdParam = { name: "chatflowId", in: "path", required: true, schema: { type: "string" } };
+const chatflowBody = {
+  required: true,
+  content: {
+    "application/json": {
+      schema: {
+        type: "object",
+        properties: {
+          name: { type: "string", maxLength: 120 },
+          description: { type: "string", maxLength: 500 },
+          status: { type: "string", enum: ["draft", "published", "archived"] },
+          nodes: { type: "array", maxItems: 500, items: { type: "object", required: ["id", "type", "position", "data"] } },
+          edges: { type: "array", maxItems: 2000, items: { type: "object", required: ["id", "source", "target"] } },
+        },
+      },
+    },
+  },
+};
+const chatflowErrors = { 400: { description: "Invalid flow (`CHATFLOW_INVALID`)" }, 404: { description: "Not in this workspace (`CHATFLOW_NOT_FOUND`)" } };
+
 export const accountSwaggerPaths = {
+  "/chatflow/{accountId}": {
+    get: {
+      tags: ["Chatflows"],
+      summary: "List chatflows",
+      description: "Newest edit first, with `counts` { all, draft, published, archived }. `summary=1` leaves out nodes / edges and adds `steps` and `usage` { chatbots, whatsapp }. Without `limit` every flow is returned (up to 200). Requires `chatbots.view`.",
+      security: bearerAuth,
+      parameters: [
+        accountIdParam,
+        { name: "search", in: "query", schema: { type: "string" } },
+        { name: "status", in: "query", schema: { type: "string", enum: ["draft", "published", "archived"] } },
+        { name: "summary", in: "query", schema: { type: "string", enum: ["1"] } },
+        { name: "page", in: "query", schema: { type: "integer", minimum: 1 } },
+        { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 200 } },
+      ],
+      responses: { 200: { description: "Chatflows" } },
+    },
+  },
+  "/chatflow/{accountId}/create": {
+    post: {
+      tags: ["Chatflows"],
+      summary: "Create chatflow",
+      description: "`name` and at least one node are required; `status` is draft or published. Other fields are ignored. Requires `chatbots.create`.",
+      security: bearerAuth,
+      parameters: [accountIdParam],
+      requestBody: chatflowBody,
+      responses: { 201: { description: "Created" }, 400: chatflowErrors[400] },
+    },
+  },
+  "/chatflow/{accountId}/generate": {
+    post: {
+      tags: ["Chatflows"],
+      summary: "Draft a flow with AI",
+      description: "Returns nodes / edges for `{ name, prompt }`; nothing is saved. Requires `chatbots.create`.",
+      security: bearerAuth,
+      parameters: [accountIdParam],
+      responses: { 200: { description: "Generated flow (`doc`)" } },
+    },
+  },
+  "/chatflow/{accountId}/flow/{chatflowId}": {
+    get: { tags: ["Chatflows"], summary: "Get chatflow", description: "Requires `chatbots.view`.", security: bearerAuth, parameters: [accountIdParam, chatflowIdParam], responses: { 200: { description: "Chatflow" }, 404: chatflowErrors[404] } },
+    put: {
+      tags: ["Chatflows"],
+      summary: "Update chatflow",
+      description: "Changes only the fields sent (e.g. `{ \"status\": \"archived\" }`); each save adds 1 to `version`. Requires `chatbots.edit`.",
+      security: bearerAuth,
+      parameters: [accountIdParam, chatflowIdParam],
+      requestBody: chatflowBody,
+      responses: { 200: { description: "Saved" }, ...chatflowErrors },
+    },
+    delete: {
+      tags: ["Chatflows"],
+      summary: "Delete chatflow",
+      description: "Chatbots using it stop using it, and WhatsApp auto-reply by this flow switches off (`doc.detached` says which). Requires `chatbots.delete`.",
+      security: bearerAuth,
+      parameters: [accountIdParam, chatflowIdParam],
+      responses: { 200: { description: "Deleted" }, 404: chatflowErrors[404] },
+    },
+  },
+  "/chatflow/{accountId}/flow/{chatflowId}/duplicate": {
+    post: { tags: ["Chatflows"], summary: "Copy a chatflow as a draft", description: "Requires `chatbots.create`.", security: bearerAuth, parameters: [accountIdParam, chatflowIdParam], responses: { 201: { description: "Copy (`doc`)" }, 404: chatflowErrors[404] } },
+  },
+  "/chatflow/{chatflowId}": {
+    put: {
+      tags: ["Chatflows"],
+      summary: "Update chatflow (old address)",
+      deprecated: true,
+      description: "Same as `PUT /chatflow/{accountId}/flow/{chatflowId}`; the flow's workspace is looked up and checked first.",
+      security: bearerAuth,
+      parameters: [chatflowIdParam],
+      requestBody: chatflowBody,
+      responses: { 200: { description: "Saved" }, ...chatflowErrors },
+    },
+    delete: { tags: ["Chatflows"], summary: "Delete chatflow (old address)", deprecated: true, description: "Same as `DELETE /chatflow/{accountId}/flow/{chatflowId}`.", security: bearerAuth, parameters: [chatflowIdParam], responses: { 200: { description: "Deleted" }, 404: chatflowErrors[404] } },
+  },
   "/account": {
     get: {
       tags: ["Accounts"],
@@ -200,7 +294,7 @@ export const accountSwaggerPaths = {
     get: {
       tags: ["Account Chatbots"],
       summary: "List chatbots",
-      description: "Requires `chatbots.view`.",
+      description: "Newest first, with `counts` { total, active }. Search matches name or description. Requires `chatbots.view`.",
       security: bearerAuth,
       parameters: [
         accountIdParam,
@@ -212,7 +306,7 @@ export const accountSwaggerPaths = {
         {
           name: "limit",
           in: "query",
-          schema: { type: "integer", default: 10 },
+          schema: { type: "integer", default: 50, maximum: 100 },
         },
         {
           name: "search",
@@ -229,6 +323,7 @@ export const accountSwaggerPaths = {
                 type: "object",
                 properties: {
                   docs: { type: "array", items: { type: "object" } },
+                  counts: { type: "object", properties: { total: { type: "integer" }, active: { type: "integer" } } },
                   pagination: { type: "object" },
                 },
               }),
@@ -243,7 +338,7 @@ export const accountSwaggerPaths = {
     post: {
       tags: ["Account Chatbots"],
       summary: "Create chatbot",
-      description: "Requires `chatbots.create`.",
+      description: "Only `name` is required (up to 80 characters); missing settings get defaults. Colours are #RGB / #RRGGBB, the avatar link http(s). Invalid fields: 400 `CHATBOT_INVALID`. Requires `chatbots.create` and a free chatbot slot in the plan.",
       security: bearerAuth,
       parameters: [accountIdParam],
       requestBody: {
@@ -256,6 +351,7 @@ export const accountSwaggerPaths = {
       },
       responses: {
         201: { description: "Chatbot created successfully" },
+        400: { description: "Invalid field (CHATBOT_INVALID)" },
       },
     },
   },
@@ -283,7 +379,7 @@ export const accountSwaggerPaths = {
     put: {
       tags: ["Account Chatbots"],
       summary: "Update chatbot",
-      description: "Requires `chatbots.edit`.",
+      description: "Changes only the fields sent, e.g. `{ \"status\": false }`, `{ \"flowId\": \"…\" }` (empty or null detaches the flow) or `{ \"theme\": { \"brandColor\": \"#E11D48\" } }`. Requires `chatbots.edit`.",
       security: bearerAuth,
       parameters: [
         accountIdParam,
@@ -304,6 +400,8 @@ export const accountSwaggerPaths = {
       },
       responses: {
         200: { description: "Chatbot updated successfully" },
+        400: { description: "Invalid field or nothing to change (CHATBOT_INVALID)" },
+        404: { description: "Not in this workspace (CHATBOT_NOT_FOUND)" },
       },
     },
     delete: {
@@ -322,6 +420,7 @@ export const accountSwaggerPaths = {
       ],
       responses: {
         200: { description: "Chatbot deleted successfully" },
+        404: { description: "Not in this workspace (CHATBOT_NOT_FOUND)" },
       },
     },
   },
@@ -699,29 +798,6 @@ export const accountSwaggerPaths = {
               required: ["aiPrompt"],
               properties: {
                 aiPrompt: { type: "string", example: "Write a follow-up email for a new lead" },
-              },
-            },
-          },
-        },
-      },
-      responses: {
-        200: { description: "Template content created successfully" },
-      },
-    },
-  },
-
-  "/account/webhook": {
-    post: {
-      tags: ["Account AI"],
-      summary: "AI template webhook",
-      description: "Public webhook that generates template content.",
-      requestBody: {
-        content: {
-          "application/json": {
-            schema: {
-              type: "object",
-              properties: {
-                aiPrompt: { type: "string" },
               },
             },
           },

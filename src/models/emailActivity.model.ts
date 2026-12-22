@@ -44,7 +44,7 @@ export interface IEmailActivity extends Document {
     cc?: string[];
     bcc?: string[];
     replyTo?: string | null;
-    attachments?: { key: string; name: string; size: number; contentType: string }[];
+    attachments?: { key: string; name: string; size: number; contentType: string; deletedAt?: Date }[];
     scheduledAt?: Date | null;
 }
 
@@ -140,7 +140,8 @@ const emailActivitySchema = new Schema<IEmailActivity>(
         bcc: { type: [String], default: undefined },
         replyTo: { type: String, default: null },
         attachments: {
-            type: [{ _id: false, key: String, name: String, size: Number, contentType: String }],
+            // deletedAt: moved to the recycle bin from Settings › Storage (restorable for 30 days).
+            type: [{ _id: false, key: String, name: String, size: Number, contentType: String, deletedAt: Date }],
             default: undefined,
         },
         scheduledAt: { type: Date, default: null },
