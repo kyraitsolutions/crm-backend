@@ -3,10 +3,12 @@ import { Schema, model, type Document, type Types } from "mongoose";
 import { ADMIN_ROLES, type AdminRole } from "../core/admin-permissions.js";
 
 // Kyra team members who sign in to the admin dashboard. A separate collection from client users
-// (`users`): a client account can never become an admin, and an admin can't sign in to the CRM
-// with these credentials.
+// (`users`): a client account can never become an admin.
 //
-// status: invited (link sent, no password yet) → active → disabled (kept for the audit trail).
+// Sign-in is Google only (no passwords). A super admin adds someone's Kyra email; their first
+// Google sign-in with that email activates the account and ties it to that Google account.
+//
+// status: invited (added, hasn't signed in yet) → active → disabled (kept for the audit trail).
 
 export type AdminStatus = "invited" | "active" | "disabled";
 
@@ -18,18 +20,16 @@ export interface AdminUserDocument extends Document {
   jobTitle: string;
   role: AdminRole;
   status: AdminStatus;
-  passwordHash?: string;
-  /** Bumped to end every session of this admin (password change, role change, disable). */
+  /** Google account ID ("sub"), set on the first Google sign-in. */
+  googleId?: string;
+  avatarUrl: string;
+  /** Bumped to end every session of this admin (role change, disable, sign out everywhere). */
   tokenVersion: number;
-  inviteTokenHash?: string | null;
   inviteExpiresAt?: Date | null;
   invitedBy?: Types.ObjectId | null;
   invitedAt?: Date | null;
-  resetTokenHash?: string | null;
-  resetExpiresAt?: Date | null;
   lastLoginAt?: Date | null;
   lastLoginIp?: string;
-  passwordChangedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -42,30 +42,29 @@ const adminUserSchema = new Schema<AdminUserDocument>(
     jobTitle: { type: String, default: "" },
     role: { type: String, enum: ADMIN_ROLES, default: "SUPPORT", index: true },
     status: { type: String, enum: ["invited", "active", "disabled"], default: "invited", index: true },
-    passwordHash: { type: String, select: false },
+    // No default: absent until the first sign-in, so the sparse unique index skips it.
+    googleId: { type: String, index: { unique: true, sparse: true } },
+    avatarUrl: { type: String, default: "" },
     tokenVersion: { type: Number, default: 0 },
-    inviteTokenHash: { type: String, default: null, select: false, index: { sparse: true } },
     inviteExpiresAt: { type: Date, default: null },
     invitedBy: { type: Schema.Types.ObjectId, ref: "AdminUser", default: null },
     invitedAt: { type: Date, default: null },
-    resetTokenHash: { type: String, default: null, select: false, index: { sparse: true } },
-    resetExpiresAt: { type: Date, default: null },
     lastLoginAt: { type: Date, default: null },
     lastLoginIp: { type: String, default: "" },
-    passwordChangedAt: { type: Date, default: null },
   },
   { timestamps: true, versionKey: false },
 );
 
 export const AdminUser = model<AdminUserDocument>("AdminUser", adminUserSchema);
 
-/** What the API returns for an admin: never the password or token hashes. */
+/** What the API returns for an admin (never the Google account ID). */
 export const toAdminDto = (admin: AdminUserDocument) => ({
   id: String(admin._id),
   name: admin.name,
   email: admin.email,
   phone: admin.phone || "",
   jobTitle: admin.jobTitle || "",
+  avatarUrl: admin.avatarUrl || "",
   role: admin.role,
   status: admin.status,
   isActive: admin.status === "active",

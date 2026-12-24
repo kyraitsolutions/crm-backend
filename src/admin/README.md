@@ -16,13 +16,14 @@ src/admin/
     admin-permissions.ts     roles → permissions (SUPER_ADMIN, ADMIN, SUPPORT)
     admin-http.ts            route wrapper, zod input parsing, paging, shared field rules
     admin-audit.ts           audit(...) writes every change to the audit log
-    admin-mail.ts            invite and password-reset emails
+    admin-google.ts          checks the Google ID token from "Sign in with Google"
+    admin-mail.ts            invite email (where and how to sign in)
     admin-rate-limit.ts      sign-in brute-force guard (Redis, fails open, 1.5 s timeout)
   models/
     admin-user.model.ts      Kyra team members (separate from client `users`)
     admin-audit-log.model.ts who changed what, before / after
   modules/<feature>/         admin-<feature>.routes.ts | .controller.ts | .service.ts | .dto.ts
-    auth/                    sign-in, invite accept, password forgot / reset / change, own profile
+    auth/                    Google sign-in (first sign-in accepts the invite), own profile, sign out everywhere
     team/                    invite Kyra members, roles, switch off
     clients/                 client companies: list, detail, edit company + owner, reset link
     plans/                   plan catalog (price, features, limits, public / private)
@@ -39,12 +40,21 @@ Shared with the client app (also used by the Razorpay webhook): `src/shared/bill
 
 ## Sign-in and roles
 
+- **Google only, no passwords.** The dashboard's "Sign in with Google" button returns a Google ID
+  token; `POST /api/admin/auth/google` checks it (`admin-google.ts`: signature, expiry, our client
+  ID, verified email) and answers with an admin session.
+- Being on the team is the permission; Google only proves who is signing in. The email must be in
+  `ADMIN_ALLOWED_EMAIL_DOMAINS` (default `kyraitsolutions.com`) **and** already be an admin.
 - No public sign-up. The first super admin is created with `npm run admin:bootstrap` (dry run;
-  add `--apply`). It prints a one-time link where the password is chosen.
-- Everyone else is invited from **Team** (only `ADMIN_ALLOWED_EMAIL_DOMAINS`, default
-  `kyraitsolutions.com`). The invite email has a one-time link (72 h).
+  add `--apply`), active straight away.
+- Everyone else is added from **Team**. The invite email says where to sign in; their first Google
+  sign-in (within `ADMIN_INVITE_TTL_HOURS`, default 7 days) makes them active.
+- The first sign-in ties the admin to that Google account (`googleId`); a different Google account
+  with the same email is refused.
 - Admin tokens are signed with `ADMIN_JWT_SECRET`, not the client `JWT_SECRET`: a client token
-  never opens `/api/admin`. A password change, role change or switch-off ends older sessions.
+  never opens `/api/admin`. A role change, switch-off or "sign out everywhere" ends older sessions.
+- Local end-to-end check (`npm run test:admin-api`): `ADMIN_GOOGLE_TEST_MODE=e2e` lets the server
+  accept `e2e:<email>:<googleId>` as a credential. It is ignored in production.
 
 | Role | Can |
 | --- | --- |

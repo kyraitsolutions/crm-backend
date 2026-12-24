@@ -10,7 +10,10 @@ import mongoose from "mongoose";
 // It wipes and seeds its own database, so it refuses to run on anything but localhost.
 // Run (PowerShell or bash), with the API started on the same DATABASE_URL:
 //   DATABASE_URL=mongodb://127.0.0.1:27017/kyra_admin_e2e ADMIN_TEST_URL=http://localhost:4610 \
-//   RAZORPAY_WEBHOOK_SECRET=e2e-webhook-secret ADMIN_JWT_SECRET=e2e-admin-secret npm run test:admin-api
+//   RAZORPAY_WEBHOOK_SECRET=e2e-webhook-secret ADMIN_JWT_SECRET=e2e-admin-secret \
+//   ADMIN_GOOGLE_TEST_MODE=e2e ADMIN_GOOGLE_CLIENT_ID=e2e.apps.googleusercontent.com npm run test:admin-api
+// (the server needs the same ADMIN_GOOGLE_TEST_MODE=e2e: it then accepts `e2e:<email>:<googleId>`
+// as a Google credential, and only outside production).
 
 const BASE = (process.env.ADMIN_TEST_URL || "http://localhost:4610").replace(/\/+$/, "");
 const DB = process.env.DATABASE_URL || "";
@@ -41,13 +44,12 @@ const expect = (res: Res, status: number, label: string) => {
   assert.equal(res.status, status, `${label}: expected ${status}, got ${res.status} ${JSON.stringify(res.body?.responseMessage ?? res.body).slice(0, 300)}`);
   return res.body?.result;
 };
-const tokenFromLink = (link: string) => decodeURIComponent(link.split("#token=")[1] || "");
+const google = (email: string, googleId: string) => ({ credential: `e2e:${email}:${googleId}` });
 
 async function main() {
   await mongoose.connect(DB);
   await mongoose.connection.dropDatabase();
   const { AdminUser } = await import("../../admin/models/admin-user.model.js");
-  const { hashOneTimeToken } = await import("../../admin/core/admin-token.js");
   const { Plan } = await import("../../models/subscription.model.js");
   const { Organization } = await import("../../models/organization.model.js");
   const { UserModel } = await import("../../models/user.model.js");
@@ -56,9 +58,8 @@ async function main() {
   const { Invoice } = await import("../../shared/billing/models/invoice.model.js");
   const { SubscriptionService } = await import("../../services/subscription.service.js");
 
-  // ── Seed: the first super admin (invited), a trial plan, a client on trial ──
-  const inviteToken = crypto.randomBytes(32).toString("base64url");
-  await AdminUser.create({ name: "Kyra Support", email: "support@kyraitsolutions.com", role: "SUPER_ADMIN", status: "invited", inviteTokenHash: hashOneTimeToken(inviteToken), inviteExpiresAt: new Date(Date.now() + 3600_000) });
+  // ── Seed: the first super admin (as admin:bootstrap makes it), a trial plan, a client on trial ──
+  await AdminUser.create({ name: "Kyra Support", email: "support@kyraitsolutions.com", role: "SUPER_ADMIN", status: "active" });
   const trial = await Plan.create({ code: "trial", name: "Trial", isTrial: true, isPublic: false, price: { monthly: 0, annually: 0 }, limits: { teamMembers: 3 } });
   const owner = await UserModel.create({ email: "owner@acme.test" });
   await UserProfileModel.create({ userId: owner._id, firstName: "Asha", lastName: "Rao", phone: "+91 90000 00001" });
@@ -71,25 +72,26 @@ async function main() {
   expect(await call("GET", "/admin/dashboard/overview"), 401, "no token");
   const clientToken = jwt.sign({ userId: String(owner._id), email: owner.email }, process.env.JWT_SECRET || "default-secret", { expiresIn: "1h" });
   expect(await call("GET", "/admin/dashboard/overview", clientToken), 401, "client CRM token refused");
-  expect(await call("POST", "/admin/auth/invite/inspect", undefined, { token: "x".repeat(30) }), 410, "bad invite link");
-  const inspected = expect(await call("POST", "/admin/auth/invite/inspect", undefined, { token: inviteToken }), 200, "inspect invite");
-  assert.equal(inspected.email, "support@kyraitsolutions.com");
-  expect(await call("POST", "/admin/auth/invite/accept", undefined, { token: inviteToken, password: "short" }), 400, "weak password");
-  const accepted = expect(await call("POST", "/admin/auth/invite/accept", undefined, { token: inviteToken, password: "KyraAdmin2026" }), 200, "accept invite");
+  const config = expect(await call("GET", "/admin/auth/config"), 200, "sign-in config");
+  assert.equal(config.googleClientId, "e2e.apps.googleusercontent.com");
+  expect(await call("POST", "/admin/auth/google", undefined, { credential: "not-a-google-token" }), 401, "bad Google token");
+  expect(await call("POST", "/admin/auth/google", undefined, google("someone@gmail.com", "g-outsider")), 403, "non-Kyra Google account");
+  expect(await call("POST", "/admin/auth/google", undefined, google("nobody@kyraitsolutions.com", "g-nobody")), 403, "Kyra email not on the team");
+  const accepted = expect(await call("POST", "/admin/auth/google", undefined, google("support@kyraitsolutions.com", "g-support")), 200, "first Google sign-in");
   let superToken: string = accepted.token;
   assert.ok(accepted.permissions.includes("team.manage"));
-  expect(await call("POST", "/admin/auth/invite/accept", undefined, { token: inviteToken, password: "KyraAdmin2026" }), 410, "invite works once");
-  expect(await call("POST", "/admin/auth/login", undefined, { email: "support@kyraitsolutions.com", password: "wrong-password-1" }), 401, "wrong password");
-  superToken = expect(await call("POST", "/admin/auth/login", undefined, { email: "SUPPORT@kyraitsolutions.com", password: "KyraAdmin2026" }), 200, "login").token;
+  superToken = expect(await call("POST", "/admin/auth/google", undefined, google("SUPPORT@kyraitsolutions.com", "g-support")), 200, "sign in again").token;
+  expect(await call("POST", "/admin/auth/google", undefined, google("support@kyraitsolutions.com", "g-someone-else")), 403, "email tied to its first Google account");
+  expect(await call("POST", "/admin/auth/login", undefined, { email: "support@kyraitsolutions.com", password: "KyraAdmin2026" }), 401, "password sign-in is gone (unknown admin paths need a session)");
   const me = expect(await call("PATCH", "/admin/auth/me", superToken, { phone: "+91 80770 47639", jobTitle: "Founder" }), 200, "update me");
   assert.equal(me.admin.phone, "+91 80770 47639");
 
   // ── Team: invite a support member, role limits, guard rails ──
   expect(await call("POST", "/admin/team", superToken, { name: "Outsider", email: "someone@gmail.com", role: "ADMIN" }), 400, "non-Kyra email refused");
   const invited = expect(await call("POST", "/admin/team", superToken, { name: "Riya Support", email: "riya@kyraitsolutions.com", role: "SUPPORT" }), 201, "invite member");
-  assert.ok(invited.devLink, "dev link returned when email can't be sent");
+  assert.ok(invited.signInUrl?.endsWith("/login"), "invite says where to sign in");
   expect(await call("POST", "/admin/team", superToken, { name: "Riya Again", email: "riya@kyraitsolutions.com", role: "SUPPORT" }), 409, "duplicate invite");
-  const supportToken = expect(await call("POST", "/admin/auth/invite/accept", undefined, { token: tokenFromLink(invited.devLink), password: "SupportPass2026" }), 200, "member joins").token;
+  const supportToken = expect(await call("POST", "/admin/auth/google", undefined, google("riya@kyraitsolutions.com", "g-riya")), 200, "member joins with Google").token;
   expect(await call("GET", "/admin/clients", supportToken), 200, "support can see clients");
   expect(await call("POST", "/admin/plans", supportToken, { code: "x", name: "X", price: { monthly: 1, annually: 1 } }), 403, "support can't edit plans");
   expect(await call("GET", "/admin/audit", supportToken), 403, "support can't read audit");
@@ -246,18 +248,14 @@ async function main() {
   assert.equal(profileAudit.docs[0]?.adminEmail, "riya@kyraitsolutions.com"); // made by the support member
   expect(await call("DELETE", `/admin/coupons/${offer.id}`, superToken), 200, "remove offer");
 
-  // ── Password change ends other sessions; disabled members are signed out ──
-  const changed = expect(await call("POST", "/admin/auth/password/change", superToken, { currentPassword: "KyraAdmin2026", newPassword: "KyraAdmin2027" }), 200, "change password");
+  // ── Sign out everywhere ends old sessions; disabled members are signed out and can't sign in ──
+  expect(await call("POST", "/admin/auth/signout-all", superToken), 200, "sign out everywhere");
   expect(await call("GET", "/admin/auth/me", superToken), 401, "old token ends");
-  superToken = changed.token;
-  expect(await call("GET", "/admin/auth/me", superToken), 200, "new token works");
+  superToken = expect(await call("POST", "/admin/auth/google", undefined, google("support@kyraitsolutions.com", "g-support")), 200, "sign in after sign-out").token;
   const riya = team.docs.find((d: any) => d.email === "riya@kyraitsolutions.com");
   expect(await call("PATCH", `/admin/team/${riya.id}`, superToken, { status: "disabled" }), 200, "disable member");
   expect(await call("GET", "/admin/clients", supportToken), 401, "disabled member signed out");
-  const forgot = expect(await call("POST", "/admin/auth/password/forgot", undefined, { email: "support@kyraitsolutions.com" }), 200, "forgot password");
-  const reset = expect(await call("POST", "/admin/auth/password/reset", undefined, { token: tokenFromLink(forgot.devLink), password: "KyraAdmin2028" }), 200, "reset password");
-  assert.ok(reset.token);
-  expect(await call("POST", "/admin/auth/password/forgot", undefined, { email: "nobody@kyraitsolutions.com" }), 200, "same answer for unknown email");
+  expect(await call("POST", "/admin/auth/google", undefined, google("riya@kyraitsolutions.com", "g-riya")), 403, "disabled member can't sign in");
 
   await mongoose.disconnect();
   console.log("admin API checks passed");

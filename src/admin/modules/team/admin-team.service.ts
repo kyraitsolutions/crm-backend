@@ -1,21 +1,17 @@
 import { z } from "zod";
 
-import { ENV } from "../../../constants/env.constants.js";
 import { HttpError } from "../../../utils/http.error.js";
 import { adminConfig, isAllowedAdminEmail } from "../../core/admin.config.js";
 import { audit } from "../../core/admin-audit.js";
 import { escapeRegex, pagination, type AdminActor } from "../../core/admin-http.js";
 import { sendAdminInvite } from "../../core/admin-mail.js";
 import type { AdminRole } from "../../core/admin-permissions.js";
-import { hashOneTimeToken, newOneTimeToken } from "../../core/admin-token.js";
 import { AdminUser, toAdminDto, type AdminUserDocument } from "../../models/admin-user.model.js";
 import type { inviteSchema, teamListSchema, updateMemberSchema } from "./admin-team.dto.js";
 
 // The Kyra team: invite members by email (only allowed company domains), pick their role, switch
 // them off. Guard rails: nobody changes their own role or switches themselves off, and the last
 // active super admin can't be demoted or disabled.
-
-const isProduction = () => (ENV.APP.NODE_ENV || "").toLowerCase() === "production";
 
 async function findMember(id: string) {
   const member = await AdminUser.findById(id);
@@ -31,19 +27,14 @@ async function assertNotLastSuperAdmin(member: AdminUserDocument) {
   }
 }
 
+/** Opens (or re-opens) the invite window and emails the person where to sign in with Google. */
 async function issueInvite(member: AdminUserDocument, actor: AdminActor) {
-  const token = newOneTimeToken();
-  member.inviteTokenHash = hashOneTimeToken(token);
   member.inviteExpiresAt = new Date(Date.now() + adminConfig.inviteTtlHours * 3600_000);
   member.invitedAt = new Date();
   member.invitedBy = actor.id as any;
   await member.save();
-  const mail = await sendAdminInvite({ name: member.name, email: member.email }, actor.name, member.role, token);
-  return {
-    emailSent: mail.status,
-    // Without SES (local development) the link is returned so the invite can still be opened.
-    ...(!mail.status && !isProduction() ? { devLink: mail.link } : {}),
-  };
+  const mail = await sendAdminInvite({ name: member.name, email: member.email }, actor.name, member.role);
+  return { emailSent: mail.status, signInUrl: mail.link };
 }
 
 export const adminTeamService = {
@@ -102,7 +93,7 @@ export const adminTeamService = {
     }
     if (self && input.status === "disabled") throw HttpError.forbidden("You can't switch off your own account.", undefined, "ADMIN_SELF_DISABLE");
     if (input.status === "active" && member.status === "invited") {
-      throw HttpError.conflict("They need to accept the invite first. Resend it if it expired.", undefined, "ADMIN_NOT_ACTIVATED");
+      throw HttpError.conflict("They need to sign in with Google first. Resend the invite if it expired.", undefined, "ADMIN_NOT_ACTIVATED");
     }
     const demoting = input.role !== undefined && input.role !== "SUPER_ADMIN";
     if (demoting || input.status === "disabled") await assertNotLastSuperAdmin(member);

@@ -3,7 +3,8 @@ import crypto from "crypto";
 import { ENV } from "../../constants/env.constants.js";
 
 // Settings for the Kyra admin dashboard API. Every key is optional in development; in production
-// ADMIN_JWT_SECRET must be set (sign-in answers 503 without it). See .env.example.
+// ADMIN_JWT_SECRET and a Google client ID must be set (sign-in answers 503 without them).
+// See .env.example.
 
 const env = (key: string) => String(process.env[key] ?? "").trim();
 const int = (key: string, fallback: number, min: number, max: number) => {
@@ -28,7 +29,25 @@ export const adminConfig = {
   get jwtExpiresIn(): string {
     return /^\d+[smhd]$/.test(env("ADMIN_JWT_EXPIRES_IN")) ? env("ADMIN_JWT_EXPIRES_IN") : "12h";
   },
-  /** Where the admin dashboard runs; invite and reset links open here. */
+  /**
+   * Google OAuth web client IDs whose ID tokens may sign in (the first one is given to the
+   * dashboard's Google button). Falls back to GOOGLE_CLIENT_ID, the CRM's own client; the admin
+   * dashboard's URL must then be one of its "Authorised JavaScript origins".
+   */
+  get googleClientIds(): string[] {
+    return (env("ADMIN_GOOGLE_CLIENT_ID") || env("GOOGLE_CLIENT_ID"))
+      .split(",")
+      .map((id) => id.trim())
+      .filter(Boolean);
+  },
+  /**
+   * Local end-to-end checks only: with ADMIN_GOOGLE_TEST_MODE=e2e outside production, a
+   * credential of the form `e2e:<email>:<googleId>` is accepted instead of a real Google token.
+   */
+  get googleTestMode(): boolean {
+    return !isProduction() && env("ADMIN_GOOGLE_TEST_MODE") === "e2e";
+  },
+  /** Where the admin dashboard runs; invite emails link here. */
   get frontendUrl(): string {
     return (env("ADMIN_FRONTEND_URL") || "http://localhost:5174").replace(/\/+$/, "");
   },
@@ -39,17 +58,11 @@ export const adminConfig = {
       .map((domain) => domain.trim().toLowerCase().replace(/^@/, ""))
       .filter(Boolean);
   },
-  get loginMaxFailures(): number {
-    return int("ADMIN_LOGIN_MAX_FAILURES", 5, 1, 50);
-  },
   get loginFailureWindowSeconds(): number {
     return int("ADMIN_LOGIN_WINDOW_SECONDS", 15 * 60, 60, 24 * 3600);
   },
   get inviteTtlHours(): number {
-    return int("ADMIN_INVITE_TTL_HOURS", 72, 1, 24 * 14);
-  },
-  get resetTtlMinutes(): number {
-    return int("ADMIN_RESET_TTL_MINUTES", 30, 5, 24 * 60);
+    return int("ADMIN_INVITE_TTL_HOURS", 24 * 7, 1, 24 * 30);
   },
 };
 
