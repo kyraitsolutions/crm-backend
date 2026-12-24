@@ -213,6 +213,16 @@ Rate limits live in Redis and **fail open**: if Redis is down, sign-in and sign-
 - [x] The website refreshes its careers pages within 5 minutes of a change
 - [x] `npm run seed:careers-jobs -- --account <id>` copies the 20 jobs that were hard-coded on the website; `npm run test:careers`
 
+### Done on `fix/admin-dashboard`: Kyra admin dashboard API (`/api/admin`)
+
+- [x] Folder split: `src/admin/` is the Kyra-team API (its own modules, auth, models), `src/shared/` is code both sides use (billing, branded email), and the rest of `src/` is the client CRM API. See `src/README.md` and `src/admin/README.md`
+- [x] Separate admin sign-in: own `AdminUser` collection, own JWT (`ADMIN_JWT_SECRET`, audience `kyra-admin`), so a client token never opens the admin API. Invite-only (no sign-up), roles Super admin / Admin / Support, forgot + reset password, change password signs out other devices, rate limits that fail open if Redis is down, audit log of every change
+- [x] `npm run admin:bootstrap -- --apply` creates the first super admin (support@kyraitsolutions.com) and prints the set-password link
+- [x] Clients: list (search, plan, status, renewal sort), detail (owner, company, subscription, usage, members, invoices, payments, events), edit company + owner profile, send owner a password reset
+- [x] Plans CRUD (system plans protected), add-ons, offers (coupons), price calculator (custom price, cycles, add-ons, discount, GST 18% CGST+SGST / IGST, inclusive or exclusive), custom deals per client (price, limits, features) that checkout clears
+- [x] Invoices: drafts, numbering `KYRA/26-27/0001` per financial year, send by email with a Razorpay Payment Link, void, mark paid, sync; the webhook marks them paid and starts the subscription when it was set to start on payment. Needs `payment_link.*` events ticked on the Razorpay webhook (DEPLOY.md 2.3)
+- [x] `npm run test:billing` (calculator) and `npm run test:admin-api` (full API on a local database only)
+
 ## Work plan (one area per day, backend fixed alongside the UI)
 
 | Day | Area | Backend focus |

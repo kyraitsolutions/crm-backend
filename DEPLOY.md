@@ -58,6 +58,12 @@ Everything below is on the `fix/*` branches and **not yet done on production** (
 | `META_CONFIG_ID`, `META_WEBHOOK_VERIFY_TOKEN_WA`, `META_WEBHOOK_VERIFY_TOKEN_FB` | Required for WhatsApp / Facebook | WhatsApp connect and incoming messages | `fix/whatsapp-settings` |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Required to sell plans | Upgrade / payment screens | earlier |
 | `WHATSAPP_MARKETING_RATE`, `WHATSAPP_RATE_CURRENCY` | Optional (default 0.78, INR) | Cost estimate on WhatsApp campaigns (Meta's marketing price per delivered message); update when Meta changes prices | `fix/whatsapp-campaigns` |
+| `ADMIN_JWT_SECRET` | **Required for the admin dashboard** | Long random value (e.g. `openssl rand -hex 48`) that signs Kyra admin sessions. **Different from `JWT_SECRET`.** Changing it signs every admin out. Without it, admin sign-in answers 503 in production | `fix/admin-dashboard` |
+| `ADMIN_FRONTEND_URL` | **Required for the admin dashboard** | Where the admin dashboard runs, e.g. `https://admin.kyraitsolutions.com`; invite and reset links open there. Add it to `CORS_ORIGINS` too | `fix/admin-dashboard` |
+| `ADMIN_ALLOWED_EMAIL_DOMAINS` | Optional (default `kyraitsolutions.com`) | Only these email domains can be invited as admins (comma-separated) | `fix/admin-dashboard` |
+| `ADMIN_JWT_EXPIRES_IN`, `ADMIN_LOGIN_MAX_FAILURES`, `ADMIN_LOGIN_WINDOW_SECONDS`, `ADMIN_INVITE_TTL_HOURS`, `ADMIN_RESET_TTL_MINUTES` | Optional (12h, 5, 900, 72, 30) | Admin session length and sign-in limits | `fix/admin-dashboard` |
+| `BILLING_GSTIN`, `BILLING_PAN` | **Set before sending real invoices** | Printed on every invoice. Empty = the invoice prints without them | `fix/admin-dashboard` |
+| `BILLING_LEGAL_NAME`, `BILLING_ADDRESS`, `BILLING_STATE`, `BILLING_STATE_CODE`, `BILLING_EMAIL`, `BILLING_PHONE`, `BILLING_WEBSITE`, `BILLING_SAC_CODE`, `BILLING_INVOICE_PREFIX`, `BILLING_DUE_DAYS`, `BILLING_INVOICE_FOOTER` | Optional (Kyra's details; state Uttar Pradesh / 09; SAC 998314; prefix KYRA; 7 days) | Seller block and numbering on invoices. `BILLING_STATE` decides CGST+SGST (same state) vs IGST. Confirm the SAC code with your CA. Don't change the prefix mid-year | `fix/admin-dashboard` |
 
 Old keys you can remove: `API_KEY`, `WEBHOOK_VERIFY_TOKEN`, `SMTP_*` (mail goes through SES).
 Rename `AWS_SECRET_KEY` → `AWS_SECRET_ACCESS_KEY` (the old name still works).
@@ -97,6 +103,18 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
      workspace's own email when none are set. SES must be allowed to send to them (any address once
      SES is out of the sandbox).
 
+- [ ] **First Kyra admin** (`fix/admin-dashboard`). Creates `support@kyraitsolutions.com` as the
+  super admin and prints a one-time link to choose the password (also emailed when SES can send).
+  Needs `ADMIN_FRONTEND_URL` set first, so the link points at the live dashboard.
+  ```bash
+  npm run admin:bootstrap                 # dry run: shows the database and what it would do
+  npm run admin:bootstrap -- --apply      # create + print the link (valid 72 hours)
+  npm run admin:bootstrap -- --resend --apply   # new link if it expired before use
+  ```
+  Everyone else is then invited from the dashboard's **Team** page. New collections
+  (`adminusers`, `adminauditlogs`, `invoices`, `invoicecounters`, `billingaddons`,
+  `billingcoupons`) and their indexes are created on first use; existing data isn't changed.
+
 - [ ] **Do not run `npm run seed:plans` on production** unless the trial plan is missing (sign-up
   then fails with "Trial plan is not configured"). It **overwrites** every plan's price and limits
   with the values in `seedPlan.ts`. It is for fresh / dev databases.
@@ -109,6 +127,14 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
 - [ ] **Google Cloud › OAuth client:** the Authorised redirect URIs must include
   `https://<backend>/api/auth/google/callback` (and `http://localhost:3000/api/auth/google/callback`
   for local work).
+- [ ] **Razorpay Dashboard › Webhooks** (`fix/admin-dashboard`): on the existing webhook
+  (`https://<backend>/api/subscription/razorpay/webhook`), also tick **payment_link.paid**,
+  **payment_link.cancelled** and **payment_link.expired**. Invoices sent from the admin dashboard
+  are paid through Payment Links; without `payment_link.paid` they stay "issued" until someone
+  presses **Check payment** on the invoice.
+- [ ] **Admin dashboard hosting** (`fix/admin-dashboard`): deploy `kyra-admin-frontend` (e.g.
+  `admin.kyraitsolutions.com`) with `VITE_API_URL=https://<backend>`; add that address to
+  `CORS_ORIGINS` and `ADMIN_FRONTEND_URL`.
 - [ ] **Meta app › Webhooks:** the WhatsApp and Page verify tokens must equal
   `META_WEBHOOK_VERIFY_TOKEN_WA` / `_FB`.
 
@@ -141,6 +167,13 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
   fields (`trackEvents`, `gtmId`, `ga4MeasurementId`; ids must look like `GTM-…` / `G-…`).
   **Deploy this before the frontend's `fix/chatbot-tracking`**: until then the dashboard's
   Tracking settings are dropped on save. The website widget is already live and works without it.
+- Admin dashboard (`fix/admin-dashboard`): new `/api/admin/*` API with its own sign-in (no client
+  route changes). Client-side changes, all backward compatible: `OrganizationSubscription` gets
+  optional `customPrice`, `addonItems`, `limitOverrides`, `featureOverrides`, `managedBy`,
+  `adminNote`; limit and feature checks include them only when Kyra sets them for a client.
+  `Plan` gets `sortOrder` and `pricesIncludeTax` (default true = what checkout charges today).
+  Buying a public plan at checkout clears a client's custom deal. The Razorpay webhook now also
+  handles `payment_link.*` events for admin invoices; checkout payments are handled as before.
 - Never point a local `npm run dev:worker` / `dev:all` at production Redis: it would pick up live
   campaign and WhatsApp jobs.
 

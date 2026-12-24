@@ -1,0 +1,270 @@
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
+
+// End-to-end check of the Kyra admin API against a running server and a LOCAL database:
+// sign-in, team, roles, clients, plans, add-ons, offers, the calculator, subscriptions,
+// invoices (issue, pay, cancel), the Razorpay webhook, audit log and dashboard.
+//
+// It wipes and seeds its own database, so it refuses to run on anything but localhost.
+// Run (PowerShell or bash), with the API started on the same DATABASE_URL:
+//   DATABASE_URL=mongodb://127.0.0.1:27017/kyra_admin_e2e ADMIN_TEST_URL=http://localhost:4610 \
+//   RAZORPAY_WEBHOOK_SECRET=e2e-webhook-secret ADMIN_JWT_SECRET=e2e-admin-secret npm run test:admin-api
+
+const BASE = (process.env.ADMIN_TEST_URL || "http://localhost:4610").replace(/\/+$/, "");
+const DB = process.env.DATABASE_URL || "";
+const WEBHOOK_SECRET = process.env.RAZORPAY_WEBHOOK_SECRET || "";
+
+if (!/^mongodb:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(DB)) {
+  console.error("Refusing to run: DATABASE_URL must be a local mongodb://127.0.0.1/… database (this test wipes it).");
+  process.exit(1);
+}
+
+type Res = { status: number; body: any };
+async function call(method: string, path: string, token?: string, body?: unknown, extraHeaders: Record<string, string> = {}): Promise<Res> {
+  const res = await fetch(`${BASE}/api${path}`, {
+    method,
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...extraHeaders },
+    body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body),
+  });
+  const text = await res.text();
+  let json: any = text;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    /* not JSON */
+  }
+  return { status: res.status, body: json };
+}
+const expect = (res: Res, status: number, label: string) => {
+  assert.equal(res.status, status, `${label}: expected ${status}, got ${res.status} ${JSON.stringify(res.body?.responseMessage ?? res.body).slice(0, 300)}`);
+  return res.body?.result;
+};
+const tokenFromLink = (link: string) => decodeURIComponent(link.split("#token=")[1] || "");
+
+async function main() {
+  await mongoose.connect(DB);
+  await mongoose.connection.dropDatabase();
+  const { AdminUser } = await import("../../admin/models/admin-user.model.js");
+  const { hashOneTimeToken } = await import("../../admin/core/admin-token.js");
+  const { Plan } = await import("../../models/subscription.model.js");
+  const { Organization } = await import("../../models/organization.model.js");
+  const { UserModel } = await import("../../models/user.model.js");
+  const { UserProfileModel } = await import("../../models/userProfile.model.js");
+  const { OrganizationSubscription } = await import("../../models/organization-subscription.model.js");
+  const { Invoice } = await import("../../shared/billing/models/invoice.model.js");
+  const { SubscriptionService } = await import("../../services/subscription.service.js");
+
+  // ── Seed: the first super admin (invited), a trial plan, a client on trial ──
+  const inviteToken = crypto.randomBytes(32).toString("base64url");
+  await AdminUser.create({ name: "Kyra Support", email: "support@kyraitsolutions.com", role: "SUPER_ADMIN", status: "invited", inviteTokenHash: hashOneTimeToken(inviteToken), inviteExpiresAt: new Date(Date.now() + 3600_000) });
+  const trial = await Plan.create({ code: "trial", name: "Trial", isTrial: true, isPublic: false, price: { monthly: 0, annually: 0 }, limits: { teamMembers: 3 } });
+  const owner = await UserModel.create({ email: "owner@acme.test" });
+  await UserProfileModel.create({ userId: owner._id, firstName: "Asha", lastName: "Rao", phone: "+91 90000 00001" });
+  const org = await Organization.create({ name: "Acme Traders", email: "hello@acme.test", slug: "acme-traders", createdBy: owner._id, address: { state: "Uttar Pradesh", country: "India" } });
+  const now = new Date();
+  await OrganizationSubscription.create({ organizationId: org._id, planId: trial._id, planCode: "trial", status: "trialing", trialStartAt: now, trialEndAt: new Date(now.getTime() + 5 * 86400_000), currentPeriodStart: now, currentPeriodEnd: new Date(now.getTime() + 5 * 86400_000) });
+  const orgId = String(org._id);
+
+  // ── Auth ──
+  expect(await call("GET", "/admin/dashboard/overview"), 401, "no token");
+  const clientToken = jwt.sign({ userId: String(owner._id), email: owner.email }, process.env.JWT_SECRET || "default-secret", { expiresIn: "1h" });
+  expect(await call("GET", "/admin/dashboard/overview", clientToken), 401, "client CRM token refused");
+  expect(await call("POST", "/admin/auth/invite/inspect", undefined, { token: "x".repeat(30) }), 410, "bad invite link");
+  const inspected = expect(await call("POST", "/admin/auth/invite/inspect", undefined, { token: inviteToken }), 200, "inspect invite");
+  assert.equal(inspected.email, "support@kyraitsolutions.com");
+  expect(await call("POST", "/admin/auth/invite/accept", undefined, { token: inviteToken, password: "short" }), 400, "weak password");
+  const accepted = expect(await call("POST", "/admin/auth/invite/accept", undefined, { token: inviteToken, password: "KyraAdmin2026" }), 200, "accept invite");
+  let superToken: string = accepted.token;
+  assert.ok(accepted.permissions.includes("team.manage"));
+  expect(await call("POST", "/admin/auth/invite/accept", undefined, { token: inviteToken, password: "KyraAdmin2026" }), 410, "invite works once");
+  expect(await call("POST", "/admin/auth/login", undefined, { email: "support@kyraitsolutions.com", password: "wrong-password-1" }), 401, "wrong password");
+  superToken = expect(await call("POST", "/admin/auth/login", undefined, { email: "SUPPORT@kyraitsolutions.com", password: "KyraAdmin2026" }), 200, "login").token;
+  const me = expect(await call("PATCH", "/admin/auth/me", superToken, { phone: "+91 80770 47639", jobTitle: "Founder" }), 200, "update me");
+  assert.equal(me.admin.phone, "+91 80770 47639");
+
+  // ── Team: invite a support member, role limits, guard rails ──
+  expect(await call("POST", "/admin/team", superToken, { name: "Outsider", email: "someone@gmail.com", role: "ADMIN" }), 400, "non-Kyra email refused");
+  const invited = expect(await call("POST", "/admin/team", superToken, { name: "Riya Support", email: "riya@kyraitsolutions.com", role: "SUPPORT" }), 201, "invite member");
+  assert.ok(invited.devLink, "dev link returned when email can't be sent");
+  expect(await call("POST", "/admin/team", superToken, { name: "Riya Again", email: "riya@kyraitsolutions.com", role: "SUPPORT" }), 409, "duplicate invite");
+  const supportToken = expect(await call("POST", "/admin/auth/invite/accept", undefined, { token: tokenFromLink(invited.devLink), password: "SupportPass2026" }), 200, "member joins").token;
+  expect(await call("GET", "/admin/clients", supportToken), 200, "support can see clients");
+  expect(await call("POST", "/admin/plans", supportToken, { code: "x", name: "X", price: { monthly: 1, annually: 1 } }), 403, "support can't edit plans");
+  expect(await call("GET", "/admin/audit", supportToken), 403, "support can't read audit");
+  const superId = accepted.admin.id;
+  expect(await call("PATCH", `/admin/team/${superId}`, superToken, { role: "ADMIN" }), 403, "can't change own role");
+  expect(await call("PATCH", `/admin/team/${superId}`, superToken, { status: "disabled" }), 403, "can't disable self");
+  const team = expect(await call("GET", "/admin/team", superToken), 200, "team list");
+  assert.equal(team.docs.length, 2);
+
+  // ── Plans, add-ons, offers ──
+  const catalog = expect(await call("GET", "/admin/plans/catalog", superToken), 200, "catalog").doc;
+  assert.ok(catalog.limits.some((l: any) => l.key === "teamMembers"));
+  const pro = expect(
+    await call("POST", "/admin/plans", superToken, { code: "pro", name: "Pro", isPublic: true, price: { monthly: 4999, annually: 49990 }, featureMap: { CHATBOTS: true }, limits: { teamMembers: 5, leadsPerMonth: -1 }, pricesIncludeTax: false }),
+    201,
+    "create plan",
+  ).doc;
+  expect(await call("POST", "/admin/plans", superToken, { code: "pro", name: "Pro 2", price: { monthly: 1, annually: 1 } }), 409, "duplicate plan code");
+  expect(await call("PATCH", `/admin/plans/${String(trial._id)}`, superToken, { code: "trial-new" }), 400, "system plan code locked");
+  const updated = expect(await call("PATCH", `/admin/plans/${pro.id}`, superToken, { description: "For growing teams", limits: { teamMembers: 6, leadsPerMonth: -1 } }), 200, "update plan").doc;
+  assert.equal(updated.limits.teamMembers, 6);
+  // An edit only changes what it sends (regression: partial edits used to reset fields to defaults).
+  assert.equal(updated.isPublic, true);
+  assert.equal(updated.pricesIncludeTax, false);
+  assert.equal(updated.featureMap.CHATBOTS, true);
+  const copy = expect(await call("POST", `/admin/plans/${pro.id}/duplicate`, superToken), 201, "duplicate plan").doc;
+  assert.equal(copy.isActive, false);
+  expect(await call("DELETE", `/admin/plans/${copy.id}`, superToken), 200, "delete unused copy");
+  expect(await call("PATCH", `/admin/plans/${String(trial._id)}/status`, superToken, { isActive: false }), 409, "trial plan can't be archived");
+
+  const seat = expect(await call("POST", "/admin/addons", superToken, { code: "seat", name: "Extra seat", unitLabel: "per user", price: { monthly: 299, yearly: 2990 }, limitIncrements: { teamMembers: 1 } }), 201, "create add-on").doc;
+  assert.equal(seat.code, "SEAT");
+  const offer = expect(await call("POST", "/admin/coupons", superToken, { code: "launch20", name: "Launch offer", discountType: "percent", value: 20, planIds: [pro.id] }), 201, "create offer").doc;
+  expect(await call("POST", "/admin/coupons", superToken, { code: "bad", name: "Bad", discountType: "percent", value: 120 }), 400, "percent over 100");
+  expect(await call("POST", "/admin/coupons/validate", superToken, { code: "LAUNCH20", planId: String(trial._id) }), 400, "offer limited to Pro");
+
+  // ── Calculator ──
+  const q = expect(
+    await call("POST", "/admin/subscriptions/quote", superToken, { organizationId: orgId, planId: pro.id, interval: "monthly", cycles: 3, addons: [{ addonId: seat.id, quantity: 2 }], couponCode: "launch20" }),
+    200,
+    "quote",
+  ).doc;
+  // (4999 × 3 + 299 × 3 × 2) = 16791, −20% = 13432.80, + 18% GST (UP client: CGST+SGST)
+  assert.equal(q.quote.subtotal, 16791);
+  assert.equal(q.quote.discount.amount, 3358.2);
+  assert.equal(q.quote.taxes.length, 2);
+  assert.equal(q.quote.total, 15850.7);
+  assert.equal(q.quote.limits.teamMembers, 8);
+
+  // ── Clients ──
+  const clients = expect(await call("GET", "/admin/clients?search=acme", superToken), 200, "client search");
+  assert.equal(clients.docs.length, 1);
+  assert.equal(clients.docs[0].owner.email, "owner@acme.test");
+  assert.equal(clients.docs[0].subscription.status, "trialing");
+  expect(await call("GET", "/admin/clients?status=active", superToken), 200, "filter by status");
+  const summary = expect(await call("GET", "/admin/clients/summary", superToken), 200, "client summary").doc;
+  assert.equal(summary.trialing, 1);
+  expect(await call("PATCH", `/admin/clients/${orgId}`, supportToken, { taxId: "BAD" }), 400, "GSTIN format");
+  const edited = expect(await call("PATCH", `/admin/clients/${orgId}`, supportToken, { billingEmail: "accounts@acme.test", taxId: "27aapfu0939f1zv", address: { state: "Maharashtra" } }), 200, "support edits company").doc;
+  assert.equal(edited.organization.taxId, "27AAPFU0939F1ZV");
+  assert.equal(edited.organization.address.country, "India"); // other address fields kept
+  const ownerEdit = expect(await call("PATCH", `/admin/clients/${orgId}/owner`, supportToken, { jobTitle: "Director" }), 200, "edit owner").doc;
+  assert.equal(ownerEdit.owner.jobTitle, "Director");
+  expect(await call("POST", `/admin/clients/${orgId}/subscription`, supportToken, { planId: pro.id }), 403, "support can't sell");
+
+  // ── Subscription sold by invoice, starts on payment ──
+  const sold = expect(
+    await call("POST", `/admin/clients/${orgId}/subscription`, superToken, {
+      planId: pro.id,
+      interval: "yearly",
+      cycles: 1,
+      customPrice: 40000,
+      addons: [{ addonId: seat.id, quantity: 3 }],
+      limitOverrides: { leadsPerMonth: 50000 },
+      activation: "on_payment",
+      invoice: { create: true, send: true, notes: "Thanks for choosing Kyra." },
+    }),
+    201,
+    "sell subscription",
+  ).doc;
+  assert.equal(sold.activated, false);
+  assert.match(sold.invoice.number, /^KYRA\/\d{2}-\d{2}\/0001$/);
+  assert.equal(sold.invoice.status, "issued");
+  assert.equal(sold.invoice.customer.email, "accounts@acme.test");
+  assert.equal(sold.invoice.taxes[0].label, "IGST 18%"); // client moved to Maharashtra
+  assert.ok(sold.delivery.paymentLinkError, "no Razorpay locally: told so");
+  let sub = await OrganizationSubscription.findOne({ organizationId: org._id }).lean();
+  assert.equal(sub?.planCode, "trial", "plan waits for payment");
+
+  const paid = expect(await call("POST", `/admin/invoices/${sold.invoice.id}/mark-paid`, superToken, { method: "bank_transfer", reference: "UTR123" }), 200, "mark paid").doc;
+  assert.equal(paid.status, "paid");
+  expect(await call("POST", `/admin/invoices/${sold.invoice.id}/mark-paid`, superToken, { method: "upi" }), 200, "mark paid twice is harmless");
+  sub = await OrganizationSubscription.findOne({ organizationId: org._id }).lean();
+  assert.equal(sub?.planCode, "pro");
+  assert.equal(sub?.status, "active");
+  assert.equal(sub?.customPrice, 40000);
+  assert.equal(sub?.billingInterval, "yearly");
+
+  // What the client app now enforces: plan 6 seats + 3 bought, leads override.
+  const snapshot = await new SubscriptionService().getSnapshot(orgId);
+  assert.equal(snapshot.limits.teamMembers, 9);
+  assert.equal(snapshot.limits.leadsPerMonth, 50000);
+  assert.equal(snapshot.plan?.code, "pro");
+
+  // ── Extend, status, custom terms ──
+  const extended = expect(await call("POST", `/admin/clients/${orgId}/subscription/extend`, superToken, { days: 15, reason: "Goodwill" }), 200, "extend").doc;
+  assert.ok(new Date(extended.currentPeriodEnd).getTime() > new Date(sub!.currentPeriodEnd).getTime());
+  expect(await call("PATCH", `/admin/clients/${orgId}/subscription/status`, superToken, { cancelAtPeriodEnd: true }), 200, "cancel at period end");
+  const terms = expect(await call("PATCH", `/admin/clients/${orgId}/subscription/terms`, superToken, { customPrice: 38000, limitOverrides: { teamMembers: 20 } }), 200, "terms").doc;
+  assert.equal(terms.customPrice, 38000);
+  assert.equal((await new SubscriptionService().getSnapshot(orgId)).limits.teamMembers, 20);
+
+  // ── One-off invoices: draft, edit, delete; send + cancel ──
+  const draft = expect(await call("POST", "/admin/invoices", superToken, { organizationId: orgId, lines: [{ description: "WhatsApp setup", quantity: 1, unitPrice: 3000 }] }), 201, "draft").doc;
+  assert.equal(draft.number, null);
+  const edited2 = expect(await call("PATCH", `/admin/invoices/${draft.id}`, superToken, { lines: [{ description: "WhatsApp setup", quantity: 2, unitPrice: 3000 }], discount: { type: "flat", value: 1000 } }), 200, "edit draft").doc;
+  assert.equal(edited2.subtotal, 6000);
+  assert.equal(edited2.total, 5900); // (6000 − 1000) + 18%
+  expect(await call("DELETE", `/admin/invoices/${draft.id}`, superToken), 200, "delete draft");
+  const draft2 = expect(await call("POST", "/admin/invoices", superToken, { organizationId: orgId, lines: [{ description: "Training", quantity: 1, unitPrice: 2000 }], dueInDays: 3 }), 201, "draft 2").doc;
+  const sent2 = expect(await call("POST", `/admin/invoices/${draft2.id}/send`, superToken, {}), 200, "send").doc;
+  assert.match(sent2.number, /\/0002$/);
+  expect(await call("PATCH", `/admin/invoices/${draft2.id}`, superToken, { lines: [{ description: "x", quantity: 1, unitPrice: 1 }] }), 409, "sent amounts locked");
+  expect(await call("DELETE", `/admin/invoices/${draft2.id}`, superToken), 409, "sent can't be deleted");
+  expect(await call("POST", `/admin/invoices/${draft2.id}/void`, superToken, { reason: "Raised by mistake" }), 200, "void");
+
+  // ── Razorpay webhook marks an invoice paid ──
+  const draft3 = expect(await call("POST", "/admin/invoices", superToken, { organizationId: orgId, lines: [{ description: "Extra training", quantity: 1, unitPrice: 1500 }] }), 201, "draft 3").doc;
+  expect(await call("POST", `/admin/invoices/${draft3.id}/send`, superToken, {}), 200, "send 3");
+  await Invoice.updateOne({ _id: draft3.id }, { $set: { "payment.razorpayPaymentLinkId": "plink_e2e_1", "payment.shortUrl": "https://rzp.io/i/e2e" } });
+  const event = JSON.stringify({ id: "evt_e2e_1", event: "payment_link.paid", payload: { payment_link: { entity: { id: "plink_e2e_1", notes: {} } }, payment: { entity: { id: "pay_e2e_1", method: "upi", created_at: Math.floor(Date.now() / 1000) } } } });
+  const signature = crypto.createHmac("sha256", WEBHOOK_SECRET).update(event).digest("hex");
+  expect(await call("POST", "/subscription/razorpay/webhook", undefined, event, { "x-razorpay-signature": signature }), 200, "webhook");
+  const after = expect(await call("GET", `/admin/invoices/${draft3.id}`, superToken), 200, "invoice after webhook").doc;
+  assert.equal(after.status, "paid");
+  assert.equal(after.payment.razorpayPaymentId, "pay_e2e_1");
+
+  // ── Lists, dashboard, audit ──
+  const invoices = expect(await call("GET", "/admin/invoices?status=paid", superToken), 200, "invoice list");
+  assert.equal(invoices.docs.length, 2);
+  const invSummary = expect(await call("GET", "/admin/invoices/summary", superToken), 200, "invoice summary").doc;
+  assert.equal(invSummary.paidThisMonth.count, 2);
+  const payments = expect(await call("GET", "/admin/payments", superToken), 200, "payments");
+  assert.equal(payments.docs.length, 2);
+  const subs = expect(await call("GET", "/admin/subscriptions?managedBy=admin", superToken), 200, "subscriptions");
+  assert.equal(subs.docs[0].price, 38000);
+  const overview = expect(await call("GET", "/admin/dashboard/overview", superToken), 200, "dashboard").doc;
+  assert.equal(overview.clients.total, 1);
+  assert.equal(overview.revenue.mrr, Math.round(38000 / 12));
+  const audit = expect(await call("GET", `/admin/audit?organizationId=${orgId}&limit=100`, superToken), 200, "audit");
+  assert.ok(audit.docs.some((d: any) => d.action === "subscription.create"));
+  const profileAudit = expect(await call("GET", `/admin/audit?organizationId=${orgId}&action=client.profile`, superToken), 200, "audit by action");
+  assert.equal(profileAudit.docs[0]?.changes?.after?.taxId, "27AAPFU0939F1ZV");
+  assert.equal(profileAudit.docs[0]?.adminEmail, "riya@kyraitsolutions.com"); // made by the support member
+  expect(await call("DELETE", `/admin/coupons/${offer.id}`, superToken), 200, "remove offer");
+
+  // ── Password change ends other sessions; disabled members are signed out ──
+  const changed = expect(await call("POST", "/admin/auth/password/change", superToken, { currentPassword: "KyraAdmin2026", newPassword: "KyraAdmin2027" }), 200, "change password");
+  expect(await call("GET", "/admin/auth/me", superToken), 401, "old token ends");
+  superToken = changed.token;
+  expect(await call("GET", "/admin/auth/me", superToken), 200, "new token works");
+  const riya = team.docs.find((d: any) => d.email === "riya@kyraitsolutions.com");
+  expect(await call("PATCH", `/admin/team/${riya.id}`, superToken, { status: "disabled" }), 200, "disable member");
+  expect(await call("GET", "/admin/clients", supportToken), 401, "disabled member signed out");
+  const forgot = expect(await call("POST", "/admin/auth/password/forgot", undefined, { email: "support@kyraitsolutions.com" }), 200, "forgot password");
+  const reset = expect(await call("POST", "/admin/auth/password/reset", undefined, { token: tokenFromLink(forgot.devLink), password: "KyraAdmin2028" }), 200, "reset password");
+  assert.ok(reset.token);
+  expect(await call("POST", "/admin/auth/password/forgot", undefined, { email: "nobody@kyraitsolutions.com" }), 200, "same answer for unknown email");
+
+  await mongoose.disconnect();
+  console.log("admin API checks passed");
+}
+
+main().catch(async (error) => {
+  console.error(error instanceof Error ? error.message : error);
+  await mongoose.disconnect().catch(() => undefined);
+  process.exit(1);
+});

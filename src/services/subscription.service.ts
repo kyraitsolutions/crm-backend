@@ -32,6 +32,9 @@ import {
 } from "../utils/subscription-date.util.js";
 import { PlanName, SubscriptionStatus, IUserSubscription } from "../types/core.js";
 import { ObjectId } from "mongodb";
+import { withSubscriptionOverrides } from "../shared/billing/services/effective-plan.js";
+import { handleInvoicePaymentLinkEvent } from "../shared/billing/services/invoice-payment.service.js";
+import { INVOICE_NOTE_KIND } from "../shared/billing/billing.constants.js";
 
 const METRIC_TO_LIMIT: Record<string, string> = {
   [USAGE_METRIC.TEAM_MEMBERS]: PLAN_LIMIT.TEAM_MEMBERS,
@@ -249,7 +252,9 @@ export class SubscriptionService {
       });
     }
 
-    const plan = await Plan.findById(subscription.planId);
+    // Custom terms from the admin dashboard (add-ons, per-client limits) are merged in here, so
+    // every limit and feature check below sees them. No custom terms: the plan as stored.
+    const plan = withSubscriptionOverrides(await Plan.findById(subscription.planId), subscription);
     const addons = await this.subscriptionRepository.findActiveAddon(
       organizationId,
       ADDON_CODE.WHATSAPP_AI_AGENT,
@@ -782,6 +787,12 @@ export class SubscriptionService {
       subscription.canceledAt = undefined;
       subscription.razorpayOrderId = razorpayIds.razorpayOrderId;
       subscription.razorpayPaymentId = razorpayIds.razorpayPaymentId;
+      // Buying a public plan at checkout replaces any custom deal set by Kyra.
+      subscription.customPrice = null;
+      subscription.addonItems = undefined;
+      subscription.limitOverrides = undefined;
+      subscription.featureOverrides = undefined;
+      subscription.managedBy = "checkout";
       await subscription.save();
     }
 
@@ -863,6 +874,17 @@ export class SubscriptionService {
       eventType: event.event,
       payload: event.payload,
     });
+
+    // Invoices sent from the Kyra admin dashboard are paid through Razorpay Payment Links.
+    const invoiceResult = await handleInvoicePaymentLinkEvent(event);
+    if (invoiceResult) {
+      return { processed: true, event: event.event, invoice: invoiceResult };
+    }
+    const anyNotes = (event.payload?.payment?.entity?.notes || {}) as Record<string, unknown>;
+    if (anyNotes.kind === INVOICE_NOTE_KIND) {
+      // payment.captured / order.paid for an invoice link: payment_link.paid does the work.
+      return { processed: true, event: event.event, invoicePayment: true };
+    }
 
     const notes =
       event.payload?.payment?.entity?.notes ||

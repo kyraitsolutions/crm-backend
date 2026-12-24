@@ -31,6 +31,8 @@ import { AiAgentRouter } from "../modules/ai-agent/routes/ai-agent.route.js";
 import { IntegrationsRouter } from "../modules/integrations/routes/index.js";
 import { MetaRouter } from "../modules/meta/routes/meta.route.js";
 import { CareersRouter, PublicCareersRouter } from "../modules/careers/careers.routes.js";
+// Kyra admin dashboard API (Kyra team only): src/admin/
+import { adminRouter } from "../admin/admin.router.js";
 
 export class AppRoutes {
   private organizationRouter: OrganizationRouter;
@@ -104,6 +106,10 @@ export class AppRoutes {
     this.initializeRoutes();
   }
   private initializeRoutes(): void {
+    // ── Kyra admin dashboard API (separate sign-in, Kyra team only): src/admin/ ──
+    this.router.use("/admin", adminRouter());
+
+    // ── Client CRM API (the product the customers use) ──
     this.router.use("/auth", this.userRouter.getRouter());
     this.router.use("/user/profile", this.userProfileRouter.getRouter());
     this.router.use("/organization", this.organizationRouter.getRouter());

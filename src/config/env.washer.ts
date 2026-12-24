@@ -22,6 +22,7 @@ const RECOMMENDED: TEnvGroup[] = [
   { feature: "Google sign-in", keys: ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_CALLBACK_URL"] },
   { feature: "Google sign-in redirect back to the app", keys: ["FRONT_END_CALLBACK_URL"] },
   { feature: "CORS allow-list", keys: ["CORS_ORIGINS"] },
+  { feature: "Kyra admin dashboard sign-in (required in production)", keys: ["ADMIN_JWT_SECRET", "ADMIN_FRONTEND_URL"] },
 ];
 
 /** Feature switches: missing keys only turn that feature off. */

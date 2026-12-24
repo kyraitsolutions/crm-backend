@@ -19,6 +19,15 @@ export interface OrganizationSubscriptionDocument extends Document {
   expirationPromptShownAt?: Date;
   expirationPromptDismissedAt?: Date;
   billingInterval?: "monthly" | "yearly";
+  // Set from the Kyra admin dashboard (custom deals). Empty for self-serve checkout.
+  /** Custom rate in rupees per billing interval; null = the plan's list price. */
+  customPrice?: number | null;
+  addonItems?: { addonId: string; code: string; name: string; quantity: number; unitPrice: number; type: string; limitIncrements?: Record<string, number>; featureGrants?: string[] }[];
+  /** Per-client limits that win over the plan (-1 = unlimited), e.g. { teamMembers: 25 }. */
+  limitOverrides?: Record<string, number>;
+  featureOverrides?: Record<string, boolean>;
+  managedBy?: "checkout" | "admin";
+  adminNote?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -57,6 +66,27 @@ const organizationSubscriptionSchema = new Schema(
     expirationPromptShownAt: { type: Date },
     expirationPromptDismissedAt: { type: Date },
     billingInterval: { type: String, enum: ["monthly", "yearly"] },
+    customPrice: { type: Number, default: null },
+    addonItems: {
+      type: [
+        {
+          addonId: String,
+          code: String,
+          name: String,
+          quantity: Number,
+          unitPrice: Number,
+          type: { type: String },
+          limitIncrements: { type: Schema.Types.Mixed, default: {} },
+          featureGrants: { type: [String], default: [] },
+          _id: false,
+        },
+      ],
+      default: undefined,
+    },
+    limitOverrides: { type: Schema.Types.Mixed, default: undefined },
+    featureOverrides: { type: Schema.Types.Mixed, default: undefined },
+    managedBy: { type: String, enum: ["checkout", "admin"] },
+    adminNote: { type: String },
   },
   {
     timestamps: true,

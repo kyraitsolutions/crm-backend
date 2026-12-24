@@ -23,6 +23,10 @@ export interface PlanDocument extends Document {
   addons: string[];
   featureMap: Record<string, boolean>;
   limits: Record<string, number>;
+  /** Order on pricing pages and in the admin dashboard (low first). */
+  sortOrder: number;
+  /** Prices already include 18% GST (true: what checkout has always charged). */
+  pricesIncludeTax: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -69,6 +73,8 @@ const planSchema = new Schema(
     addons: [{ type: String }],
     featureMap: { type: Schema.Types.Mixed, default: {} },
     limits: { type: Schema.Types.Mixed, default: {} },
+    sortOrder: { type: Number, default: 0 },
+    pricesIncludeTax: { type: Boolean, default: true },
   },
   {
     timestamps: true,
