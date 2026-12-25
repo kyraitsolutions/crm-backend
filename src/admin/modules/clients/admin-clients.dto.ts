@@ -3,7 +3,7 @@ import { z } from "zod";
 import { fields, listQuerySchema } from "../../core/admin-http.js";
 
 export const clientListSchema = listQuerySchema.extend({
-  status: z.enum(["trialing", "active", "past_due", "canceled", "expired", "paused", "none", "deleted"]).optional(),
+  status: z.enum(["trialing", "active", "past_due", "canceled", "expired", "paused", "none", "deleted", "complimentary"]).optional(),
   planCode: z.string().trim().max(60).optional(),
   sort: z.enum(["newest", "oldest", "name", "renewal"]).default("newest"),
 });

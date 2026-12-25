@@ -11,13 +11,13 @@ export const adminAuthController = {
   }),
 
   google: adminRoute("auth.google", async (req, res) => {
-    const { credential } = parse(googleSignInSchema, req.body);
-    ok(req, res, "Signed in", await adminAuthService.signInWithGoogle(credential, clientIp(req), ua(req)));
+    const { credential, remember } = parse(googleSignInSchema, req.body);
+    ok(req, res, "Signed in", await adminAuthService.signInWithGoogle(credential, clientIp(req), ua(req), remember));
   }),
 
   login: adminRoute("auth.login", async (req, res) => {
-    const { email, password } = parse(loginSchema, req.body);
-    ok(req, res, "Signed in", await adminAuthService.login(email, password, clientIp(req), ua(req)));
+    const { email, password, remember } = parse(loginSchema, req.body);
+    ok(req, res, "Signed in", await adminAuthService.login(email, password, clientIp(req), ua(req), remember));
   }),
 
   forgotPassword: adminRoute("auth.forgotPassword", async (req, res) => {

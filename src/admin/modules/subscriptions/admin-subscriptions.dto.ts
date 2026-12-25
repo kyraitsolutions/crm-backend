@@ -76,3 +76,11 @@ export const subscriptionListSchema = listQuerySchema.extend({
   managedBy: z.enum(["checkout", "admin"]).optional(),
   renewingInDays: z.coerce.number().int().min(1).max(365).optional(),
 });
+
+/** Free of charge: a test account, or a complimentary plan. until null = no end date. */
+export const complimentarySchema = z.object({
+  kind: z.enum(["test", "complimentary"]),
+  planId: objectIdString,
+  until: z.coerce.date().nullable().default(null).refine((d) => !d || d.getTime() > Date.now(), "Pick a date in the future, or no end date."),
+  reason: z.string().trim().max(300).optional(),
+});

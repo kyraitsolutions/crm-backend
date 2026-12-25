@@ -321,6 +321,40 @@ async function main() {
   assert.equal((await subOf(betaId)).status, "active", "restore lifts the hold the delete made");
   expect(await call("GET", `/admin/clients/${betaId}`, superToken), 200, "restored client opens");
 
+  // Free plans: test accounts and complimentary plans are never charged or counted as revenue.
+  const mrrBefore = expect(await call("GET", "/admin/dashboard/overview", superToken), 200, "dashboard before").doc.revenue.mrr;
+  const comp = (body: unknown, token = superToken) => call("PUT", `/admin/clients/${betaId}/subscription/complimentary`, token, body);
+  expect(await comp({ kind: "test", planId: pro.id }, supportToken), 403, "support can't give free plans");
+  expect(await comp({ kind: "test", planId: String(trial._id) }), 400, "not on the trial plan");
+  expect(await comp({ kind: "test", planId: pro.id, until: "2020-01-01" }), 400, "end date in the past");
+  const free = expect(await comp({ kind: "test", planId: pro.id, reason: "QA account" }), 200, "make a test account").doc;
+  assert.equal(free.status, "active");
+  assert.equal(free.customPrice, 0);
+  assert.equal(free.complimentary.kind, "test");
+  assert.ok(new Date(free.currentPeriodEnd).getUTCFullYear() >= 2099, "no end date");
+  await new SubscriptionService().assertProductAccess(betaId);
+  assert.equal(expect(await call("GET", "/admin/dashboard/overview", superToken), 200, "dashboard after").doc.revenue.mrr, mrrBefore, "free plans add no revenue");
+  const freeSummary = expect(await call("GET", "/admin/clients/summary", superToken), 200, "summary").doc;
+  assert.equal(freeSummary.complimentary, 1);
+  assert.ok(!expect(await call("GET", "/admin/clients?status=active&limit=100", superToken), 200, "paying").docs.some((d: any) => d.id === betaId), "not listed as paying");
+  assert.deepEqual(expect(await call("GET", "/admin/clients?status=complimentary", superToken), 200, "free filter").docs.map((d: any) => d.id), [betaId]);
+  const until = new Date(Date.now() + 90 * 86400_000).toISOString();
+  const changed = expect(await comp({ kind: "complimentary", planId: pro.id, until, reason: "Partner" }), 200, "change to a 90-day complimentary plan").doc;
+  assert.equal(changed.complimentary.kind, "complimentary");
+  assert.equal(changed.cancelAtPeriodEnd, true, "ends cleanly at the end date");
+  const ended = expect(await call("DELETE", `/admin/clients/${betaId}/subscription/complimentary`, superToken), 200, "end the free plan").doc;
+  assert.equal(ended.status, "expired");
+  assert.equal(ended.complimentary, null);
+  expect(await call("DELETE", `/admin/clients/${betaId}/subscription/complimentary`, superToken), 409, "nothing to end");
+
+  // Remember me: a 30-day session instead of 12 hours.
+  const remembered = expect(await call("POST", "/admin/auth/google", undefined, { ...google("support@kyraitsolutions.com", "g-support"), remember: true }), 200, "sign in, remember me");
+  assert.equal(remembered.expiresInDays, 30);
+  const exp = (jwt.decode(remembered.token) as { exp: number }).exp * 1000;
+  assert.ok(exp > Date.now() + 29 * 86400_000, "remembered session lasts 30 days");
+  const shortExp = (jwt.decode(expect(await call("POST", "/admin/auth/google", undefined, google("support@kyraitsolutions.com", "g-support")), 200, "sign in").token) as { exp: number }).exp * 1000;
+  assert.ok(shortExp < Date.now() + 13 * 3600_000, "normal session lasts 12 hours");
+
   // Erasing for good: only deleted clients; everything tied to them goes except invoices and payments.
   const db = mongoose.connection.db!;
   const deltaOwner = await UserModel.create({ email: "owner@delta.test" });

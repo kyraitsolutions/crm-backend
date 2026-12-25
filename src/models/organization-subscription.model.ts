@@ -32,6 +32,11 @@ export interface OrganizationSubscriptionDocument extends Document {
   pausedAt?: Date | null;
   holdReason?: "paused" | "deleted" | null;
   statusBeforePause?: string | null;
+  /**
+   * Free of charge, set from the Kyra admin: a test account or a complimentary plan (partner,
+   * friend, promo). `until` null = no end date. Never invoiced and left out of revenue.
+   */
+  complimentary?: { kind: "test" | "complimentary"; reason?: string; until?: Date | null; grantedBy?: string; grantedAt?: Date } | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -94,6 +99,17 @@ const organizationSubscriptionSchema = new Schema(
     pausedAt: { type: Date, default: undefined },
     holdReason: { type: String, enum: ["paused", "deleted", null], default: undefined },
     statusBeforePause: { type: String, default: undefined },
+    complimentary: {
+      type: {
+        kind: { type: String, enum: ["test", "complimentary"], required: true },
+        reason: { type: String },
+        until: { type: Date, default: null },
+        grantedBy: { type: String },
+        grantedAt: { type: Date },
+        _id: false,
+      },
+      default: undefined,
+    },
   },
   {
     timestamps: true,

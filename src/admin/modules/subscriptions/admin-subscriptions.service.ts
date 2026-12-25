@@ -18,7 +18,7 @@ import { addDaysUtc } from "../../../utils/subscription-date.util.js";
 import { audit, diff } from "../../core/admin-audit.js";
 import { escapeRegex, pagination, type AdminActor } from "../../core/admin-http.js";
 import { createDraft, sendInvoice } from "../invoices/admin-invoices.service.js";
-import type { createSubscriptionSchema, extendSchema, quoteSchema, statusSchema, subscriptionListSchema, termsSchema } from "./admin-subscriptions.dto.js";
+import type { complimentarySchema, createSubscriptionSchema, extendSchema, quoteSchema, statusSchema, subscriptionListSchema, termsSchema } from "./admin-subscriptions.dto.js";
 
 // Subscriptions sold by Kyra (Zoho / Razorpay style): pick a plan, interval and periods, add-ons,
 // an offer or a custom rate, see the price live (calculator), then either
@@ -78,7 +78,12 @@ const subSnapshot = (sub: any) => ({
   featureOverrides: sub.featureOverrides || {},
   adminNote: sub.adminNote || "",
   holdReason: sub.holdReason || null,
+  complimentary: sub.complimentary ? { kind: sub.complimentary.kind, until: sub.complimentary.until || null, reason: sub.complimentary.reason || "" } : null,
 });
+
+/** "No end date" is stored as a far-off period end, so every date check in the CRM just works. */
+const NO_END = new Date(Date.UTC(2099, 11, 31, 23, 59, 59));
+const KIND_LABEL = { test: "test account", complimentary: "complimentary plan" } as const;
 
 export const adminSubscriptionsService = {
   async quote(input: z.output<typeof quoteSchema>) {
@@ -161,6 +166,80 @@ export const adminSubscriptionsService = {
       invoice: invoice ? serializeInvoice(invoice.toObject()) : null,
       delivery,
     };
+  },
+
+  /**
+   * Makes the client free of charge on a plan (test account or complimentary), or changes the
+   * grant (plan, end date, reason). With an end date the plan simply ends then (expired, the
+   * client can buy a plan); without one it never ends. Setting up paid terms later replaces it.
+   */
+  async setComplimentary(actor: AdminActor, organizationId: string, input: z.output<typeof complimentarySchema>) {
+    const org = (await Organization.findById(organizationId).select("name deletedAt").lean()) as { _id: Types.ObjectId; name: string; deletedAt?: Date | null } | null;
+    if (!org) throw HttpError.notFound("Client not found.", undefined, "CLIENT_NOT_FOUND");
+    if (org.deletedAt) throw HttpError.conflict("This client is deleted. Restore it first.", undefined, "CLIENT_DELETED");
+    const plan = await Plan.findById(input.planId).select("name code isTrial").lean();
+    if (!plan) throw HttpError.badRequest("Pick a plan.", [{ field: "planId", message: "That plan no longer exists." }], "PLAN_NOT_FOUND");
+    if (plan.isTrial) throw HttpError.badRequest("Pick a full plan, not the trial.", [{ field: "planId", message: "Pick a full plan." }], "PLAN_IS_TRIAL");
+
+    const existing = await OrganizationSubscription.findOne({ organizationId });
+    const before = existing ? subSnapshot(existing) : null;
+    const now = new Date();
+    const sub = existing || new OrganizationSubscription({ organizationId, planId: plan._id, planCode: plan.code || plan.name, currentPeriodStart: now, currentPeriodEnd: now });
+    const keepsStart = Boolean(existing?.complimentary);
+    sub.planId = plan._id as Types.ObjectId;
+    sub.planCode = plan.code || plan.name;
+    sub.status = SUBSCRIPTION_STATUS.ACTIVE;
+    if (!keepsStart) sub.currentPeriodStart = now;
+    sub.currentPeriodEnd = input.until || NO_END;
+    // With an end date it ends cleanly ("expired"), not as an unpaid renewal ("payment due").
+    sub.cancelAtPeriodEnd = Boolean(input.until);
+    sub.canceledAt = undefined;
+    sub.billingInterval = undefined;
+    sub.customPrice = 0;
+    sub.managedBy = "admin";
+    sub.pausedAt = undefined;
+    sub.holdReason = undefined;
+    sub.statusBeforePause = undefined;
+    sub.complimentary = { kind: input.kind, reason: input.reason || "", until: input.until, grantedBy: actor.id, grantedAt: keepsStart ? existing!.complimentary!.grantedAt : now };
+    await sub.save();
+
+    await SubscriptionEvent.create({ subscriptionId: sub._id, organizationId, eventType: "ADMIN_COMPLIMENTARY_SET", metadata: { kind: input.kind, planCode: sub.planCode, until: input.until, reason: input.reason, adminId: actor.id } });
+    await audit(actor, {
+      action: "subscription.complimentary",
+      targetType: "subscription",
+      targetId: organizationId,
+      targetLabel: org.name,
+      organizationId,
+      summary: `${keepsStart ? "Changed" : "Made"} ${org.name} a ${KIND_LABEL[input.kind]} on ${plan.name}, ${input.until ? `until ${input.until.toISOString().slice(0, 10)}` : "with no end date"}${input.reason ? ` (${input.reason})` : ""}`,
+      ...(before ? diff(before, subSnapshot(sub)) : { after: subSnapshot(sub) }),
+    });
+    return subSnapshot(sub);
+  },
+
+  /** Ends a free grant now: the plan expires and the client can buy one (or you set up paid terms). */
+  async endComplimentary(actor: AdminActor, organizationId: string) {
+    const org = await findOrg(organizationId);
+    const sub = await findSubscription(organizationId);
+    if (!sub.complimentary) throw HttpError.conflict("This client isn't on a free plan.", undefined, "NOT_COMPLIMENTARY");
+    const before = subSnapshot(sub);
+    const kind = sub.complimentary.kind;
+    sub.complimentary = undefined;
+    sub.status = SUBSCRIPTION_STATUS.EXPIRED;
+    sub.currentPeriodEnd = new Date();
+    sub.cancelAtPeriodEnd = false;
+    sub.customPrice = null;
+    await sub.save();
+    await SubscriptionEvent.create({ subscriptionId: sub._id, organizationId, eventType: "ADMIN_COMPLIMENTARY_ENDED", metadata: { kind, adminId: actor.id } });
+    await audit(actor, {
+      action: "subscription.complimentary.end",
+      targetType: "subscription",
+      targetId: organizationId,
+      targetLabel: org.name,
+      organizationId,
+      summary: `Ended the ${KIND_LABEL[kind as keyof typeof KIND_LABEL] || "free plan"} of ${org.name}`,
+      ...diff(before, subSnapshot(sub)),
+    });
+    return subSnapshot(sub);
   },
 
   async extend(actor: AdminActor, organizationId: string, input: z.output<typeof extendSchema>) {

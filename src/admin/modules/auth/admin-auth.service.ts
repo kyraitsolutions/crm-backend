@@ -20,8 +20,10 @@ import { AdminUser, toAdminDto, type AdminUserDocument } from "../../models/admi
 const IP_MAX_FAILURES = 30;
 const isProduction = () => (ENV.APP.NODE_ENV || "").toLowerCase() === "production";
 
-const session = (admin: AdminUserDocument) => ({
-  token: signAdminToken(String(admin._id), admin.tokenVersion || 0),
+const session = (admin: AdminUserDocument, remember = false) => ({
+  token: signAdminToken(String(admin._id), admin.tokenVersion || 0, remember),
+  /** How long the browser should keep the session cookie. */
+  expiresInDays: remember ? adminConfig.rememberDays : 1,
   admin: toAdminDto(admin),
   permissions: permissionsFor(admin.role),
 });
@@ -53,7 +55,7 @@ export const adminAuthService = {
     return { googleClientId: adminConfig.googleClientId, allowedEmailDomains: adminConfig.allowedEmailDomains, passwordSignIn: true };
   },
 
-  async login(email: string, password: string, ip: string, userAgent?: string) {
+  async login(email: string, password: string, ip: string, userAgent?: string, remember = false) {
     const emailKey = `admin:login:fail:${email}`;
     const ipKey = `admin:login:fail-ip:${ip}`;
     const tooMany = "Too many sign-in attempts. Wait a few minutes, reset your password, or sign in with Google.";
@@ -81,7 +83,7 @@ export const adminAuthService = {
     admin.lastLoginIp = ip;
     await admin.save();
     await audit(actorFrom(admin, ip, userAgent), { action: "auth.login", targetType: "admin", targetId: String(admin._id), targetLabel: admin.email, summary: "Signed in with password" });
-    return session(admin);
+    return session(admin, remember);
   },
 
   /** Always answers the same way, whether or not the email belongs to an admin. */
@@ -118,7 +120,7 @@ export const adminAuthService = {
     return session(admin);
   },
 
-  async signInWithGoogle(credential: string, ip: string, userAgent?: string) {
+  async signInWithGoogle(credential: string, ip: string, userAgent?: string, remember = false) {
     const ipKey = `admin:login:fail-ip:${ip}`;
     await assertUnderLimit(ipKey, IP_MAX_FAILURES, "Too many sign-in attempts. Wait a few minutes and try again.");
     const refuse = async (error: HttpError) => {
@@ -174,7 +176,7 @@ export const adminAuthService = {
       targetLabel: admin.email,
       summary: joining ? "Joined the team (first Google sign-in)" : "Signed in with Google",
     });
-    return session(admin);
+    return session(admin, remember);
   },
 
   async me(adminId: string) {

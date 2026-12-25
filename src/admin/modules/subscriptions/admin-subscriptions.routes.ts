@@ -11,6 +11,9 @@ import { adminSubscriptionsController as c } from "./admin-subscriptions.control
 //   POST  /extend    { days | until, reason? } trial or current period                           subscriptions.edit
 //   PATCH /status    { status?, cancelAtPeriodEnd?, reason? }                                    subscriptions.edit
 //   PATCH /terms     { customPrice?, limitOverrides?, featureOverrides?, adminNote? }            subscriptions.edit
+//   PUT   /complimentary  { kind: test|complimentary, planId, until: date|null, reason? }      subscriptions.edit
+//                     free of charge (never invoiced, not in revenue); until null = no end date
+//   DELETE /complimentary  end the free plan now (expires; the client can buy a plan)         subscriptions.edit
 
 export function adminSubscriptionsRoutes(): Router {
   const router = Router();
@@ -27,5 +30,7 @@ export function adminClientSubscriptionRoutes(): Router {
   router.post("/extend", edit, c.extend);
   router.patch("/status", edit, c.setStatus);
   router.patch("/terms", edit, c.updateTerms);
+  router.put("/complimentary", edit, c.setComplimentary);
+  router.delete("/complimentary", edit, c.endComplimentary);
   return router;
 }

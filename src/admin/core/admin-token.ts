@@ -24,10 +24,11 @@ const secretOrFail = () => {
   return secret;
 };
 
-export function signAdminToken(adminId: string, tokenVersion: number): string {
+/** remember: "Remember me" was ticked, so the session lasts ADMIN_REMEMBER_DAYS. */
+export function signAdminToken(adminId: string, tokenVersion: number, remember = false): string {
   const payload: AdminTokenPayload = { sub: adminId, tv: tokenVersion, typ: "admin" };
   return jwt.sign(payload, secretOrFail(), {
-    expiresIn: adminConfig.jwtExpiresIn as jwt.SignOptions["expiresIn"],
+    expiresIn: (remember ? `${adminConfig.rememberDays}d` : adminConfig.jwtExpiresIn) as jwt.SignOptions["expiresIn"],
     audience: AUDIENCE,
     issuer: ISSUER,
     algorithm: "HS256",

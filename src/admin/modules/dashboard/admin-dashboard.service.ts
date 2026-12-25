@@ -19,10 +19,11 @@ export const adminDashboardService = {
 
     const [totalClients, newClients30d, byStatus, activeSubs, plans, revenueByMonth, outstanding, overdue, trialsEnding, recentClients, recentPayments, signupsByMonth] =
       await Promise.all([
-        Organization.countDocuments({}),
-        Organization.countDocuments({ createdAt: { $gte: addDaysUtc(now, -30) } }),
-        OrganizationSubscription.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
-        OrganizationSubscription.find({ status: "active", currentPeriodEnd: { $gte: now } }).select("planId billingInterval customPrice").lean(),
+        Organization.countDocuments({ deletedAt: null }),
+        Organization.countDocuments({ deletedAt: null, createdAt: { $gte: addDaysUtc(now, -30) } }),
+        // Free plans (test / complimentary) are counted on their own, never as paying or revenue.
+        OrganizationSubscription.aggregate([{ $group: { _id: { $cond: [{ $and: [{ $eq: ["$status", "active"] }, { $gt: ["$complimentary", null] }] }, "complimentary", "$status"] }, count: { $sum: 1 } } }]),
+        OrganizationSubscription.find({ status: "active", currentPeriodEnd: { $gte: now }, complimentary: null }).select("planId billingInterval customPrice").lean(),
         Plan.find({}).select("name code price").lean(),
         SubscriptionPayment.aggregate([
           { $match: { status: "captured", paidAt: { $gte: sixMonthsAgo } } },
@@ -31,7 +32,7 @@ export const adminDashboardService = {
         Invoice.aggregate([{ $match: { status: INVOICE_STATUS.ISSUED } }, { $group: { _id: null, total: { $sum: "$totalPaise" }, count: { $sum: 1 } } }]),
         Invoice.aggregate([{ $match: { status: INVOICE_STATUS.ISSUED, dueDate: { $lt: now } } }, { $group: { _id: null, total: { $sum: "$totalPaise" }, count: { $sum: 1 } } }]),
         OrganizationSubscription.find({ status: "trialing", trialEndAt: { $gte: now, $lte: addDaysUtc(now, 7) } }).sort({ trialEndAt: 1 }).limit(8).lean(),
-        Organization.find({}).sort({ createdAt: -1 }).limit(6).select("name email createdAt").lean(),
+        Organization.find({ deletedAt: null }).sort({ createdAt: -1 }).limit(6).select("name email createdAt").lean(),
         SubscriptionPayment.find({ status: "captured" }).sort({ paidAt: -1 }).limit(6).lean(),
         Organization.aggregate([
           { $match: { createdAt: { $gte: sixMonthsAgo } } },
@@ -73,6 +74,8 @@ export const adminDashboardService = {
         pastDue: counts.past_due || 0,
         canceled: counts.canceled || 0,
         expired: counts.expired || 0,
+        paused: counts.paused || 0,
+        complimentary: counts.complimentary || 0,
       },
       revenue: {
         mrr: Math.round(mrr),

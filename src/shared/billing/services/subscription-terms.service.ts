@@ -63,8 +63,8 @@ export async function applySubscriptionTerms(
 
   const subscription = await OrganizationSubscription.findOneAndUpdate(
     { organizationId },
-    // New terms (an admin change or a paid invoice) also lift a pause.
-    { $set: set, $unset: { canceledAt: 1, expirationPromptShownAt: 1, expirationPromptDismissedAt: 1, pausedAt: 1, holdReason: 1, statusBeforePause: 1 } },
+    // New terms (an admin change or a paid invoice) also lift a pause and end a free (complimentary) grant.
+    { $set: set, $unset: { canceledAt: 1, expirationPromptShownAt: 1, expirationPromptDismissedAt: 1, pausedAt: 1, holdReason: 1, statusBeforePause: 1, complimentary: 1 } },
     { new: true, upsert: true, setDefaultsOnInsert: true },
   );
 

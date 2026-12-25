@@ -65,6 +65,14 @@ Shared with the client app (also used by the Razorpay webhook): `src/shared/bill
 - Local end-to-end check (`npm run test:admin-api`): `ADMIN_GOOGLE_TEST_MODE=e2e` lets the server
   accept `e2e:<email>:<googleId>` as a credential. It is ignored in production.
 
+## Free plans (test and complimentary accounts)
+
+`PUT /clients/:id/subscription/complimentary` `{ kind: "test" | "complimentary", planId, until: date | null, reason }`
+puts a client on a full plan for free: status `active`, `customPrice: 0`, `currentPeriodEnd` = `until`
+or 2099-12-31, and `subscription.complimentary` records who gave it and why. Calling it again edits
+the grant. `DELETE` ends it now (status `expired`). Paid terms (`applySubscriptionTerms`) clear it.
+The clients list, summary and dashboard count these as `complimentary`, never `active`, and MRR skips them.
+
 ## Bulk client actions
 
 `POST /clients/bulk` (pause, resume, end, delete, restore) and `POST /clients/announce` (email) work

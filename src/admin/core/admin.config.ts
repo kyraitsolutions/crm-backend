@@ -29,6 +29,10 @@ export const adminConfig = {
   get jwtExpiresIn(): string {
     return /^\d+[smhd]$/.test(env("ADMIN_JWT_EXPIRES_IN")) ? env("ADMIN_JWT_EXPIRES_IN") : "12h";
   },
+  /** "Remember me" on the sign-in page: the session lasts this many days instead of jwtExpiresIn. */
+  get rememberDays(): number {
+    return int("ADMIN_REMEMBER_DAYS", 30, 1, 90);
+  },
   /**
    * The same Google OAuth client the CRM's "Sign in with Google" uses (GOOGLE_CLIENT_ID). The
    * admin dashboard's URL must be one of that client's "Authorised JavaScript origins".

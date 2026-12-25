@@ -61,6 +61,7 @@ function serializeSubscription(sub: any, plan: any) {
     adminNote: sub.adminNote || "",
     pausedAt: sub.pausedAt || null,
     holdReason: sub.holdReason || null,
+    complimentary: sub.complimentary ? { kind: sub.complimentary.kind, until: sub.complimentary.until || null, reason: sub.complimentary.reason || "", grantedAt: sub.complimentary.grantedAt || null } : null,
   };
 }
 
@@ -79,10 +80,13 @@ export async function clientFilter(query: ClientFilterInput) {
     filter.$or = [{ name: rx }, { email: rx }, { slug: rx }, { phone: rx }, ...(owners.length ? [{ createdBy: { $in: owners.map((o) => o._id) } }] : [])];
   }
 
-  const subStatus = query.status && query.status !== "none" && query.status !== "deleted" ? query.status : undefined;
-  if (subStatus || query.planCode || query.status === "none") {
+  const subStatus = query.status && !["none", "deleted", "complimentary"].includes(query.status) ? query.status : undefined;
+  if (subStatus || query.planCode || query.status === "none" || query.status === "complimentary") {
     const subFilter: Record<string, unknown> = {};
     if (subStatus) subFilter.status = subStatus;
+    // "Paying" (active) leaves out free plans; "complimentary" is only those.
+    if (subStatus === "active") subFilter.complimentary = null;
+    if (query.status === "complimentary") subFilter.complimentary = { $ne: null };
     if (query.planCode) subFilter.planCode = query.planCode;
     const orgIds = await OrganizationSubscription.distinct("organizationId", query.status === "none" ? {} : subFilter);
     filter._id = query.status === "none" ? { $nin: orgIds } : { $in: orgIds };
@@ -155,6 +159,7 @@ export const adminClientsService = {
               currentPeriodEnd: sub.currentPeriodEnd,
               customPrice: sub.customPrice ?? null,
               managedBy: sub.managedBy || null,
+              complimentary: sub.complimentary ? { kind: sub.complimentary.kind, until: sub.complimentary.until || null } : null,
             }
           : null,
       };
@@ -166,13 +171,15 @@ export const adminClientsService = {
   /** Status counts for the filter chips above the list. */
   async summary() {
     const deletedIds = await Organization.distinct("_id", { deletedAt: { $ne: null } });
-    const [total, byStatus] = await Promise.all([
+    const [total, byStatus, complimentary] = await Promise.all([
       Organization.countDocuments({ deletedAt: null }),
       OrganizationSubscription.aggregate([{ $match: { organizationId: { $nin: deletedIds } } }, { $group: { _id: "$status", count: { $sum: 1 } } }]),
+      OrganizationSubscription.countDocuments({ organizationId: { $nin: deletedIds }, status: "active", complimentary: { $ne: null } }),
     ]);
-    const counts = Object.fromEntries(byStatus.map((row) => [row._id, row.count]));
+    const counts = Object.fromEntries(byStatus.map((row) => [row._id, row.count])) as Record<string, number>;
     const withSub = byStatus.reduce((sum, row) => sum + row.count, 0);
-    return { total, ...counts, none: Math.max(0, total - withSub), deleted: deletedIds.length };
+    // "active" = paying: free (test / complimentary) plans are counted on their own.
+    return { total, ...counts, active: Math.max(0, (counts.active || 0) - complimentary), complimentary, none: Math.max(0, total - withSub), deleted: deletedIds.length };
   },
 
   async detail(id: string) {
