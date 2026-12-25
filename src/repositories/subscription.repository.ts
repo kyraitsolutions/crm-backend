@@ -13,11 +13,12 @@ export class SubscriptionRepository {
   }
 
   async findPublicPlans() {
+    // Same plans and order as every pricing page (admin › Plans sort order, then price).
     return Plan.find({
       isActive: true,
       isPublic: true,
       isTrial: { $ne: true },
-    }).sort({ "price.monthly": 1 });
+    }).sort({ sortOrder: 1, "price.monthly": 1, createdAt: 1 });
   }
 
   async findPlanByCode(code: string) {

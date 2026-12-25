@@ -1,42 +1,24 @@
 import { z } from "zod";
 
-import { FEATURE, PLAN_LIMIT } from "../../../constants/subscription.constant.js";
+import { LIMIT_CATALOG } from "../../../shared/billing/services/feature-catalog.service.js";
 import { fields } from "../../core/admin-http.js";
 
-// What a plan can switch on, and the limits it can set, with the words the dashboard shows.
-export const PLAN_CATALOG = {
-  features: [
-    { key: FEATURE.ACCOUNT_MANAGEMENT, label: "Team & workspaces", description: "Invite teammates and create workspaces." },
-    { key: FEATURE.LEAD_MANAGEMENT, label: "Lead management", description: "Leads Centre, forms and follow-ups." },
-    { key: FEATURE.CHATBOTS, label: "Website chatbots", description: "Chat widget and chat flows." },
-    { key: FEATURE.WHATSAPP_MESSAGING, label: "WhatsApp messaging", description: "Inbox, templates and campaigns." },
-    { key: FEATURE.WHATSAPP_AI_AGENT, label: "WhatsApp AI agent", description: "AI replies on WhatsApp (premium)." },
-    { key: FEATURE.EMAIL_MARKETING, label: "Email marketing", description: "Campaigns, groups and templates." },
-    { key: FEATURE.WEBHOOKS, label: "Webhooks & API", description: "Incoming webhooks and API tokens." },
-  ],
-  limits: [
-    { key: PLAN_LIMIT.TEAM_MEMBERS, label: "Team members", unit: "people" },
-    { key: PLAN_LIMIT.ACCOUNTS, label: "Workspaces", unit: "workspaces" },
-    { key: PLAN_LIMIT.CHATBOTS, label: "Chatbots", unit: "chatbots" },
-    { key: PLAN_LIMIT.WEBHOOKS, label: "Webhooks", unit: "webhooks" },
-    { key: PLAN_LIMIT.CONTACTS, label: "Contacts", unit: "contacts" },
-    { key: PLAN_LIMIT.LEADS_PER_MONTH, label: "Leads per month", unit: "per month" },
-    { key: PLAN_LIMIT.WHATSAPP_MESSAGES_PER_MONTH, label: "WhatsApp messages per month", unit: "per month" },
-    { key: PLAN_LIMIT.AI_CONVERSATIONS_PER_MONTH, label: "AI conversations per month", unit: "per month" },
-    { key: PLAN_LIMIT.EMAILS_PER_MONTH, label: "Emails per month", unit: "per month" },
-    { key: PLAN_LIMIT.EMAIL_CAMPAIGNS_PER_MONTH, label: "Email campaigns per month", unit: "per month" },
-    { key: PLAN_LIMIT.EMAIL_RECIPIENTS_PER_CAMPAIGN, label: "Recipients per campaign", unit: "per campaign" },
-  ],
-} as const;
+// The limits a plan can set, with the words the dashboard shows. Features live in the catalog
+// (`planfeatures`, Billing › Features): see shared/billing/services/feature-catalog.service.ts.
+export const PLAN_CATALOG = { limits: LIMIT_CATALOG } as const;
 
-const featureKeys = PLAN_CATALOG.features.map((f) => f.key) as [string, ...string[]];
 const limitKeys = PLAN_CATALOG.limits.map((l) => l.key) as [string, ...string[]];
 
 /** -1 = unlimited. */
 export const limitValue = z.coerce.number().int("Use a whole number.").min(-1, "Use -1 for unlimited.").max(100_000_000);
 /** Only known keys; values without a key are dropped, so the result is a plain record. */
 export const limitsSchema = z.partialRecord(z.enum(limitKeys), limitValue).transform((v) => v as Record<string, number>);
-export const featureMapSchema = z.partialRecord(z.enum(featureKeys), z.boolean()).transform((v) => v as Record<string, boolean>);
+/**
+ * Feature key -> on/off. Keys come from the feature catalog (Billing › Features, `planfeatures`), so
+ * the shape is checked here and the keys by `assertFeatureKeys` in the services.
+ */
+export const featureKeyString = z.string().regex(/^[A-Z][A-Z0-9_]{1,47}$/, "Unknown feature.");
+export const featureMapSchema = z.record(featureKeyString, z.boolean()).refine((v) => Object.keys(v).length <= 100, "Too many features.");
 
 // Field rules without defaults: an edit only touches the fields it sends. (zod applies .default()
 // even inside .partial(), which would reset every field left out of an edit.)

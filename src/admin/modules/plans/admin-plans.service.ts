@@ -4,6 +4,8 @@ import { PLAN_CODE } from "../../../constants/subscription.constant.js";
 import { OrganizationSubscription } from "../../../models/organization-subscription.model.js";
 import { Plan } from "../../../models/subscription.model.js";
 import { Invoice } from "../../../shared/billing/models/invoice.model.js";
+import { assertFeatureKeys } from "../../../shared/billing/services/feature-catalog.service.js";
+import { invalidatePublicPlans } from "../../../shared/billing/services/public-plans.service.js";
 import { HttpError } from "../../../utils/http.error.js";
 import { audit, diff } from "../../core/admin-audit.js";
 import type { AdminActor } from "../../core/admin-http.js";
@@ -97,6 +99,7 @@ export const adminPlansService = {
 
   async create(actor: AdminActor, input: z.output<typeof createPlanSchema>) {
     await assertUnique(input.code, input.name);
+    await assertFeatureKeys(input.featureMap, "featureMap");
     if (input.isTrial && input.isPublic) {
       throw HttpError.badRequest("A trial plan can't be on the pricing page.", [{ field: "isPublic", message: "Trial plans stay private." }], "PLAN_INVALID");
     }
@@ -107,6 +110,7 @@ export const adminPlansService = {
       maxChatbots: input.limits?.chatbots ?? 1,
       maxWebforms: input.limits?.webhooks ?? 1,
     });
+    invalidatePublicPlans();
     await audit(actor, { action: "plan.create", targetType: "plan", targetId: String(plan._id), targetLabel: plan.name, summary: `Created plan ${plan.name}`, after: auditable(plan.toObject()) });
     return serialize(plan.toObject());
   },
@@ -118,6 +122,7 @@ export const adminPlansService = {
       throw HttpError.badRequest("This plan's code is used by the server and can't change.", [{ field: "code", message: "Built-in plan code." }], "PLAN_SYSTEM_CODE");
     }
     await assertUnique(input.code !== plan.code ? input.code : undefined, input.name !== plan.name ? input.name : undefined, id);
+    await assertFeatureKeys(input.featureMap, "featureMap");
     const isTrial = input.isTrial ?? plan.isTrial;
     const isPublic = input.isPublic ?? plan.isPublic;
     if (isTrial && isPublic) {
@@ -144,6 +149,7 @@ export const adminPlansService = {
     if (input.code && input.code !== before.code) {
       await OrganizationSubscription.updateMany({ planId: plan._id }, { $set: { planCode: input.code } });
     }
+    invalidatePublicPlans();
     await audit(actor, { action: "plan.update", targetType: "plan", targetId: id, targetLabel: plan.name, summary: `Updated plan ${plan.name}`, ...diff(before, auditable(plan.toObject())) });
     return this.get(id);
   },
@@ -155,6 +161,7 @@ export const adminPlansService = {
     }
     plan.isActive = isActive;
     await plan.save();
+    invalidatePublicPlans();
     await audit(actor, {
       action: isActive ? "plan.restore" : "plan.archive",
       targetType: "plan",
@@ -176,6 +183,7 @@ export const adminPlansService = {
     }
     const { _id, createdAt, updatedAt, ...rest } = source;
     const copy = await Plan.create({ ...rest, code, name, isActive: false, isPublic: false, featured: false });
+    invalidatePublicPlans();
     await audit(actor, { action: "plan.duplicate", targetType: "plan", targetId: String(copy._id), targetLabel: copy.name, summary: `Copied plan ${source.name} as ${copy.name}` });
     return serialize(copy.toObject());
   },
@@ -192,6 +200,7 @@ export const adminPlansService = {
       throw HttpError.conflict("Clients have used this plan, so it can't be deleted. Archive it instead.", undefined, "PLAN_IN_USE");
     }
     await plan.deleteOne();
+    invalidatePublicPlans();
     await audit(actor, { action: "plan.delete", targetType: "plan", targetId: id, targetLabel: plan.name, summary: `Deleted plan ${plan.name}`, before: auditable(plan.toObject()) });
     return { deleted: true };
   },

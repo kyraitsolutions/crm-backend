@@ -7,6 +7,7 @@ import { adminAuthRoutes } from "./modules/auth/admin-auth.routes.js";
 import { adminClientsRoutes } from "./modules/clients/admin-clients.routes.js";
 import { adminCouponsRoutes } from "./modules/coupons/admin-coupons.routes.js";
 import { adminDashboardRoutes } from "./modules/dashboard/admin-dashboard.routes.js";
+import { adminFeaturesRoutes } from "./modules/features/admin-features.routes.js";
 import { adminInvoicesRoutes, adminPaymentsRoutes } from "./modules/invoices/admin-invoices.routes.js";
 import { adminPlansRoutes } from "./modules/plans/admin-plans.routes.js";
 import { adminClientSubscriptionRoutes, adminSubscriptionsRoutes } from "./modules/subscriptions/admin-subscriptions.routes.js";
@@ -31,6 +32,7 @@ export function adminRouter(): Router {
   router.use("/clients/:id/subscription", adminClientSubscriptionRoutes());
   router.use("/clients", adminClientsRoutes());
   router.use("/plans", adminPlansRoutes());
+  router.use("/features", adminFeaturesRoutes());
   router.use("/addons", adminAddonsRoutes());
   router.use("/coupons", adminCouponsRoutes());
   router.use("/subscriptions", adminSubscriptionsRoutes());

@@ -159,6 +159,13 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
   a client in the admin is reversible: `organizations.deletedAt` is set and the subscription is
   paused; nothing is erased. New admin permissions `clients.message` (Super admin, Admin) and
   `clients.delete` (Super admin only). Bulk emails go through SES, so they need the DKIM item in 2.3.
+- **Feature catalog and public plan cards** (`fix/admin-dashboard`): no migration. On start the
+  server inserts the 7 built-in features into the new `planfeatures` collection (insert only, like
+  the permission catalog; labels edited in the admin are kept). New open endpoint
+  **`GET /api/public/plans`** (no sign-in, cached ~2 min) lists active, public, non-trial plans in
+  the admin's sort order with their features and limits; the website reads it when
+  `NEXT_PUBLIC_PRICING_FROM_DASHBOARD=true` (see `product-website`). The CRM pricing page now also
+  uses the admin sort order. Plans, add-ons and custom terms only accept feature keys in the catalog.
 - **Free plans: test and complimentary accounts** (`fix/admin-dashboard`): no migration
   (`organizationsubscriptions.complimentary` is optional). An admin with `subscriptions.edit` can put
   a client on any full plan for free, with no end date or until a date. Such a client is `active`, is

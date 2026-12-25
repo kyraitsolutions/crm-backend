@@ -13,6 +13,8 @@ import mongoose from "mongoose";
 //   DATABASE_URL=mongodb://127.0.0.1:27017/kyra_admin_e2e ADMIN_TEST_URL=http://localhost:4610 \
 //   RAZORPAY_WEBHOOK_SECRET=e2e-webhook-secret ADMIN_JWT_SECRET=e2e-admin-secret \
 //   ADMIN_GOOGLE_TEST_MODE=e2e GOOGLE_CLIENT_ID=e2e.apps.googleusercontent.com npm run test:admin-api
+// Start the API with REDIS_HOST=127.0.0.1 REDIS_PORT=6390 (nothing there) so the test never writes
+// sign-in counters to a shared Redis; the guards fail open, so sign-ins just take ~1.5s longer.
 // (the server needs the same ADMIN_GOOGLE_TEST_MODE=e2e: it then accepts `e2e:<email>:<googleId>`
 // as a Google credential, and only outside production).
 
@@ -151,6 +153,43 @@ async function main() {
   assert.equal(copy.isActive, false);
   expect(await call("DELETE", `/admin/plans/${copy.id}`, superToken), 200, "delete unused copy");
   expect(await call("PATCH", `/admin/plans/${String(trial._id)}/status`, superToken, { isActive: false }), 409, "trial plan can't be archived");
+
+  // ── Feature catalog: built-in features, new ones (coming soon), plans checked against it ──
+  const features = expect(await call("GET", "/admin/features", superToken), 200, "feature catalog");
+  assert.equal(features.docs.filter((f: any) => f.isSystem).length, 7, "the 7 built-in features are there");
+  assert.deepEqual(features.docs.find((f: any) => f.key === "CHATBOTS").usedBy.plans, ["Pro"]);
+  expect(await call("POST", "/admin/features", supportToken, { key: "x_y", label: "X" }), 403, "support can't add features");
+  expect(await call("POST", "/admin/features", superToken, { key: "9bad", label: "Bad" }), 400, "bad feature key");
+  const ga = expect(await call("POST", "/admin/features", superToken, { key: "google_analytics", label: "Google Analytics", group: "google", sortOrder: 80 }), 201, "add a feature").doc;
+  assert.equal(ga.key, "GOOGLE_ANALYTICS");
+  assert.equal(ga.status, "coming_soon", "new features start as coming soon");
+  assert.equal(ga.enforced, false, "nothing in the CRM checks it yet");
+  expect(await call("POST", "/admin/features", superToken, { key: "GOOGLE_ANALYTICS", label: "Again" }), 409, "duplicate feature key");
+  const catalogDoc = expect(await call("GET", "/admin/plans/catalog", superToken), 200, "plan catalog").doc;
+  assert.ok(catalogDoc.features.some((f: any) => f.key === "GOOGLE_ANALYTICS" && f.group === "google"), "plan editor sees the new feature");
+  expect(await call("PATCH", `/admin/plans/${pro.id}`, superToken, { featureMap: { CHATBOTS: true, MADE_UP: true } }), 400, "unknown feature refused");
+  expect(await call("PATCH", `/admin/plans/${pro.id}`, superToken, { featureMap: { CHATBOTS: true, GOOGLE_ANALYTICS: true } }), 200, "plan includes the new feature");
+  expect(await call("DELETE", `/admin/features/${ga.id}`, superToken), 409, "a feature in use can't be deleted");
+  const chatbotsId = features.docs.find((f: any) => f.key === "CHATBOTS").id;
+  expect(await call("PATCH", `/admin/features/${chatbotsId}`, superToken, { status: "retired" }), 400, "built-in features stay live");
+  expect(await call("DELETE", `/admin/features/${chatbotsId}`, superToken), 409, "built-in features can't be deleted");
+
+  // ── Public plan cards (website + CRM pricing page): public, non-trial, in sort order ──
+  expect(await call("PATCH", `/admin/plans/${pro.id}`, superToken, { sortOrder: 10 }), 200, "order Pro second");
+  const cheap = expect(await call("POST", "/admin/plans", superToken, { code: "starter", name: "Starter", isPublic: true, sortOrder: 5, price: { monthly: 999, annually: 9990 }, limits: { teamMembers: 2 } }), 201, "second public plan").doc;
+  const feed = expect(await call("GET", "/public/plans"), 200, "public plans, no sign-in").doc;
+  assert.deepEqual(feed.plans.map((p: any) => p.code), ["starter", "pro"], "sorted by the admin's sort order");
+  const proCard = feed.plans.find((p: any) => p.code === "pro");
+  assert.equal(proCard.yearlySavingPercent, 17);
+  assert.ok(proCard.limits.some((l: any) => l.text === "Unlimited leads per month"));
+  assert.deepEqual(proCard.features.find((f: any) => f.key === "GOOGLE_ANALYTICS"), { key: "GOOGLE_ANALYTICS", label: "Google Analytics", group: "google", included: true, comingSoon: true });
+  assert.ok(!feed.plans.some((p: any) => p.code === "trial"), "the trial plan isn't listed");
+  assert.ok(feed.groups.some((g: any) => g.key === "google"));
+  expect(await call("PATCH", `/admin/features/${ga.id}`, superToken, { status: "retired" }), 200, "retire a feature");
+  expect(await call("PATCH", `/admin/plans/${pro.id}`, superToken, { featureMap: { CHATBOTS: true, GOOGLE_ANALYTICS: true } }), 400, "a retired feature can't be switched on");
+  assert.ok(!expect(await call("GET", "/public/plans"), 200, "public plans").doc.features.some((f: any) => f.key === "GOOGLE_ANALYTICS"), "retired features leave the pricing pages");
+  expect(await call("PATCH", `/admin/plans/${pro.id}`, superToken, { featureMap: { CHATBOTS: true } }), 200, "back to the old features");
+  expect(await call("PATCH", `/admin/plans/${cheap.id}/status`, superToken, { isActive: false }), 200, "archive the second plan");
 
   const seat = expect(await call("POST", "/admin/addons", superToken, { code: "seat", name: "Extra seat", unitLabel: "per user", price: { monthly: 299, yearly: 2990 }, limitIncrements: { teamMembers: 1 } }), 201, "create add-on").doc;
   assert.equal(seat.code, "SEAT");

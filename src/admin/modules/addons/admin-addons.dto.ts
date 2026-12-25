@@ -2,9 +2,7 @@ import { z } from "zod";
 
 import { ADDON_TYPE } from "../../../shared/billing/billing.constants.js";
 import { fields } from "../../core/admin-http.js";
-import { PLAN_CATALOG, limitsSchema } from "../plans/admin-plans.dto.js";
-
-const featureKeys = PLAN_CATALOG.features.map((f) => f.key) as [string, ...string[]];
+import { featureKeyString, limitsSchema } from "../plans/admin-plans.dto.js";
 
 // No defaults here: an edit only touches what it sends (zod applies defaults even in .partial()).
 const addonFields = {
@@ -17,7 +15,7 @@ const addonFields = {
   /** Each unit raises these plan limits, e.g. { teamMembers: 1 } for an extra seat. */
   limitIncrements: limitsSchema,
   /** Each unit switches these features on. */
-  featureGrants: z.array(z.enum(featureKeys)).max(10),
+  featureGrants: z.array(featureKeyString).max(10),
   isActive: z.boolean(),
   sortOrder: z.coerce.number().int().min(0).max(1000),
 };

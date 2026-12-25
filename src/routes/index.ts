@@ -1,6 +1,7 @@
 import { InvitationRouter } from "./invitation.routes.js";
 import { AccountRouter } from "./account.routes.js";
 import { PublicFormRouter } from "./public-form.routes.js";
+import { PublicPlansRouter } from "./public-plans.routes.js";
 import { ChatBotRouter } from "./chat-bot.routes.js";
 import { UserRouter } from "./user.routes.js";
 import { Router } from "express";
@@ -150,6 +151,7 @@ export class AppRoutes {
     this.router.use("/public/forms", new PublicFormRouter().getRouter());
     this.router.use("/careers", new CareersRouter().getRouter());
     this.router.use("/public/careers", new PublicCareersRouter().getRouter());
+    this.router.use("/public/plans", new PublicPlansRouter().getRouter());
     this.router.use("/invitations", new InvitationRouter().getRouter());
   }
 

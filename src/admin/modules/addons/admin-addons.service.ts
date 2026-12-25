@@ -2,6 +2,7 @@ import type { z } from "zod";
 
 import { BillingAddon } from "../../../shared/billing/models/addon.model.js";
 import { HttpError } from "../../../utils/http.error.js";
+import { assertFeatureKeys } from "../../../shared/billing/services/feature-catalog.service.js";
 import { audit, diff } from "../../core/admin-audit.js";
 import type { AdminActor } from "../../core/admin-http.js";
 import type { createAddonSchema, updateAddonSchema } from "./admin-addons.dto.js";
@@ -47,6 +48,7 @@ export const adminAddonsService = {
 
   async create(actor: AdminActor, input: z.output<typeof createAddonSchema>) {
     await assertCodeFree(input.code);
+    await assertFeatureKeys(input.featureGrants, "featureGrants");
     const addon = await BillingAddon.create({ ...input, createdBy: actor.id, updatedBy: actor.id });
     await audit(actor, { action: "addon.create", targetType: "addon", targetId: String(addon._id), targetLabel: addon.name, summary: `Created add-on ${addon.name}`, after: serializeAddon(addon) });
     return serializeAddon(addon);
@@ -56,6 +58,7 @@ export const adminAddonsService = {
     const addon = await findAddon(id);
     const before = serializeAddon(addon);
     if (input.code && input.code !== addon.code) await assertCodeFree(input.code, id);
+    await assertFeatureKeys(input.featureGrants, "featureGrants");
     for (const [key, value] of Object.entries(input)) if (value !== undefined) addon.set(key, value);
     addon.set("updatedBy", actor.id);
     addon.markModified("limitIncrements");

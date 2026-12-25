@@ -65,6 +65,29 @@ Shared with the client app (also used by the Razorpay webhook): `src/shared/bill
 - Local end-to-end check (`npm run test:admin-api`): `ADMIN_GOOGLE_TEST_MODE=e2e` lets the server
   accept `e2e:<email>:<googleId>` as a credential. It is ignored in production.
 
+## Feature catalog and pricing pages
+
+Features plans can include live in `planfeatures` (Billing › Features; `/features`). Each has an
+UPPER_SNAKE key that never changes, a label, a group (Core, Messaging, Marketing, AI, Google, Meta,
+Calling & telephony, Integrations), a status (live, coming soon, retired) and "show on pricing".
+The 7 built-in features (`FEATURE` in `constants/subscription.constant.ts`) are inserted on start and
+can't be deleted or retired.
+
+**Adding a new integration (e.g. Google Analytics, Meta Ads, Exotel):**
+1. Billing › Features › Add: key `GOOGLE_ANALYTICS`, group Google, status *Coming soon*.
+2. Switch it on in the plans that should include it. Pricing pages show it as "Coming soon" right away,
+   so it can be sold before it ships.
+3. When the integration is built, add the key to `FEATURE` and guard its routes with
+   `subscriptionService.checkFeature(organizationId, FEATURE.GOOGLE_ANALYTICS)`. Then set the
+   feature to *Live*. (Until code checks a key, `enforced` is false: it changes what's listed only.)
+4. Retire a feature to hide it from pricing and stop new plans using it; plans that have it keep it.
+
+`GET /api/public/plans` (no sign-in, `shared/billing/services/public-plans.service.ts`) gives the plan
+cards: active, public, non-trial plans by sort order then price, with `features` (included / coming
+soon), `limits` in words, `highlights` (the plan's own bullets) and `yearlySavingPercent`. The CRM's
+`GET /api/subscription/plans` adds the same `featureList` / `limitList`. A new plan shows up on the
+website and in the CRM within a couple of minutes, with no code change.
+
 ## Free plans (test and complimentary accounts)
 
 `PUT /clients/:id/subscription/complimentary` `{ kind: "test" | "complimentary", planId, until: date | null, reason }`

@@ -9,6 +9,7 @@ import http from "http";
 import { setupSwagger } from "./docs/swagger.js";
 import logger from "./utils/logger.js";
 import { seedPermissions } from "./scripts/seed/seedPermissions.js";
+import { ensureSystemFeatures } from "./shared/billing/services/feature-catalog.service.js";
 // import { seedPlans } from "./scripts/seed/seedPlan.js";
 
 export class App {
@@ -85,6 +86,8 @@ export class App {
     } catch (error) {
       logger.error("Permission catalog sync failed at startup; continuing", { error: error instanceof Error ? error.message : String(error) });
     }
+    // Built-in plan features (insert only; edits made in the admin are kept).
+    await ensureSystemFeatures().catch((error) => logger.error("Feature catalog sync failed at startup; continuing", { error: error instanceof Error ? error.message : String(error) }));
     // seedPlans()
     server.listen(port, () => {
       logger.info(`Server is running on port ${port}`);

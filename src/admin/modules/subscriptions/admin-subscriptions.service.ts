@@ -14,6 +14,7 @@ import type { Quote } from "../../../shared/billing/pricing/pricing.js";
 import { quote } from "../../../shared/billing/services/quote.service.js";
 import { SUBSCRIPTION_EVENT_ADMIN, applySubscriptionTerms } from "../../../shared/billing/services/subscription-terms.service.js";
 import { HttpError } from "../../../utils/http.error.js";
+import { assertFeatureKeys } from "../../../shared/billing/services/feature-catalog.service.js";
 import { addDaysUtc } from "../../../utils/subscription-date.util.js";
 import { audit, diff } from "../../core/admin-audit.js";
 import { escapeRegex, pagination, type AdminActor } from "../../core/admin-http.js";
@@ -99,6 +100,7 @@ export const adminSubscriptionsService = {
 
   async createForClient(actor: AdminActor, organizationId: string, input: z.output<typeof createSubscriptionSchema>) {
     const org = await findOrg(organizationId);
+    await assertFeatureKeys(input.featureOverrides, "featureOverrides");
     const result = await quote({ ...input, organizationId });
     if (!result.plan || !result.period) throw HttpError.badRequest("Pick a plan.", [{ field: "planId", message: "Pick a plan." }], "PLAN_REQUIRED");
 
@@ -313,6 +315,7 @@ export const adminSubscriptionsService = {
   async updateTerms(actor: AdminActor, organizationId: string, input: z.output<typeof termsSchema>) {
     const org = await findOrg(organizationId);
     const sub = await findSubscription(organizationId);
+    await assertFeatureKeys(input.featureOverrides, "featureOverrides");
     const before = subSnapshot(sub);
     if (input.customPrice !== undefined) sub.customPrice = input.customPrice;
     if (input.limitOverrides !== undefined) sub.limitOverrides = input.limitOverrides as Record<string, number>;

@@ -1,10 +1,14 @@
+import { FEATURE_GROUPS } from "../../../shared/billing/models/plan-feature.model.js";
+import { listFeatures } from "../../../shared/billing/services/feature-catalog.service.js";
 import { actorOf, adminRoute, objectId, ok, parse } from "../../core/admin-http.js";
 import { PLAN_CATALOG, createPlanSchema, planListSchema, planStatusSchema, updatePlanSchema } from "./admin-plans.dto.js";
 import { adminPlansService } from "./admin-plans.service.js";
 
 export const adminPlansController = {
   catalog: adminRoute("plans.catalog", async (req, res) => {
-    ok(req, res, "Plan options", { doc: PLAN_CATALOG });
+    // Features come from the catalog (Billing › Features); retired ones are left out of new choices.
+    const features = (await listFeatures()).filter((f) => f.status !== "retired");
+    ok(req, res, "Plan options", { doc: { features, limits: PLAN_CATALOG.limits, groups: FEATURE_GROUPS } });
   }),
   list: adminRoute("plans.list", async (req, res) => {
     ok(req, res, "Plans", await adminPlansService.list(parse(planListSchema, req.query)));

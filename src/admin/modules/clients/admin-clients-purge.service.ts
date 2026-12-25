@@ -42,6 +42,7 @@ const KEEP = new Set([
   "billingproviderevents",
   "billingaddons",
   "billingcoupons",
+  "planfeatures",
   "plans",
   "permissions",
   "adminauditlogs",

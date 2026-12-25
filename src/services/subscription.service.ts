@@ -1,3 +1,5 @@
+import { listFeatures, type CatalogFeature } from "../shared/billing/services/feature-catalog.service.js";
+import { featureLinesFor, limitLinesFor, yearlySaving } from "../shared/billing/services/public-plans.service.js";
 import crypto from "crypto";
 import { ClientSession } from "mongoose";
 import { HttpError } from "../utils/http.error.js";
@@ -594,8 +596,8 @@ export class SubscriptionService {
   }
 
   async getPublicPlans() {
-    const plans = await this.subscriptionRepository.findPublicPlans();
-    return plans.map((plan) => this.serializePlan(plan));
+    const [plans, catalog] = await Promise.all([this.subscriptionRepository.findPublicPlans(), listFeatures()]);
+    return plans.map((plan) => this.serializePlan(plan, catalog));
   }
 
   async checkout(
@@ -1194,7 +1196,7 @@ export class SubscriptionService {
     };
   }
 
-  private serializePlan(plan: any) {
+  private serializePlan(plan: any, catalog?: CatalogFeature[]) {
     const limits = this.normalizeLimits(plan);
     return {
       id: String(plan._id),
@@ -1212,6 +1214,11 @@ export class SubscriptionService {
       featureMap: plan.featureMap || {},
       limits,
       isPublic: plan.isPublic,
+      // Same lines as the website's plan cards (GET /api/public/plans).
+      sortOrder: plan.sortOrder ?? 0,
+      yearlySavingPercent: yearlySaving(plan.price?.monthly ?? 0, plan.price?.annually ?? 0),
+      limitList: limitLinesFor(plan),
+      ...(catalog ? { featureList: featureLinesFor(plan, catalog) } : {}),
     };
   }
 
