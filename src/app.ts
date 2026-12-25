@@ -77,8 +77,14 @@ export class App {
     const server = http.createServer(this.app);
     createWebSocketServer(server);
     // configureNumber()
-    // Idempotent upsert of permission catalog keys (does not grant to roles).
-    await seedPermissions();
+    // Idempotent upsert of permission catalog keys (does not grant to roles). A failure (e.g. the
+    // database is slow to answer) is logged and the server still starts, instead of never
+    // listening and leaving every request refused.
+    try {
+      await seedPermissions();
+    } catch (error) {
+      logger.error("Permission catalog sync failed at startup; continuing", { error: error instanceof Error ? error.message : String(error) });
+    }
     // seedPlans()
     server.listen(port, () => {
       logger.info(`Server is running on port ${port}`);
