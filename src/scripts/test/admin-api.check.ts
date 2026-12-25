@@ -185,10 +185,12 @@ async function main() {
   assert.deepEqual(proCard.features.find((f: any) => f.key === "GOOGLE_ANALYTICS"), { key: "GOOGLE_ANALYTICS", label: "Google Analytics", group: "google", included: true, comingSoon: true });
   assert.ok(!feed.plans.some((p: any) => p.code === "trial"), "the trial plan isn't listed");
   assert.ok(feed.groups.some((g: any) => g.key === "google"));
+  expect(await call("PATCH", `/admin/plans/${cheap.id}`, superToken, { featureMap: { GOOGLE_ANALYTICS: true } }), 200, "Starter includes it too");
+  expect(await call("PATCH", `/admin/plans/${pro.id}`, superToken, { featureMap: { CHATBOTS: true } }), 200, "Pro drops it");
   expect(await call("PATCH", `/admin/features/${ga.id}`, superToken, { status: "retired" }), 200, "retire a feature");
   expect(await call("PATCH", `/admin/plans/${pro.id}`, superToken, { featureMap: { CHATBOTS: true, GOOGLE_ANALYTICS: true } }), 400, "a retired feature can't be switched on");
+  expect(await call("PATCH", `/admin/plans/${cheap.id}`, superToken, { description: "Small teams", featureMap: { GOOGLE_ANALYTICS: true } }), 200, "a plan that has a retired feature keeps it and still saves");
   assert.ok(!expect(await call("GET", "/public/plans"), 200, "public plans").doc.features.some((f: any) => f.key === "GOOGLE_ANALYTICS"), "retired features leave the pricing pages");
-  expect(await call("PATCH", `/admin/plans/${pro.id}`, superToken, { featureMap: { CHATBOTS: true } }), 200, "back to the old features");
   expect(await call("PATCH", `/admin/plans/${cheap.id}/status`, superToken, { isActive: false }), 200, "archive the second plan");
 
   const seat = expect(await call("POST", "/admin/addons", superToken, { code: "seat", name: "Extra seat", unitLabel: "per user", price: { monthly: 299, yearly: 2990 }, limitIncrements: { teamMembers: 1 } }), 201, "create add-on").doc;

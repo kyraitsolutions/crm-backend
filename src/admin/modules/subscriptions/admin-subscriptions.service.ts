@@ -315,7 +315,7 @@ export const adminSubscriptionsService = {
   async updateTerms(actor: AdminActor, organizationId: string, input: z.output<typeof termsSchema>) {
     const org = await findOrg(organizationId);
     const sub = await findSubscription(organizationId);
-    await assertFeatureKeys(input.featureOverrides, "featureOverrides");
+    await assertFeatureKeys(input.featureOverrides, "featureOverrides", sub.featureOverrides as Record<string, boolean>);
     const before = subSnapshot(sub);
     if (input.customPrice !== undefined) sub.customPrice = input.customPrice;
     if (input.limitOverrides !== undefined) sub.limitOverrides = input.limitOverrides as Record<string, number>;

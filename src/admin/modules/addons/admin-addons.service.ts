@@ -58,7 +58,7 @@ export const adminAddonsService = {
     const addon = await findAddon(id);
     const before = serializeAddon(addon);
     if (input.code && input.code !== addon.code) await assertCodeFree(input.code, id);
-    await assertFeatureKeys(input.featureGrants, "featureGrants");
+    await assertFeatureKeys(input.featureGrants, "featureGrants", addon.featureGrants);
     for (const [key, value] of Object.entries(input)) if (value !== undefined) addon.set(key, value);
     addon.set("updatedBy", actor.id);
     addon.markModified("limitIncrements");

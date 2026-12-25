@@ -122,7 +122,7 @@ export const adminPlansService = {
       throw HttpError.badRequest("This plan's code is used by the server and can't change.", [{ field: "code", message: "Built-in plan code." }], "PLAN_SYSTEM_CODE");
     }
     await assertUnique(input.code !== plan.code ? input.code : undefined, input.name !== plan.name ? input.name : undefined, id);
-    await assertFeatureKeys(input.featureMap, "featureMap");
+    await assertFeatureKeys(input.featureMap, "featureMap", plan.featureMap as Record<string, boolean>);
     const isTrial = input.isTrial ?? plan.isTrial;
     const isPublic = input.isPublic ?? plan.isPublic;
     if (isTrial && isPublic) {

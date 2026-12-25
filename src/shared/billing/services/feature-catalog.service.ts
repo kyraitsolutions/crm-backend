@@ -98,19 +98,22 @@ export async function listFeatures(): Promise<CatalogFeature[]> {
 }
 
 /**
- * Refuse feature keys that aren't in the catalog, and switching on a retired one.
- * `field` names the request field for the error ("featureMap", "featureGrants"…).
+ * Refuse feature keys that aren't in the catalog, and switching on a retired one. `already` is what
+ * the record has today: a retired feature it already has may stay on (retiring never takes a feature
+ * away from a plan or client). `field` names the request field for the error ("featureMap"…).
  */
-export async function assertFeatureKeys(map: Record<string, boolean> | string[] | undefined, field: string): Promise<void> {
+export async function assertFeatureKeys(map: Record<string, boolean> | string[] | undefined, field: string, already?: Record<string, boolean> | string[] | null): Promise<void> {
   if (!map) return;
   const on = Array.isArray(map) ? new Map(map.map((k) => [k, true])) : new Map(Object.entries(map));
   if (!on.size) return;
   const byKey = new Map((await listFeatures()).map((f) => [f.key, f]));
+  const had = new Set(Array.isArray(already) ? already : Object.entries(already || {}).filter(([, v]) => v).map(([k]) => k));
   const errors: { field: string; message: string }[] = [];
   for (const [key, value] of on) {
     const feature = byKey.get(key);
-    if (!feature) errors.push({ field: `${field}.${key}`, message: `"${key}" isn't in the feature catalog.` });
-    else if (feature.status === "retired" && value) errors.push({ field: `${field}.${key}`, message: `${feature.label} is retired and can't be switched on.` });
+    if (!feature) {
+      if (!had.has(key)) errors.push({ field: `${field}.${key}`, message: `"${key}" isn't in the feature catalog.` });
+    } else if (feature.status === "retired" && value && !had.has(key)) errors.push({ field: `${field}.${key}`, message: `${feature.label} is retired and can't be switched on.` });
   }
   if (errors.length) throw HttpError.badRequest("Some features aren't available.", errors, "FEATURE_UNKNOWN");
 }
