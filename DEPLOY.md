@@ -236,6 +236,10 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
   `media.sticker`, `media.video.caption`, `media.document.caption`, `media.audio.voice`; new message
   types `unsupported` (and stickers / contacts now save). Only messages arriving after the deploy
   have them.
+- **Free-trial card on the website** (`fix/careers-hiring`): no migration. The trial plan can now be
+  made Public in the admin (Billing › Plans › trial › Visibility); `GET /api/public/plans` then
+  includes it with `trial: { days }` and the website shows a "Free for N days" card leading to
+  sign-up. The CRM's own plan list and checkout still never offer the trial.
 - **Careers & hiring** (`fix/careers-hiring`): no migration. New admin API `/api/admin/careers` and
   `/api/admin/clients/:id/careers` (permissions `clients.view` / `clients.edit`). `GET /careers/:id/enabled`
   now also returns `websiteEnabled` and `linkedinAllowed` (old frontend reads only `enabled`). A workspace

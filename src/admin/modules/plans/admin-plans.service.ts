@@ -100,9 +100,6 @@ export const adminPlansService = {
   async create(actor: AdminActor, input: z.output<typeof createPlanSchema>) {
     await assertUnique(input.code, input.name);
     await assertFeatureKeys(input.featureMap, "featureMap");
-    if (input.isTrial && input.isPublic) {
-      throw HttpError.badRequest("A trial plan can't be on the pricing page.", [{ field: "isPublic", message: "Trial plans stay private." }], "PLAN_INVALID");
-    }
     const plan = await Plan.create({
       ...input,
       period: "month",
@@ -123,12 +120,6 @@ export const adminPlansService = {
     }
     await assertUnique(input.code !== plan.code ? input.code : undefined, input.name !== plan.name ? input.name : undefined, id);
     await assertFeatureKeys(input.featureMap, "featureMap", plan.featureMap as Record<string, boolean>);
-    const isTrial = input.isTrial ?? plan.isTrial;
-    const isPublic = input.isPublic ?? plan.isPublic;
-    if (isTrial && isPublic) {
-      throw HttpError.badRequest("A trial plan can't be on the pricing page.", [{ field: "isPublic", message: "Trial plans stay private." }], "PLAN_INVALID");
-    }
-
     const { limits, featureMap, price, ...rest } = input;
     for (const [key, value] of Object.entries(rest)) {
       if (value !== undefined) plan.set(key, value);

@@ -3,9 +3,10 @@ import { FEATURE_GROUPS } from "../models/plan-feature.model.js";
 import { BillingAddon } from "../models/addon.model.js";
 import { LIMIT_CATALOG, listFeatures, type CatalogFeature } from "./feature-catalog.service.js";
 
-// Plan cards for every pricing page: the marketing website (GET /api/public/plans, no sign-in) and
-// the CRM's own pricing page. One source: active, public, non-trial plans in the admin's order
-// (Plans › sort order, then price), with the catalog's features and the plan's limits in words.
+// Plan cards for the marketing website (GET /api/public/plans, no sign-in): active, public plans in
+// the admin's order (Plans › sort order, then price), with the catalog's features and the plan's
+// limits in words. A public trial plan comes back with `trial: { days }`: the website shows it as a
+// "free trial" card that leads to sign-up. (The CRM's own plan list never includes the trial.)
 // Add or edit a plan in the admin and every pricing page shows it within a few minutes.
 
 const nf = new Intl.NumberFormat("en-IN");
@@ -42,7 +43,7 @@ export function yearlySaving(monthly: number, annually: number) {
   return Math.max(0, Math.round((1 - annually / (monthly * 12)) * 100));
 }
 
-export const PUBLIC_PLAN_QUERY = { isActive: { $ne: false }, isPublic: { $ne: false }, isTrial: { $ne: true } };
+export const PUBLIC_PLAN_QUERY = { isActive: { $ne: false }, isPublic: { $ne: false } };
 export const PUBLIC_PLAN_SORT = { sortOrder: 1, "price.monthly": 1, createdAt: 1 } as const;
 
 const CACHE_MS = 60_000;
@@ -67,7 +68,9 @@ export async function publicPlanCards() {
         name: plan.name,
         description: plan.description || "",
         featured: Boolean(plan.featured),
-        button: plan.button || (monthly === 0 ? "Start free" : "Get started"),
+        button: plan.button || (plan.isTrial ? "Start free trial" : monthly === 0 ? "Start free" : "Get started"),
+        /** A free trial (sign-up), not something to buy: no price, "N days free". */
+        trial: plan.isTrial ? { days: plan.trialDays || 14 } : null,
         price: { monthly, annually, annualPerMonth: annually ? Math.round(annually / 12) : 0 },
         yearlySavingPercent: yearlySaving(monthly, annually),
         pricesIncludeTax: plan.pricesIncludeTax !== false,
