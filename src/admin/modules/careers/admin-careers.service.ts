@@ -140,6 +140,6 @@ export const adminCareersService = {
         return { ...row(account as never, s, counts), clientId: org ? String(org._id) : null, clientName: (org as { name?: string } | undefined)?.name || "" };
       })
       .filter(Boolean);
-    return { docs, ...pagination(query.page, query.limit, total, docs.length), linkedinConfigured: linkedinConfig.configured };
+    return { docs, pagination: pagination(query.page, query.limit, total, docs.length), linkedinConfigured: linkedinConfig.configured };
   },
 };
