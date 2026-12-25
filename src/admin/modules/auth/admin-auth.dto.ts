@@ -7,6 +7,24 @@ export const googleSignInSchema = z.object({
   credential: z.string().trim().min(10, "Google didn't send a sign-in. Try again.").max(4096),
 });
 
+export const loginSchema = z.object({
+  email: fields.email,
+  password: z.string().min(1, "Enter your password.").max(128),
+});
+
+export const forgotPasswordSchema = z.object({ email: fields.email });
+
+export const resetPasswordSchema = z.object({
+  token: z.string().trim().min(20, "This link isn't complete.").max(200),
+  password: fields.password,
+});
+
+/** Set a first password (Google-only admins) or change it (currentPassword then required). */
+export const setPasswordSchema = z.object({
+  currentPassword: z.string().max(128).optional(),
+  newPassword: fields.password,
+});
+
 export const updateMeSchema = z.object({
   name: fields.name.optional(),
   phone: fields.phone,

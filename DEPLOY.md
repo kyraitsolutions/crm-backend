@@ -60,9 +60,9 @@ Everything below is on the `fix/*` branches and **not yet done on production** (
 | `WHATSAPP_MARKETING_RATE`, `WHATSAPP_RATE_CURRENCY` | Optional (default 0.78, INR) | Cost estimate on WhatsApp campaigns (Meta's marketing price per delivered message); update when Meta changes prices | `fix/whatsapp-campaigns` |
 | `ADMIN_JWT_SECRET` | **Required for the admin dashboard** | Long random value (e.g. `openssl rand -hex 48`) that signs Kyra admin sessions. **Different from `JWT_SECRET`.** Changing it signs every admin out. Without it, admin sign-in answers 503 in production | `fix/admin-dashboard` |
 | `ADMIN_FRONTEND_URL` | **Required for the admin dashboard** | Where the admin dashboard runs, e.g. `https://admin.kyraitsolutions.com`; invite emails link there. Add it to `CORS_ORIGINS` too | `fix/admin-dashboard` |
-| `GOOGLE_CLIENT_ID` (already set for the CRM) | **Required for the admin dashboard** | Admins sign in with Google only, through the same OAuth client as the CRM: no new key. Without it, admin sign-in answers 503 | `fix/admin-dashboard` |
+| `GOOGLE_CLIENT_ID` (already set for the CRM) | **Required for the admin dashboard** | Admins sign in with Google (same OAuth client as the CRM: no new key) or with email + password. Without it, the Google button is off (passwords still work) | `fix/admin-dashboard` |
 | `ADMIN_ALLOWED_EMAIL_DOMAINS` | Optional (default `kyraitsolutions.com`) | Only these email domains can be invited as admins (comma-separated) | `fix/admin-dashboard` |
-| `ADMIN_JWT_EXPIRES_IN`, `ADMIN_LOGIN_WINDOW_SECONDS`, `ADMIN_INVITE_TTL_HOURS` | Optional (12h, 900, 168) | Admin session length, failed sign-in window, days an invited person has for their first sign-in | `fix/admin-dashboard` |
+| `ADMIN_JWT_EXPIRES_IN`, `ADMIN_LOGIN_WINDOW_SECONDS`, `ADMIN_LOGIN_MAX_FAILURES`, `ADMIN_INVITE_TTL_HOURS`, `ADMIN_RESET_TTL_MINUTES` | Optional (12h, 900, 5, 168, 30) | Admin session length, failed sign-in window and wrong passwords allowed in it, hours an invited person has for their first sign-in, minutes a password-reset link works | `fix/admin-dashboard` |
 | `BILLING_GSTIN`, `BILLING_PAN` | **Set before sending real invoices** | Printed on every invoice. Empty = the invoice prints without them | `fix/admin-dashboard` |
 | `BILLING_LEGAL_NAME`, `BILLING_ADDRESS`, `BILLING_STATE`, `BILLING_STATE_CODE`, `BILLING_EMAIL`, `BILLING_PHONE`, `BILLING_WEBSITE`, `BILLING_SAC_CODE`, `BILLING_INVOICE_PREFIX`, `BILLING_DUE_DAYS`, `BILLING_INVOICE_FOOTER` | Optional (Kyra's details; state Uttar Pradesh / 09; SAC 998314; prefix KYRA; 7 days) | Seller block and numbering on invoices. `BILLING_STATE` decides CGST+SGST (same state) vs IGST. Confirm the SAC code with your CA. Don't change the prefix mid-year | `fix/admin-dashboard` |
 
@@ -105,14 +105,16 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
      SES is out of the sandbox).
 
 - [ ] **First Kyra admin** (`fix/admin-dashboard`). Creates `support@kyraitsolutions.com` as an
-  active super admin. There are no passwords: open the dashboard and choose **Sign in with Google**
-  with that account (kyraitsolutions.com is on Google Workspace). The first sign-in ties the admin
-  to that Google account.
+  active super admin. Sign in with **Sign in with Google** using that account (kyraitsolutions.com
+  is on Google Workspace; the first sign-in ties the admin to it), or with email + password if you
+  add `--set-password` (it prints a generated password once, or uses `ADMIN_BOOTSTRAP_PASSWORD`).
   ```bash
-  npm run admin:bootstrap                 # dry run: shows the database and what it would do
-  npm run admin:bootstrap -- --apply      # create it
+  npm run admin:bootstrap                                  # dry run: shows the database and what it would do
+  npm run admin:bootstrap -- --apply                       # create it (Google sign-in)
+  npm run admin:bootstrap -- --set-password --apply        # create it, or give the existing admin a password
   ```
-  Everyone else is then added from the dashboard's **Kyra team** page and signs in with Google. New collections
+  Everyone else is then added from the dashboard's **Kyra team** page, joins with Google, and can
+  add a password from Profile. New collections
   (`adminusers`, `adminauditlogs`, `invoices`, `invoicecounters`, `billingaddons`,
   `billingcoupons`) and their indexes are created on first use; existing data isn't changed.
 

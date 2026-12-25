@@ -23,7 +23,7 @@ src/admin/
     admin-user.model.ts      Kyra team members (separate from client `users`)
     admin-audit-log.model.ts who changed what, before / after
   modules/<feature>/         admin-<feature>.routes.ts | .controller.ts | .service.ts | .dto.ts
-    auth/                    Google sign-in (first sign-in accepts the invite), own profile, sign out everywhere
+    auth/                    Google or password sign-in (first Google sign-in accepts the invite), password reset, own profile, sign out everywhere
     team/                    invite Kyra members, roles, switch off
     clients/                 client companies: list, detail, edit company + owner, reset link
     plans/                   plan catalog (price, features, limits, public / private)
@@ -40,10 +40,18 @@ Shared with the client app (also used by the Razorpay webhook): `src/shared/bill
 
 ## Sign-in and roles
 
-- **Google only, no passwords.** The dashboard's "Sign in with Google" button returns a Google ID
+- **Google, or email + password.** The dashboard's "Sign in with Google" button returns a Google ID
   token; `POST /api/admin/auth/google` checks it (`admin-google.ts`: signature, expiry, our client
-  ID, verified email) and answers with an admin session.
-- Being on the team is the permission; Google only proves who is signing in. The email must be in
+  ID, verified email) and answers with an admin session. `POST /api/admin/auth/login` takes email +
+  password (bcrypt; same "Email or password is incorrect." for every failure; `ADMIN_LOGIN_MAX_FAILURES`
+  wrong tries per email per `ADMIN_LOGIN_WINDOW_SECONDS`).
+- Passwords are optional per admin: add or change one from Profile (`POST /auth/password`; the
+  current one is needed only to change it), or with `npm run admin:bootstrap -- --set-password`.
+  Forgot password (`/auth/password/forgot` → email link `…/reset-password#token=`, one use,
+  `ADMIN_RESET_TTL_MINUTES`) works for any active admin. Setting, changing or resetting a password
+  signs out every other session. Outside production, when the email can't be sent, the forgot
+  answer carries `devLink` so the flow can be tested.
+- Being on the team is the permission; Google or the password only proves who is signing in. The email must be in
   `ADMIN_ALLOWED_EMAIL_DOMAINS` (default `kyraitsolutions.com`) **and** already be an admin.
 - No public sign-up. The first super admin is created with `npm run admin:bootstrap` (dry run;
   add `--apply`), active straight away.
@@ -52,7 +60,8 @@ Shared with the client app (also used by the Razorpay webhook): `src/shared/bill
 - The first sign-in ties the admin to that Google account (`googleId`); a different Google account
   with the same email is refused.
 - Admin tokens are signed with `ADMIN_JWT_SECRET`, not the client `JWT_SECRET`: a client token
-  never opens `/api/admin`. A role change, switch-off or "sign out everywhere" ends older sessions.
+  never opens `/api/admin`. A password change, role change, switch-off or "sign out everywhere" ends
+  older sessions. A new member joins with Google first (an invited admin can't use a password).
 - Local end-to-end check (`npm run test:admin-api`): `ADMIN_GOOGLE_TEST_MODE=e2e` lets the server
   accept `e2e:<email>:<googleId>` as a credential. It is ignored in production.
 

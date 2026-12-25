@@ -4,7 +4,7 @@ import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 
 // End-to-end check of the Kyra admin API against a running server and a LOCAL database:
-// sign-in, team, roles, clients, plans, add-ons, offers, the calculator, subscriptions,
+// sign-in (Google and password), team, roles, clients, plans, add-ons, offers, the calculator, subscriptions,
 // invoices (issue, pay, cancel), the Razorpay webhook, audit log and dashboard.
 //
 // It wipes and seeds its own database, so it refuses to run on anything but localhost.
@@ -82,9 +82,38 @@ async function main() {
   assert.ok(accepted.permissions.includes("team.manage"));
   superToken = expect(await call("POST", "/admin/auth/google", undefined, google("SUPPORT@kyraitsolutions.com", "g-support")), 200, "sign in again").token;
   expect(await call("POST", "/admin/auth/google", undefined, google("support@kyraitsolutions.com", "g-someone-else")), 403, "email tied to its first Google account");
-  expect(await call("POST", "/admin/auth/login", undefined, { email: "support@kyraitsolutions.com", password: "KyraAdmin2026" }), 401, "password sign-in is gone (unknown admin paths need a session)");
   const me = expect(await call("PATCH", "/admin/auth/me", superToken, { phone: "+91 80770 47639", jobTitle: "Founder" }), 200, "update me");
   assert.equal(me.admin.phone, "+91 80770 47639");
+  assert.equal(me.admin.hasPassword, false);
+
+  // ── Password sign-in, alongside Google ──
+  const SUPPORT = "support@kyraitsolutions.com";
+  expect(await call("POST", "/admin/auth/login", undefined, { email: SUPPORT, password: "KyraAdmin2026" }), 401, "no password set yet");
+  expect(await call("POST", "/admin/auth/password", superToken, { newPassword: "short" }), 400, "weak password refused");
+  const withPassword = expect(await call("POST", "/admin/auth/password", superToken, { newPassword: "KyraAdmin2026" }), 200, "add a first password (no current one needed)");
+  assert.equal(withPassword.admin.hasPassword, true);
+  expect(await call("GET", "/admin/auth/me", superToken), 401, "adding a password signs out other sessions");
+  superToken = withPassword.token;
+  expect(await call("POST", "/admin/auth/login", undefined, { email: SUPPORT, password: "WrongPass123" }), 401, "wrong password");
+  expect(await call("POST", "/admin/auth/login", undefined, { email: "nobody@kyraitsolutions.com", password: "KyraAdmin2026" }), 401, "unknown email, same answer");
+  superToken = expect(await call("POST", "/admin/auth/login", undefined, { email: "Support@KyraITSolutions.com", password: "KyraAdmin2026" }), 200, "sign in with password").token;
+  expect(await call("POST", "/admin/auth/password", superToken, { newPassword: "KyraAdmin2027" }), 400, "change needs the current password");
+  expect(await call("POST", "/admin/auth/password", superToken, { currentPassword: "WrongPass123", newPassword: "KyraAdmin2027" }), 400, "wrong current password");
+  superToken = expect(await call("POST", "/admin/auth/password", superToken, { currentPassword: "KyraAdmin2026", newPassword: "KyraAdmin2027" }), 200, "change password").token;
+  const forgot = expect(await call("POST", "/admin/auth/password/forgot", undefined, { email: SUPPORT }), 200, "forgot password");
+  assert.equal(forgot.sent, true);
+  expect(await call("POST", "/admin/auth/password/forgot", undefined, { email: "nobody@kyraitsolutions.com" }), 200, "forgot: same answer for unknown email");
+  if (forgot.devLink) {
+    const resetToken = decodeURIComponent(String(forgot.devLink).split("#token=")[1] || "");
+    const reset = expect(await call("POST", "/admin/auth/password/reset", undefined, { token: resetToken, password: "KyraAdmin2028" }), 200, "reset from the email link");
+    superToken = reset.token;
+    expect(await call("POST", "/admin/auth/password/reset", undefined, { token: resetToken, password: "KyraAdmin2029" }), 410, "reset link works once");
+    expect(await call("POST", "/admin/auth/login", undefined, { email: SUPPORT, password: "KyraAdmin2028" }), 200, "sign in with the reset password");
+  } else {
+    console.log("(reset email was sent, so the reset-link step was skipped)");
+  }
+  expect(await call("POST", "/admin/auth/password/reset", undefined, { token: "x".repeat(43), password: "KyraAdmin2030" }), 410, "made-up reset link");
+  superToken = expect(await call("POST", "/admin/auth/google", undefined, google(SUPPORT, "g-support")), 200, "Google still works with a password set").token;
 
   // ── Team: invite a support member, role limits, guard rails ──
   expect(await call("POST", "/admin/team", superToken, { name: "Outsider", email: "someone@gmail.com", role: "ADMIN" }), 400, "non-Kyra email refused");

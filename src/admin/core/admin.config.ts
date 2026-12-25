@@ -54,11 +54,17 @@ export const adminConfig = {
       .map((domain) => domain.trim().toLowerCase().replace(/^@/, ""))
       .filter(Boolean);
   },
+  get loginMaxFailures(): number {
+    return int("ADMIN_LOGIN_MAX_FAILURES", 5, 1, 50);
+  },
   get loginFailureWindowSeconds(): number {
     return int("ADMIN_LOGIN_WINDOW_SECONDS", 15 * 60, 60, 24 * 3600);
   },
   get inviteTtlHours(): number {
     return int("ADMIN_INVITE_TTL_HOURS", 24 * 7, 1, 24 * 30);
+  },
+  get resetTtlMinutes(): number {
+    return int("ADMIN_RESET_TTL_MINUTES", 30, 5, 24 * 60);
   },
 };
 

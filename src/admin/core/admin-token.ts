@@ -1,11 +1,15 @@
+import crypto from "crypto";
 import jwt from "jsonwebtoken";
 
 import { HttpError } from "../../utils/http.error.js";
 import { adminConfig } from "./admin.config.js";
 
-// Admin session tokens: a JWT with its own secret and audience, so a client CRM token can never
-// open the admin API. `tv` (token version) is bumped on role change, disable and "sign out
-// everywhere", which ends every older session.
+// Admin session tokens and password-reset links.
+// Sessions: a JWT with its own secret and audience, so a client CRM token can never open the
+// admin API. `tv` (token version) is bumped on password change, role change, disable and "sign
+// out everywhere", which ends every older session.
+// Reset links: 32 random bytes; only the SHA-256 is stored, so a database leak can't be turned
+// into working links.
 
 const AUDIENCE = "kyra-admin";
 const ISSUER = "kyra-crm";
@@ -41,3 +45,5 @@ export function verifyAdminToken(token: string): AdminTokenPayload | null {
   }
 }
 
+export const newOneTimeToken = () => crypto.randomBytes(32).toString("base64url");
+export const hashOneTimeToken = (token: string) => crypto.createHash("sha256").update(String(token)).digest("hex");
