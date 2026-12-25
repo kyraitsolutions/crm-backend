@@ -19,6 +19,8 @@ import { GENERAL_APPLICATION, resumeFileName, sendApplicantConfirmation, sendApp
 import { APPLICATION_STAGES, JobApplicationModel, type TApplicationStage } from "./models/job-application.model.js";
 import { CareersSettingsModel } from "./models/careers-settings.model.js";
 import { JobOpeningModel, type TJobOpening } from "./models/job-opening.model.js";
+import { config } from "../../config/index.js";
+import { linkedinStatusDto } from "./linkedin/linkedin.service.js";
 
 // Careers: job openings managed in the dashboard and shown on the workspace's website, and the
 // people who apply. Off by default: Kyra switches it on per workspace (CareersSettings.enabled,
@@ -37,9 +39,28 @@ async function assertEnabled(accountId: string) {
   if (!(await careersEnabledFor(accountId))) throw HttpError.notFound("Careers isn't switched on for this workspace.", undefined, "CAREERS_NOT_ENABLED");
 }
 
-/** Public routes: the workspace must have careers on, or it looks like there's nothing there. */
+/**
+ * Public routes: Kyra must have careers on for the workspace and the workspace must not have
+ * taken its careers page off the website, or it looks like there's nothing there.
+ */
 async function assertPublic(accountId: string) {
-  if (!(await careersEnabledFor(accountId))) throw HttpError.notFound("No openings right now.", undefined, "CAREERS_NOT_ENABLED");
+  if (!isId(accountId)) throw HttpError.notFound("No openings right now.", undefined, "CAREERS_NOT_ENABLED");
+  const live = await CareersSettingsModel.exists({ accountId, enabled: true, websiteEnabled: { $ne: false } });
+  if (!live) throw HttpError.notFound("No openings right now.", undefined, "CAREERS_NOT_ENABLED");
+}
+
+/** What the dashboard needs to show Careers: Kyra's switches and the workspace's own. */
+export async function careersAccessFor(accountId: string) {
+  if (!isId(accountId)) return { enabled: false, websiteEnabled: false, linkedinAllowed: false };
+  const s = await CareersSettingsModel.findOne({ accountId }).select("enabled websiteEnabled linkedinAllowed").lean<{ enabled?: boolean; websiteEnabled?: boolean; linkedinAllowed?: boolean }>();
+  const enabled = Boolean(s?.enabled);
+  return { enabled, websiteEnabled: enabled && s?.websiteEnabled !== false, linkedinAllowed: enabled && s?.linkedinAllowed !== false };
+}
+
+/** The website API of a workspace, for its developer (Careers › Settings › Website). */
+export function publicApiFor(accountId: string) {
+  const base = `${String(config.url.backendUrl || "").replace(/\/+$/, "")}/api/public/careers/${accountId}`;
+  return { jobs: `${base}/jobs`, job: `${base}/jobs/{slug}`, apply: `${base}/apply` };
 }
 
 /** Where applications are emailed: Careers › Settings, or the workspace's own email. */
@@ -95,6 +116,7 @@ export const jobDto = (job: TJobOpening, counts?: { total: number; new: number }
   closesAt: job.closesAt ?? null,
   sortOrder: job.sortOrder,
   publishedAt: job.publishedAt ?? null,
+  linkedinPost: job.linkedinPost?.urn || job.linkedinPost?.url ? { url: job.linkedinPost.url, authorName: job.linkedinPost.authorName, postedAt: job.linkedinPost.postedAt } : null,
   createdAt: (job as { createdAt?: Date }).createdAt ?? null,
   updatedAt: (job as { updatedAt?: Date }).updatedAt ?? null,
   ...(counts ? { applications: counts.total, newApplications: counts.new } : {}),
@@ -102,7 +124,7 @@ export const jobDto = (job: TJobOpening, counts?: { total: number; new: number }
 
 /** What the website shows: no internal fields. */
 const publicJobDto = (job: TJobOpening) => {
-  const { id: _id, status: _s, live: _l, sortOrder: _o, createdAt: _c, updatedAt: _u, publishedAt, ...rest } = jobDto(job);
+  const { id: _id, status: _s, live: _l, sortOrder: _o, createdAt: _c, updatedAt: _u, publishedAt, linkedinPost: _li, ...rest } = jobDto(job);
   return { ...rest, id: job.slug, postedAt: publishedAt };
 };
 
@@ -328,16 +350,28 @@ export class CareersService {
   async getSettings(accountId: string) {
     await assertEnabled(accountId);
     const [settings, account] = await Promise.all([
-      CareersSettingsModel.findOne({ accountId }).select("notifyEmails").lean<{ notifyEmails?: string[] }>(),
+      CareersSettingsModel.findOne({ accountId }).lean<Record<string, any>>(),
       AccountModel.findById(accountId).select("email").lean<{ email?: string }>(),
     ]);
-    return { notifyEmails: settings?.notifyEmails ?? [], defaultEmail: account?.email ?? "" };
+    return {
+      notifyEmails: settings?.notifyEmails ?? [],
+      defaultEmail: account?.email ?? "",
+      websiteEnabled: settings?.websiteEnabled !== false,
+      careersPageUrl: settings?.careersPageUrl ?? "",
+      linkedinAllowed: settings?.linkedinAllowed !== false,
+      publicApi: publicApiFor(accountId),
+      linkedin: settings?.linkedinAllowed !== false ? linkedinStatusDto(settings as never) : null,
+    };
   }
 
   async updateSettings(accountId: string, body: unknown) {
     await assertEnabled(accountId);
-    const { notifyEmails } = parseSettings(body);
-    await CareersSettingsModel.updateOne({ accountId }, { $set: { notifyEmails } });
+    const input = parseSettings(body);
+    const set: Record<string, unknown> = {};
+    if (input.notifyEmails) set.notifyEmails = input.notifyEmails;
+    if (typeof input.websiteEnabled === "boolean") set.websiteEnabled = input.websiteEnabled;
+    if (typeof input.careersPageUrl === "string") set.careersPageUrl = input.careersPageUrl;
+    if (Object.keys(set).length) await CareersSettingsModel.updateOne({ accountId }, { $set: set });
     return this.getSettings(accountId);
   }
 

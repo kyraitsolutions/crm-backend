@@ -12,6 +12,7 @@ import { adminInvoicesRoutes, adminPaymentsRoutes } from "./modules/invoices/adm
 import { adminPlansRoutes } from "./modules/plans/admin-plans.routes.js";
 import { adminClientSubscriptionRoutes, adminSubscriptionsRoutes } from "./modules/subscriptions/admin-subscriptions.routes.js";
 import { adminTeamRoutes } from "./modules/team/admin-team.routes.js";
+import { adminCareersRoutes, adminClientCareersRoutes } from "./modules/careers/admin-careers.routes.js";
 
 // ┌──────────────────────────────────────────────────────────────────────────┐
 // │ KYRA ADMIN API: everything under /api/admin, used only by the Kyra team's │
@@ -30,6 +31,8 @@ export function adminRouter(): Router {
   router.use(adminAuth);
   router.use("/dashboard", adminDashboardRoutes());
   router.use("/clients/:id/subscription", adminClientSubscriptionRoutes());
+  router.use("/clients/:id/careers", adminClientCareersRoutes());
+  router.use("/careers", adminCareersRoutes());
   router.use("/clients", adminClientsRoutes());
   router.use("/plans", adminPlansRoutes());
   router.use("/features", adminFeaturesRoutes());

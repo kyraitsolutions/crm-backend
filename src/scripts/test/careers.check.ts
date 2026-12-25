@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { checkResume, parseApplication, parseApplicationQuery, parseApplicationUpdate, parseJobCreate, parseJobUpdate, parseSettings, slugify } from "../../modules/careers/careers.dto.js";
 import { hrEmailHtml, resumeFileName, sendApplicationToHr } from "../../modules/careers/careers.mail.js";
 import { HttpError } from "../../utils/http.error.js";
+import { defaultPostText, jobPageUrl } from "../../modules/careers/linkedin/linkedin.service.js";
 
 // Careers rules: job input, application input, resume checks and the HR email. No DB or email.
 // Run: npm run test:careers
@@ -110,6 +111,31 @@ assert.deepEqual(parseApplicationQuery({ page: "-3", limit: "1000", stage: "bad"
   assert.deepEqual(parseSettings({ notifyEmails: [] }).notifyEmails, []);
   fails(() => parseSettings({ notifyEmails: ["not-an-email"] }), "SETTINGS_INVALID");
   fails(() => parseSettings({ notifyEmails: Array.from({ length: 11 }, (_, i) => `a${i}@example.com`) }), "SETTINGS_INVALID");
+}
+
+// Settings: website switch and careers page address
+{
+  assert.deepEqual(parseSettings({ websiteEnabled: false }), { websiteEnabled: false });
+  assert.equal(parseSettings({ careersPageUrl: " https://acme.com/careers " }).careersPageUrl, "https://acme.com/careers");
+  assert.equal(parseSettings({ careersPageUrl: "" }).careersPageUrl, "");
+  fails(() => parseSettings({ careersPageUrl: "acme.com/careers" }), "SETTINGS_INVALID");
+}
+
+// LinkedIn: job link and suggested post
+{
+  assert.equal(jobPageUrl("https://acme.com/careers/", "qa-engineer"), "https://acme.com/careers/qa-engineer");
+  assert.equal(jobPageUrl("https://acme.com/jobs?role={slug}", "qa-engineer"), "https://acme.com/jobs?role=qa-engineer");
+  assert.equal(jobPageUrl("", "qa-engineer"), "");
+  assert.equal(jobPageUrl("javascript:alert(1)", "x"), "");
+  const text = defaultPostText(
+    { title: "QA Engineer", department: "Quality Assurance", type: "Full Time", location: "Noida", experience: "2-4 years", salary: "", overview: "Test our CRM.", skills: ["Postman", "Playwright"] } as never,
+    "https://acme.com/careers/qa-engineer",
+  );
+  assert.ok(text.startsWith("We're hiring: QA Engineer (Quality Assurance)"));
+  assert.ok(text.includes("Full Time · Noida · 2-4 years experience"));
+  assert.ok(text.includes("Apply here: https://acme.com/careers/qa-engineer"));
+  assert.ok(text.includes("#hiring #QualityAssurance"));
+  assert.ok(text.length <= 3000);
 }
 
 console.log("careers checks passed");

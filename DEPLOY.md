@@ -65,6 +65,9 @@ Everything below is on the `fix/*` branches and **not yet done on production** (
 | `ADMIN_CLIENT_RETENTION_DAYS` | Optional (default 30; `0` = never) | Days a client deleted in the admin stays restorable; after that the **worker** (`npm run worker`) erases it for good (invoices and payments are kept). "Delete permanently" in the admin erases at once | `fix/admin-dashboard` |
 | `ADMIN_ALLOWED_EMAIL_DOMAINS` | Optional (default `kyraitsolutions.com`) | Only these email domains can be invited as admins (comma-separated) | `fix/admin-dashboard` |
 | `ADMIN_JWT_EXPIRES_IN`, `ADMIN_LOGIN_WINDOW_SECONDS`, `ADMIN_LOGIN_MAX_FAILURES`, `ADMIN_INVITE_TTL_HOURS`, `ADMIN_RESET_TTL_MINUTES` | Optional (12h, 900, 5, 168, 30) | Admin session length, failed sign-in window and wrong passwords allowed in it, hours an invited person has for their first sign-in, minutes a password-reset link works | `fix/admin-dashboard` |
+| `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` | Optional (needed to share jobs on LinkedIn) | Kyra's LinkedIn app (products "Sign In with LinkedIn using OpenID Connect" + "Share on LinkedIn"). Without them, Careers works and the LinkedIn card says it isn't set up | `fix/careers-hiring` |
+| `LINKEDIN_ORG_POSTING` | Optional (default false) | `true` only after LinkedIn approves the **Community Management API** for the app: then clients can post as their company Page, not only their profile | `fix/careers-hiring` |
+| `LINKEDIN_REDIRECT_URI`, `LINKEDIN_API_VERSION` | Optional | Default `<BACKEND_URL>/api/public/careers/linkedin/callback`; API version found automatically (set `YYYYMM` to pin one) | `fix/careers-hiring` |
 | `BILLING_GSTIN`, `BILLING_PAN` | **Set before sending real invoices** | Printed on every invoice. Empty = the invoice prints without them | `fix/admin-dashboard` |
 | `BILLING_LEGAL_NAME`, `BILLING_ADDRESS`, `BILLING_STATE`, `BILLING_STATE_CODE`, `BILLING_EMAIL`, `BILLING_PHONE`, `BILLING_WEBSITE`, `BILLING_SAC_CODE`, `BILLING_INVOICE_PREFIX`, `BILLING_DUE_DAYS`, `BILLING_INVOICE_FOOTER` | Optional (Kyra's details; state Uttar Pradesh / 09; SAC 998314; prefix KYRA; 7 days) | Seller block and numbering on invoices. `BILLING_STATE` decides CGST+SGST (same state) vs IGST. Confirm the SAC code with your CA. Don't change the prefix mid-year | `fix/admin-dashboard` |
 
@@ -106,6 +109,11 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
      workspace's own email when none are set. SES must be allowed to send to them (any address once
      SES is out of the sandbox).
 
+- [ ] **Careers from the admin** (`fix/careers-hiring`): no script needed any more. Switch Careers on
+  per workspace in the admin dashboard (client page › **Careers & hiring**, or the **Hiring** page);
+  `npm run careers:enable` still works. Existing workspaces keep their state; new fields default to
+  "careers page on the website: on" and "LinkedIn allowed: yes".
+
 - [ ] **First Kyra admin** (`fix/admin-dashboard`). Creates `support@kyraitsolutions.com` as an
   active super admin. Sign in with **Sign in with Google** using that account (kyraitsolutions.com
   is on Google Workspace; the first sign-in ties the admin to it), or with email + password if you
@@ -146,6 +154,14 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
 - [ ] **Admin dashboard hosting** (`fix/admin-dashboard`): deploy `kyra-admin-frontend` (e.g.
   `admin.kyraitsolutions.com`) with `VITE_API_URL=https://<backend>`; add that address to
   `CORS_ORIGINS` and `ADMIN_FRONTEND_URL`.
+- [ ] **LinkedIn app** (`fix/careers-hiring`, only to share jobs on LinkedIn): create an app at
+  linkedin.com/developers tied to Kyra's LinkedIn company Page; add the products **Sign In with
+  LinkedIn using OpenID Connect** and **Share on LinkedIn**; in **Auth** add the redirect URL
+  `https://<backend>/api/public/careers/linkedin/callback` (and `http://localhost:3000/...` for local);
+  copy Client ID / Secret into `LINKEDIN_CLIENT_ID` / `LINKEDIN_CLIENT_SECRET`. For posting as a
+  company Page, also request **Community Management API** (LinkedIn reviews it), then set
+  `LINKEDIN_ORG_POSTING=true`. Real LinkedIn **Jobs** listings need LinkedIn's Talent Solutions partner
+  programme; until then jobs are shared as posts linking to the job page.
 - [ ] **Meta app › Webhooks:** the WhatsApp and Page verify tokens must equal
   `META_WEBHOOK_VERIFY_TOKEN_WA` / `_FB`.
 
@@ -220,6 +236,12 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
   `media.sticker`, `media.video.caption`, `media.document.caption`, `media.audio.voice`; new message
   types `unsupported` (and stickers / contacts now save). Only messages arriving after the deploy
   have them.
+- **Careers & hiring** (`fix/careers-hiring`): no migration. New admin API `/api/admin/careers` and
+  `/api/admin/clients/:id/careers` (permissions `clients.view` / `clients.edit`). `GET /careers/:id/enabled`
+  now also returns `websiteEnabled` and `linkedinAllowed` (old frontend reads only `enabled`). A workspace
+  that switches its careers page off gets 404 on its public careers API. New public route
+  `GET /api/public/careers/linkedin/callback`. LinkedIn tokens are encrypted with the same key as
+  webhook tokens (`WEBHOOK_TOKEN_SECRET`, else `JWT_SECRET`): changing it means clients reconnect LinkedIn.
 - Never point a local `npm run dev:worker` / `dev:all` at production Redis: it would pick up live
   campaign and WhatsApp jobs.
 

@@ -34,6 +34,21 @@ const jobOpeningSchema = new mongoose.Schema(
     /** Lower comes first on the website. */
     sortOrder: { type: Number, default: 0 },
     publishedAt: { type: Date, default: null },
+    /** The last time this job was shared on LinkedIn from Kyra (the post's id and link). */
+    linkedinPost: {
+      type: new mongoose.Schema(
+        {
+          urn: { type: String, default: "" },
+          url: { type: String, default: "" },
+          author: { type: String, default: "" },
+          authorName: { type: String, default: "" },
+          postedAt: { type: Date, default: null },
+          postedBy: { type: String, default: "" },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
   },

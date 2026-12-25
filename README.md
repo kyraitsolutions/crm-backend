@@ -246,6 +246,13 @@ Rate limits live in Redis and **fail open**: if Redis is down, sign-in and sign-
 - [x] Types Kyra can't show yet (polls, orders…) are saved as `unsupported` so the chat shows a notice, instead of failing validation and vanishing
 - [x] Removed the inbound handler's `console.log` of every customer message (personal data in logs)
 
+### Done on `fix/careers-hiring`: careers access from the admin, website switch, LinkedIn
+
+- [x] **Admin decides who has Careers**: `GET /api/admin/clients/:id/careers` (each workspace: Careers on/off, website on/off, LinkedIn allowed / connected, jobs, open jobs, applications, new) and `PUT /api/admin/clients/:id/careers/:accountId {enabled?, linkedinAllowed?}` (audited); `GET /api/admin/careers` lists every workspace with Careers on. Replaces `npm run careers:enable` for day-to-day use
+- [x] **The workspace's own switch**: `websiteEnabled` (Careers › Settings) takes the careers page and apply form off their website (public API 404) without losing jobs; `careersPageUrl` is where their site shows a job (for links); settings return the workspace's **public API** addresses for their developer
+- [x] **LinkedIn** (`modules/careers/linkedin/`): connect with LinkedIn (OAuth 2.0 + OpenID Connect, signed 10-minute state, tokens encrypted with SecretBox, never sent to the browser), post as the member or, with `LINKEDIN_ORG_POSTING`, as a company Page they administer; `GET/POST /careers/:id/jobs/:jobId/linkedin` gives a suggested post (title, type · location · experience, overview, skills, apply link, #hiring) and publishes it through the Posts API with a link card; the job remembers the post link. API version found automatically (LinkedIn retires versions yearly), refresh tokens used when LinkedIn issues them, clear messages for expired (60-day) connections, Page permission and duplicate posts. LinkedIn **Jobs** listings need its Talent Solutions partner programme, so jobs are shared as posts
+- [x] `npm run test:careers` covers the settings and the post text / link
+
 ## Work plan (one area per day, backend fixed alongside the UI)
 
 | Day | Area | Backend focus |

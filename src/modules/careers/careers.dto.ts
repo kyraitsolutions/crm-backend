@@ -165,13 +165,24 @@ export function parseNote(body: unknown): string {
 }
 
 /** Careers › Settings: who gets the application emails (empty = the workspace's own email). */
-export function parseSettings(body: unknown): { notifyEmails: string[] } {
+export type TSettingsInput = { notifyEmails?: string[]; websiteEnabled?: boolean; careersPageUrl?: string };
+
+/** Careers › Settings: every field optional, so a page can save just its own part. */
+export function parseSettings(body: unknown): TSettingsInput {
   const parsed = z
     .object({
       notifyEmails: z
         .array(z.string().trim().toLowerCase().email("Enter valid email addresses."))
         .max(10, "Up to 10 email addresses.")
-        .transform((list) => [...new Set(list)]),
+        .transform((list) => [...new Set(list)])
+        .optional(),
+      websiteEnabled: z.boolean().optional(),
+      careersPageUrl: z
+        .string()
+        .trim()
+        .max(300, "Up to 300 characters.")
+        .refine((v) => v === "" || /^https?:\/\/[^\s]+\.[^\s]+/i.test(v), "Enter the full address, starting with https://")
+        .optional(),
     })
     .safeParse(body ?? {});
   if (!parsed.success) throw firstIssue(parsed.error, "SETTINGS_INVALID");

@@ -19,11 +19,19 @@ import { CareersController, resumeUpload } from "./careers.controller.js";
 //   POST   /careers/:accountId/applications/:applicationId/notes  { text }
 //   DELETE /careers/:accountId/applications/:applicationId
 //   GET    /careers/:accountId/settings                        { notifyEmails, defaultEmail }
-//   PUT    /careers/:accountId/settings                        { notifyEmails }
+//   PUT    /careers/:accountId/settings                        { notifyEmails?, websiteEnabled?, careersPageUrl? }
+//   GET    /careers/:accountId/linkedin                        connection (no tokens), who can post
+//   POST   /careers/:accountId/linkedin/connect                { url } LinkedIn sign-in address
+//   PUT    /careers/:accountId/linkedin/author                 { author } profile or company Page URN
+//   DELETE /careers/:accountId/linkedin                        disconnect
+//   GET    /careers/:accountId/jobs/:jobId/linkedin            suggested post text, link, last post
+//   POST   /careers/:accountId/jobs/:jobId/linkedin            { text, author? } publish (open jobs only)
 // Website (no sign-in; 404 unless careers is on for the workspace):
 //   GET  /public/careers/:accountId/jobs          open jobs
 //   GET  /public/careers/:accountId/jobs/:slug    one open job (404 when closed)
 //   POST /public/careers/:accountId/apply         multipart: fields + "resume" (PDF/DOC/DOCX ≤ 5 MB)
+//   GET  /public/careers/linkedin/callback        LinkedIn's return after sign-in (signed state)
+// Website routes also answer 404 when the workspace switched its careers page off (websiteEnabled).
 
 export class CareersRouter {
   public router = Router();
@@ -50,6 +58,13 @@ export class CareersRouter {
 
     this.router.get("/:accountId/settings", ...view, c.getSettings);
     this.router.put("/:accountId/settings", ...edit, c.updateSettings);
+
+    this.router.get("/:accountId/linkedin", ...view, c.linkedinStatus);
+    this.router.post("/:accountId/linkedin/connect", ...edit, c.linkedinConnect);
+    this.router.put("/:accountId/linkedin/author", ...edit, c.linkedinAuthor);
+    this.router.delete("/:accountId/linkedin", ...edit, c.linkedinDisconnect);
+    this.router.get("/:accountId/jobs/:jobId/linkedin", ...edit, c.linkedinPreview);
+    this.router.post("/:accountId/jobs/:jobId/linkedin", ...edit, c.linkedinShare);
   }
 
   public getRouter(): Router {
@@ -62,6 +77,8 @@ export class PublicCareersRouter {
   private c = new CareersController();
 
   constructor() {
+    // Before "/:accountId/…" so "linkedin" isn't read as a workspace id.
+    this.router.get("/linkedin/callback", this.c.linkedinCallback);
     this.router.get("/:accountId/jobs", this.c.publicJobs);
     this.router.get("/:accountId/jobs/:slug", this.c.publicJob);
     this.router.post("/:accountId/apply", resumeUpload, this.c.apply);

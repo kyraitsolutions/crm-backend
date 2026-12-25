@@ -8,7 +8,8 @@ import httpResponse from "../../utils/http.response.js";
 import logger from "../../utils/logger.js";
 import { routeParam } from "../../utils/route-param.js";
 import { RESUME_MAX_BYTES } from "./careers.dto.js";
-import { careersEnabledFor, careersService, type TActor } from "./careers.service.js";
+import { careersAccessFor, careersService, type TActor } from "./careers.service.js";
+import { linkedinService } from "./linkedin/linkedin.service.js";
 
 const APPLY_LIMIT = 5; // per visitor per hour
 const APPLY_WINDOW_MS = 60 * 60_000;
@@ -39,8 +40,46 @@ const route =
 
 export class CareersController {
   enabled = route("enabled", async (req, res) => {
-    httpResponse(req, res, 200, "Careers", { doc: { enabled: await careersEnabledFor(account(req)) } });
+    httpResponse(req, res, 200, "Careers", { doc: await careersAccessFor(account(req)) });
   });
+
+  // ── LinkedIn ──
+  linkedinStatus = route("linkedinStatus", async (req, res) => {
+    httpResponse(req, res, 200, "LinkedIn", { doc: await linkedinService.status(account(req)) });
+  });
+
+  linkedinConnect = route("linkedinConnect", async (req, res) => {
+    httpResponse(req, res, 200, "Continue on LinkedIn", { doc: await linkedinService.connectUrl(account(req), actor(req).id) });
+  });
+
+  linkedinAuthor = route("linkedinAuthor", async (req, res) => {
+    httpResponse(req, res, 200, "Saved", { doc: await linkedinService.setAuthor(account(req), req.body?.author) });
+  });
+
+  linkedinDisconnect = route("linkedinDisconnect", async (req, res) => {
+    httpResponse(req, res, 200, "LinkedIn disconnected", { doc: await linkedinService.disconnect(account(req)) });
+  });
+
+  linkedinPreview = route("linkedinPreview", async (req, res) => {
+    httpResponse(req, res, 200, "Post preview", { doc: await linkedinService.preview(account(req), routeParam(req.params.jobId)) });
+  });
+
+  linkedinShare = route("linkedinShare", async (req, res) => {
+    const doc = await linkedinService.shareJob(account(req), routeParam(req.params.jobId), actor(req).id, req.body ?? {});
+    httpResponse(req, res, 201, "Posted on LinkedIn", { doc });
+  });
+
+  /** LinkedIn sends the browser back here after sign-in; we send it on to the dashboard. */
+  linkedinCallback = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const q = req.query as Record<string, string | undefined>;
+      const pick = (v: unknown) => (typeof v === "string" ? v : undefined);
+      const to = await linkedinService.handleCallback({ code: pick(q.code), state: pick(q.state), error: pick(q.error), error_description: pick(q.error_description) });
+      res.redirect(302, to);
+    } catch (error) {
+      handleRouteError("CareersController.linkedinCallback", error, next, req);
+    }
+  };
 
   listJobs = route("listJobs", async (req, res) => {
     httpResponse(req, res, 200, "Jobs", await careersService.listJobs(account(req)));
