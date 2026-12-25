@@ -216,6 +216,10 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
   GST". Offer codes from Billing › Offers can be used in the CRM. Every checkout payment now creates
   a **paid invoice** with the next invoice number and emails it, so set `BILLING_GSTIN` /
   `BILLING_PAN` (2.1) before this goes live. Add-ons get an optional `showOnPricing` (default off).
+- **Inbox media** (`fix/inbox-media`): no migration. Messages get optional `location`, `contacts`,
+  `media.sticker`, `media.video.caption`, `media.document.caption`, `media.audio.voice`; new message
+  types `unsupported` (and stickers / contacts now save). Only messages arriving after the deploy
+  have them.
 - Never point a local `npm run dev:worker` / `dev:all` at production Redis: it would pick up live
   campaign and WhatsApp jobs.
 

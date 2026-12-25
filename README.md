@@ -240,6 +240,12 @@ Rate limits live in Redis and **fail open**: if Redis is down, sign-in and sign-
 - [x] **Renewing early keeps the days already paid**: paying again for the same active plan starts the new period at the current end date (it used to restart from today). Verify + webhook for the same payment no longer apply it twice. Paying replaces a free (test / complimentary) grant
 - [x] **Add-ons on pricing pages**: add-on `showOnPricing` (admin switch); `GET /api/public/plans` returns `addons` (active + shown) for the "Paid add-ons" block; changing an add-on refreshes the feed at once
 
+### Done on `fix/inbox-media`: every WhatsApp message type stored for the inbox
+
+- [x] Incoming (and phone-sent echo) messages keep what the inbox needs to show them like WhatsApp: **location** (lat / lng, name, address: the field was missing from the schema, so locations were dropped on save), **contact cards** (`contacts[]`, type `contact`; were "unsupported" and failed to save), **stickers** (`media.sticker`, animated flag), **video captions**, **document file names and captions**, the voice-note flag, and the MIME type (Meta's `mime_type` was saved under a key the schema ignored)
+- [x] Types Kyra can't show yet (polls, orders…) are saved as `unsupported` so the chat shows a notice, instead of failing validation and vanishing
+- [x] Removed the inbound handler's `console.log` of every customer message (personal data in logs)
+
 ## Work plan (one area per day, backend fixed alongside the UI)
 
 | Day | Area | Backend focus |

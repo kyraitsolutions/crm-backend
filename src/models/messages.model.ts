@@ -31,7 +31,8 @@ type TMessageType =
   | "contact"
   | "template"
   | "interactive"
-  | "question";
+  | "question"
+  | "unsupported";
 
 export const MESSAGE_TYPES: TMessageType[] = [
   "text",
@@ -46,6 +47,7 @@ export const MESSAGE_TYPES: TMessageType[] = [
   "template",
   "interactive",
   "question",
+  "unsupported",
 ];
 
 type TQuestionInputTypes =
@@ -125,7 +127,7 @@ const MessageSchema = new Schema(
     media: {
       type: {
         type: String,
-        enum: ["image", "video", "audio", "document"],
+        enum: ["image", "video", "audio", "document", "sticker"],
       },
       /** Set when the file was deleted in Settings › Storage (recycle bin, or for good once link/id are gone); the message stays. */
       removedAt: Date,
@@ -139,6 +141,7 @@ const MessageSchema = new Schema(
       video: {
         id: String,
         link: String,
+        caption: String,
         size: Number,
         mimetype: String,
       },
@@ -147,6 +150,7 @@ const MessageSchema = new Schema(
         link: String,
         size: Number,
         filename: String,
+        caption: String,
         mimetype: String,
       },
       audio: {
@@ -155,8 +159,27 @@ const MessageSchema = new Schema(
         size: Number,
         filename: String,
         mimetype: String,
+        voice: Boolean,
+      },
+      sticker: {
+        id: String,
+        link: String,
+        mimetype: String,
+        animated: Boolean,
       },
     },
+
+    /** A shared location (type "location"); live locations keep their last position. */
+    location: {
+      latitude: Number,
+      longitude: Number,
+      name: String,
+      address: String,
+      url: String,
+    },
+
+    /** Shared contact cards (type "contact"), as WhatsApp sends them. */
+    contacts: { type: [Schema.Types.Mixed], default: undefined },
 
     interactive: Schema.Types.Mixed,
 

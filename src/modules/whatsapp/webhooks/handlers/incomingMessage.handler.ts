@@ -56,9 +56,7 @@ export class IncomingMessageHandler {
   }
 
   private async handleOne(params: THandleOneParams) {
-    console.log("messages", params.message);
     const parsedMessage = messageParser.parse({ message: params.message });
-    console.log("parsedMessage", parsedMessage);
 
     const integration =
       await this.integrationService.resolveWhatsAppByPhoneNumberId(
