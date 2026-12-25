@@ -17,6 +17,7 @@ const addonFields = {
   /** Each unit switches these features on. */
   featureGrants: z.array(featureKeyString).max(10),
   isActive: z.boolean(),
+  showOnPricing: z.boolean(),
   sortOrder: z.coerce.number().int().min(0).max(1000),
 };
 
@@ -28,6 +29,7 @@ export const createAddonSchema = z.object({
   limitIncrements: addonFields.limitIncrements.default({}),
   featureGrants: addonFields.featureGrants.default([]),
   isActive: addonFields.isActive.default(true),
+  showOnPricing: addonFields.showOnPricing.default(false),
   sortOrder: addonFields.sortOrder.default(0),
 });
 export const updateAddonSchema = z.object(addonFields).partial();

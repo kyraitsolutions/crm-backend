@@ -39,6 +39,27 @@ export class SubscriptionRouter {
     );
 
     this.router.post(
+      "/quote",
+      AuthMiddleware.authenticate,
+      requireBillingAccess,
+      this.subscriptionController.quote.bind(this.subscriptionController),
+    );
+
+    this.router.get(
+      "/invoices",
+      AuthMiddleware.authenticate,
+      requireBillingAccess,
+      this.subscriptionController.listInvoices.bind(this.subscriptionController),
+    );
+
+    this.router.get(
+      "/invoices/:invoiceId/html",
+      AuthMiddleware.authenticate,
+      requireBillingAccess,
+      this.subscriptionController.invoiceHtml.bind(this.subscriptionController),
+    );
+
+    this.router.post(
       "/checkout",
       AuthMiddleware.authenticate,
       requireBillingAccess,

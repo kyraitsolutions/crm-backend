@@ -210,6 +210,12 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
   `Plan` gets `sortOrder` and `pricesIncludeTax` (default true = what checkout charges today).
   Buying a public plan at checkout clears a client's custom deal. The Razorpay webhook now also
   handles `payment_link.*` events for admin invoices; checkout payments are handled as before.
+- **Checkout with GST, offers and invoices** (`fix/plans-checkout`): no migration, no env keys.
+  Checkout now charges what the admin calculator says: unchanged for plans saved with "prices
+  include GST" (all existing plans, the default); **plus GST** for a plan saved with "prices exclude
+  GST". Offer codes from Billing › Offers can be used in the CRM. Every checkout payment now creates
+  a **paid invoice** with the next invoice number and emails it, so set `BILLING_GSTIN` /
+  `BILLING_PAN` (2.1) before this goes live. Add-ons get an optional `showOnPricing` (default off).
 - Never point a local `npm run dev:worker` / `dev:all` at production Redis: it would pick up live
   campaign and WhatsApp jobs.
 

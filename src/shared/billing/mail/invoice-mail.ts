@@ -30,15 +30,22 @@ export function invoiceEmailHtml(invoice: InvoiceDocument) {
     row("Total", money(invoice.totalPaise, c), true),
   ].join("");
 
-  const payUrl = invoice.payment?.shortUrl;
-  const bodyHtml = `<p style="margin:0 0 14px;font-size:14px;line-height:1.6">Hi ${esc(invoice.customer?.name)}, here is your invoice from ${esc(invoice.seller?.name)}.</p>
+  const paid = invoice.status === "paid";
+  const payUrl = paid ? null : invoice.payment?.shortUrl;
+  const bodyHtml = `<p style="margin:0 0 14px;font-size:14px;line-height:1.6">Hi ${esc(invoice.customer?.name)}, here is your ${paid ? "paid invoice" : "invoice"} from ${esc(invoice.seller?.name)}.</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 14px;font-size:13px;color:#4b5563">
 <tr><td>Invoice <strong style="color:#111827">${esc(invoice.number)}</strong></td><td align="right">Issued ${esc(day(invoice.issueDate))}</td></tr>
-<tr><td>Amount due <strong style="color:#111827">${esc(money(invoice.totalPaise, c))}</strong></td><td align="right">Due ${esc(day(invoice.dueDate))}</td></tr>
+${paid
+  ? `<tr><td>Amount paid <strong style="color:#111827">${esc(money(invoice.totalPaise, c))}</strong></td><td align="right">Paid ${esc(day(invoice.payment?.paidAt || invoice.issueDate))}</td></tr>`
+  : `<tr><td>Amount due <strong style="color:#111827">${esc(money(invoice.totalPaise, c))}</strong></td><td align="right">Due ${esc(day(invoice.dueDate))}</td></tr>`}
 </table>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${lines}</table>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px">${totals}</table>
-${payUrl ? emailButton(payUrl, `Pay ${money(invoice.totalPaise, c)}`) : `<p style="margin:18px 0;font-size:13px;color:#4b5563">Reply to this email for payment details.</p>`}
+${paid
+  ? `<p style="margin:18px 0;font-size:13px;color:#15803d;font-weight:600">Paid in full. Thank you!</p>`
+  : payUrl
+    ? emailButton(payUrl, `Pay ${money(invoice.totalPaise, c)}`)
+    : `<p style="margin:18px 0;font-size:13px;color:#4b5563">Reply to this email for payment details.</p>`}
 ${invoice.notes ? `<p style="margin:0 0 10px;font-size:13px;color:#4b5563;white-space:pre-line">${esc(invoice.notes)}</p>` : ""}
 <p style="margin:14px 0 0;font-size:12px;color:#6b7280">${esc(invoice.seller?.name)}${invoice.seller?.gstin ? ` · GSTIN ${esc(invoice.seller.gstin)}` : ""}${invoice.seller?.address ? ` · ${esc(invoice.seller.address)}` : ""}</p>`;
 

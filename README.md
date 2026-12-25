@@ -232,6 +232,14 @@ Rate limits live in Redis and **fail open**: if Redis is down, sign-in and sign-
 - [x] **Email clients in bulk** (`POST /api/admin/clients/announce`): subject, message with `{{name}}` / `{{company}}`, optional button; owners only or also the company email; one email per address; "send me a test"; audited
 - [x] `npm run test:billing` (calculator) and `npm run test:admin-api` (full API on a local database only)
 
+### Done on `fix/plans-checkout`: plans, checkout and invoices end to end
+
+- [x] **Checkout uses the admin's calculator** (`shared/billing/services/checkout-billing.service.ts`): `POST /subscription/quote {planId, interval, couponCode?}` returns the price summary (lines, offer, GST as CGST+SGST or IGST from the company's state, total). `POST /subscription/checkout` takes the same `couponCode` and creates the Razorpay order for that total, so a plan saved with "prices exclude GST" now charges GST, and offers made in **Billing › Offers** work in the CRM (plan limits, dates and use limits checked). Old frontend: no `couponCode` → same as before
+- [x] **Paid tax invoice after every checkout payment**: numbered like admin invoices (`KYRA/26-27/0001`), status paid, emailed to the company's billing email ("Paid in full"), the offer counted as used. Verify and the webhook both run it; the payment record is claimed atomically, so one invoice per order and no gaps in numbering. A failure never blocks the plan (logged for Kyra)
+- [x] `GET /subscription/invoices` (the company's invoices from checkout and from Kyra, drafts hidden, with the pay link while unpaid) and `GET /subscription/invoices/:id/html` (printable invoice)
+- [x] **Renewing early keeps the days already paid**: paying again for the same active plan starts the new period at the current end date (it used to restart from today). Verify + webhook for the same payment no longer apply it twice. Paying replaces a free (test / complimentary) grant
+- [x] **Add-ons on pricing pages**: add-on `showOnPricing` (admin switch); `GET /api/public/plans` returns `addons` (active + shown) for the "Paid add-ons" block; changing an add-on refreshes the feed at once
+
 ## Work plan (one area per day, backend fixed alongside the UI)
 
 | Day | Area | Backend focus |

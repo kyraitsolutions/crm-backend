@@ -19,6 +19,8 @@ export interface AddonDocument extends Document {
   /** Features each unit switches on, e.g. ["WHATSAPP_AI_AGENT"]. */
   featureGrants: string[];
   isActive: boolean;
+  /** Listed under "Paid add-ons" on the website's and the CRM's pricing cards. */
+  showOnPricing: boolean;
   sortOrder: number;
   createdBy?: Schema.Types.ObjectId;
   updatedBy?: Schema.Types.ObjectId;
@@ -42,6 +44,7 @@ const addonSchema = new Schema<AddonDocument>(
     limitIncrements: { type: Schema.Types.Mixed, default: {} },
     featureGrants: { type: [String], default: [] },
     isActive: { type: Boolean, default: true, index: true },
+    showOnPricing: { type: Boolean, default: false },
     sortOrder: { type: Number, default: 0 },
     createdBy: { type: Schema.Types.ObjectId, ref: "AdminUser" },
     updatedBy: { type: Schema.Types.ObjectId, ref: "AdminUser" },

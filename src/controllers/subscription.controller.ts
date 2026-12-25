@@ -49,13 +49,48 @@ export class SubscriptionController {
     return this.getPlans(req, res, next);
   }
 
+  async quote(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { planId, interval, couponCode } = req.body || {};
+      const summary = await this.subscriptionService.quoteCheckout(
+        this.orgId(req),
+        String(planId),
+        interval === "yearly" ? "yearly" : "monthly",
+        typeof couponCode === "string" ? couponCode : null,
+      );
+      httpResponse(req, res, 200, "Price worked out", { doc: summary });
+    } catch (error) {
+      handleRouteError("SubscriptionController", error, next, req);
+    }
+  }
+
+  async listInvoices(req: Request, res: Response, next: NextFunction) {
+    try {
+      const docs = await this.subscriptionService.listInvoices(this.orgId(req));
+      httpResponse(req, res, 200, "Invoices fetched", { docs });
+    } catch (error) {
+      handleRouteError("SubscriptionController", error, next, req);
+    }
+  }
+
+  async invoiceHtml(req: Request, res: Response, next: NextFunction) {
+    try {
+      const html = await this.subscriptionService.invoiceHtml(this.orgId(req), String(req.params.invoiceId));
+      res.setHeader("Cache-Control", "private, no-store");
+      res.type("html").send(html);
+    } catch (error) {
+      handleRouteError("SubscriptionController", error, next, req);
+    }
+  }
+
   async checkout(req: Request, res: Response, next: NextFunction) {
     try {
-      const { planId, interval } = req.body || {};
+      const { planId, interval, couponCode } = req.body || {};
       const result = await this.subscriptionService.checkout(
         this.orgId(req),
         String(planId),
         interval === "yearly" ? "yearly" : "monthly",
+        typeof couponCode === "string" ? couponCode : null,
       );
       httpResponse(req, res, 200, "Checkout created successfully", {
         doc: result,

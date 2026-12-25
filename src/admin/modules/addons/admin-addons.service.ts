@@ -5,6 +5,7 @@ import { HttpError } from "../../../utils/http.error.js";
 import { assertFeatureKeys } from "../../../shared/billing/services/feature-catalog.service.js";
 import { audit, diff } from "../../core/admin-audit.js";
 import type { AdminActor } from "../../core/admin-http.js";
+import { invalidatePublicPlans } from "../../../shared/billing/services/public-plans.service.js";
 import type { createAddonSchema, updateAddonSchema } from "./admin-addons.dto.js";
 
 // Add-on catalog (Zoho "Addons"): extra seats, message packs, a one-time setup fee. Picked in the
@@ -23,6 +24,7 @@ export const serializeAddon = (addon: any) => ({
   limitIncrements: addon.limitIncrements || {},
   featureGrants: addon.featureGrants || [],
   isActive: addon.isActive !== false,
+  showOnPricing: Boolean(addon.showOnPricing),
   sortOrder: addon.sortOrder ?? 0,
   createdAt: addon.createdAt,
   updatedAt: addon.updatedAt,
@@ -50,6 +52,7 @@ export const adminAddonsService = {
     await assertCodeFree(input.code);
     await assertFeatureKeys(input.featureGrants, "featureGrants");
     const addon = await BillingAddon.create({ ...input, createdBy: actor.id, updatedBy: actor.id });
+    invalidatePublicPlans();
     await audit(actor, { action: "addon.create", targetType: "addon", targetId: String(addon._id), targetLabel: addon.name, summary: `Created add-on ${addon.name}`, after: serializeAddon(addon) });
     return serializeAddon(addon);
   },
@@ -63,6 +66,7 @@ export const adminAddonsService = {
     addon.set("updatedBy", actor.id);
     addon.markModified("limitIncrements");
     await addon.save();
+    invalidatePublicPlans();
     await audit(actor, { action: "addon.update", targetType: "addon", targetId: id, targetLabel: addon.name, summary: `Updated add-on ${addon.name}`, ...diff(before, serializeAddon(addon)) });
     return serializeAddon(addon);
   },
@@ -72,6 +76,7 @@ export const adminAddonsService = {
     addon.isActive = false;
     addon.set("updatedBy", actor.id);
     await addon.save();
+    invalidatePublicPlans();
     await audit(actor, { action: "addon.archive", targetType: "addon", targetId: id, targetLabel: addon.name, summary: `Archived add-on ${addon.name}` });
     return serializeAddon(addon);
   },

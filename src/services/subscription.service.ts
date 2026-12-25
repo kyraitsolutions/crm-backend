@@ -1,7 +1,7 @@
 import { listFeatures, type CatalogFeature } from "../shared/billing/services/feature-catalog.service.js";
 import { featureLinesFor, limitLinesFor, yearlySaving } from "../shared/billing/services/public-plans.service.js";
 import crypto from "crypto";
-import { ClientSession } from "mongoose";
+import mongoose, { ClientSession } from "mongoose";
 import { HttpError } from "../utils/http.error.js";
 import { SubscriptionRepository } from "../repositories/subscription.repository.js";
 import { Plan, UserSubscription } from "../models/subscription.model.js";
@@ -36,7 +36,11 @@ import { PlanName, SubscriptionStatus, IUserSubscription } from "../types/core.j
 import { ObjectId } from "mongodb";
 import { withSubscriptionOverrides } from "../shared/billing/services/effective-plan.js";
 import { handleInvoicePaymentLinkEvent } from "../shared/billing/services/invoice-payment.service.js";
-import { INVOICE_NOTE_KIND } from "../shared/billing/billing.constants.js";
+import { INVOICE_NOTE_KIND, INVOICE_STATUS } from "../shared/billing/billing.constants.js";
+import { checkoutQuote, checkoutSummary, issueCheckoutInvoice } from "../shared/billing/services/checkout-billing.service.js";
+import { Invoice } from "../shared/billing/models/invoice.model.js";
+import { serializeInvoice } from "../shared/billing/invoice-view.js";
+import { invoiceEmailHtml } from "../shared/billing/mail/invoice-mail.js";
 
 const METRIC_TO_LIMIT: Record<string, string> = {
   [USAGE_METRIC.TEAM_MEMBERS]: PLAN_LIMIT.TEAM_MEMBERS,
@@ -600,10 +604,23 @@ export class SubscriptionService {
     return plans.map((plan) => this.serializePlan(plan, catalog));
   }
 
+  /** Price summary before paying: GST and an offer code applied, as the order will be charged. */
+  async quoteCheckout(
+    organizationId: string,
+    planId: string,
+    interval: "monthly" | "yearly" = "monthly",
+    couponCode?: string | null,
+  ) {
+    await this.assertBillingOrg(organizationId);
+    const { result, coupon } = await checkoutQuote(organizationId, planId, interval, couponCode);
+    return checkoutSummary(result.quote, result.plan as any, coupon);
+  }
+
   async checkout(
     organizationId: string,
     planId: string,
     interval: "monthly" | "yearly" = "monthly",
+    couponCode?: string | null,
   ) {
     await this.assertBillingOrg(organizationId);
 
@@ -612,25 +629,23 @@ export class SubscriptionService {
       throw HttpError.badRequest("Selected plan is not available");
     }
 
-    const amountRupees =
-      interval === "yearly" ? plan.price?.annually : plan.price?.monthly;
-
-    if (!amountRupees || amountRupees <= 0) {
-      throw HttpError.badRequest("This plan cannot be purchased");
-    }
+    // Same calculator as the admin dashboard: GST when the plan's price excludes it, and offers.
+    const { result, coupon } = await checkoutQuote(organizationId, planId, interval, couponCode);
+    const amountPaise = result.quote.totalPaise;
 
     assertRazorpayConfigured();
 
     let order;
     try {
       order = await razorpay.orders.create({
-        amount: Math.round(amountRupees * 100),
+        amount: amountPaise,
         currency: plan.currency || "INR",
         receipt: `sub_${String(organizationId).slice(-8)}_${Date.now()}`.slice(0, 40),
         notes: {
           organizationId: String(organizationId),
           planId: String(plan._id),
           interval,
+          ...(coupon ? { couponCode: coupon.code } : {}),
         },
       });
     } catch (error) {
@@ -650,11 +665,15 @@ export class SubscriptionService {
       planCode: plan.code || plan.name,
       planName: plan.name,
       interval,
-      amountPaise: Number(order.amount || Math.round(amountRupees * 100)),
+      amountPaise: Number(order.amount || amountPaise),
       currency: String(order.currency || plan.currency || "INR"),
       status: "pending",
       source: "checkout",
       razorpayOrderId: String(order.id),
+      // What the invoice is built from once the payment arrives.
+      metadata: {
+        checkout: { quote: result.quote, couponId: coupon ? String(coupon._id) : null, couponCode: coupon?.code || null },
+      },
     });
 
     return {
@@ -662,7 +681,40 @@ export class SubscriptionService {
       order,
       plan: this.serializePlan(plan),
       interval,
+      summary: checkoutSummary(result.quote, plan, coupon),
     };
+  }
+
+  /** The company's invoices (checkout and Kyra-issued), newest first; drafts stay hidden. */
+  async listInvoices(organizationId: string) {
+    const invoices = await Invoice.find({ organizationId, status: { $ne: INVOICE_STATUS.DRAFT } })
+      .sort({ issueDate: -1, createdAt: -1 })
+      .limit(100)
+      .lean();
+    return invoices.map((invoice: any) => {
+      const view = serializeInvoice(invoice);
+      return {
+        id: view.id,
+        number: view.number,
+        status: view.status,
+        displayStatus: view.displayStatus,
+        total: view.total,
+        currency: view.currency,
+        issueDate: invoice.issueDate ?? null,
+        dueDate: invoice.dueDate ?? null,
+        paidAt: invoice.payment?.paidAt ?? null,
+        payUrl: invoice.status === INVOICE_STATUS.ISSUED ? invoice.payment?.shortUrl || null : null,
+        description: invoice.lines?.[0]?.description || "",
+      };
+    });
+  }
+
+  /** One invoice as a printable page (same layout as the email). */
+  async invoiceHtml(organizationId: string, invoiceId: string) {
+    if (!mongoose.isValidObjectId(invoiceId)) throw HttpError.notFound("Invoice not found", undefined, "INVOICE_NOT_FOUND");
+    const invoice = await Invoice.findOne({ _id: invoiceId, organizationId, status: { $ne: INVOICE_STATUS.DRAFT } });
+    if (!invoice) throw HttpError.notFound("Invoice not found", undefined, "INVOICE_NOT_FOUND");
+    return invoiceEmailHtml(invoice);
   }
 
   async verifyPayment(
@@ -743,6 +795,13 @@ export class SubscriptionService {
       paidAt: utcNow(),
     });
 
+    await issueCheckoutInvoice({
+      organizationId,
+      razorpayOrderId: payload.razorpay_order_id,
+      razorpayPaymentId: payload.razorpay_payment_id,
+      method,
+    });
+
     await this.subscriptionRepository.createEvent({
       subscriptionId: subscription._id,
       organizationId,
@@ -766,13 +825,32 @@ export class SubscriptionService {
     const plan = await Plan.findById(planId);
     if (!plan) throw HttpError.notFound("Plan not found");
 
-    const now = utcNow();
-    const periodEnd =
-      interval === "yearly" ? addMonthsUtc(now, 12) : addMonthsUtc(now, 1);
-
     let subscription = await this.subscriptionRepository.findOrgSubscription(
       organizationId,
     );
+
+    // Verify and the webhook both activate the same payment: the second call changes nothing.
+    if (
+      subscription &&
+      razorpayIds.razorpayPaymentId &&
+      subscription.razorpayPaymentId === razorpayIds.razorpayPaymentId &&
+      subscription.status === SUBSCRIPTION_STATUS.ACTIVE
+    ) {
+      return subscription;
+    }
+
+    // Renewing the same plan early adds the new period after the days already paid for.
+    const now = utcNow();
+    const renewsEarly =
+      subscription &&
+      subscription.status === SUBSCRIPTION_STATUS.ACTIVE &&
+      String(subscription.planId) === String(plan._id) &&
+      !subscription.complimentary &&
+      subscription.currentPeriodEnd &&
+      new Date(subscription.currentPeriodEnd).getTime() > now.getTime();
+    const periodStart = renewsEarly ? new Date(subscription!.currentPeriodEnd!) : now;
+    const periodEnd =
+      interval === "yearly" ? addMonthsUtc(periodStart, 12) : addMonthsUtc(periodStart, 1);
 
     if (!subscription) {
       subscription = await this.subscriptionRepository.createOrgSubscription({
@@ -790,7 +868,7 @@ export class SubscriptionService {
       subscription.planId = plan._id as any;
       subscription.planCode = plan.code || plan.name;
       subscription.status = SUBSCRIPTION_STATUS.ACTIVE;
-      subscription.currentPeriodStart = now;
+      if (!renewsEarly) subscription.currentPeriodStart = now;
       subscription.currentPeriodEnd = periodEnd;
       subscription.billingInterval = interval;
       subscription.cancelAtPeriodEnd = false;
@@ -802,6 +880,8 @@ export class SubscriptionService {
       subscription.addonItems = undefined;
       subscription.limitOverrides = undefined;
       subscription.featureOverrides = undefined;
+      // Paying replaces a free (test / complimentary) grant.
+      subscription.complimentary = null;
       subscription.managedBy = "checkout";
       await subscription.save();
     }
@@ -932,6 +1012,12 @@ export class SubscriptionService {
         paidAt: paymentEntity.created_at
           ? new Date(Number(paymentEntity.created_at) * 1000)
           : utcNow(),
+      });
+      await issueCheckoutInvoice({
+        organizationId,
+        razorpayOrderId: paymentEntity.order_id || event.payload?.order?.entity?.id,
+        razorpayPaymentId: paymentEntity.id,
+        method: paymentEntity.method,
       });
     }
 
@@ -1110,6 +1196,8 @@ export class SubscriptionService {
     method?: string;
     failureReason?: string;
     paidAt?: Date;
+    /** Merged into the record's metadata key by key, so later updates keep earlier keys. */
+    metadata?: Record<string, unknown>;
   }) {
     const filter = input.razorpayOrderId
       ? { razorpayOrderId: input.razorpayOrderId }
@@ -1139,6 +1227,7 @@ export class SubscriptionService {
     if (input.method) update.method = input.method;
     if (input.failureReason) update.failureReason = input.failureReason;
     if (input.paidAt) update.paidAt = input.paidAt;
+    for (const [key, value] of Object.entries(input.metadata || {})) update[`metadata.${key}`] = value;
 
     try {
       await this.subscriptionRepository.upsertPayment(filter, update);

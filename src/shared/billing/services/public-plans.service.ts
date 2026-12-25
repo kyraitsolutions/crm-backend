@@ -1,5 +1,6 @@
 import { Plan } from "../../../models/subscription.model.js";
 import { FEATURE_GROUPS } from "../models/plan-feature.model.js";
+import { BillingAddon } from "../models/addon.model.js";
 import { LIMIT_CATALOG, listFeatures, type CatalogFeature } from "./feature-catalog.service.js";
 
 // Plan cards for every pricing page: the marketing website (GET /api/public/plans, no sign-in) and
@@ -49,7 +50,11 @@ let cache: { at: number; doc: unknown } | null = null;
 
 export async function publicPlanCards() {
   if (cache && Date.now() - cache.at < CACHE_MS) return cache.doc;
-  const [plans, catalog] = await Promise.all([Plan.find(PUBLIC_PLAN_QUERY).sort(PUBLIC_PLAN_SORT).lean(), listFeatures()]);
+  const [plans, catalog, addons] = await Promise.all([
+    Plan.find(PUBLIC_PLAN_QUERY).sort(PUBLIC_PLAN_SORT).lean(),
+    listFeatures(),
+    BillingAddon.find({ isActive: true, showOnPricing: true }).sort({ sortOrder: 1, name: 1 }).lean(),
+  ]);
   const pricing = catalog.filter((f) => f.showOnPricing && f.status !== "retired");
   const doc = {
     currency: "INR",
@@ -75,6 +80,15 @@ export async function publicPlanCards() {
     /** For a comparison table: the features in display order, with their groups. */
     features: pricing.map((f) => ({ key: f.key, label: f.label, description: f.description, group: f.group, comingSoon: f.status === "coming_soon" })),
     groups: FEATURE_GROUPS.filter((g) => pricing.some((f) => f.group === g.key)),
+    /** Add-ons the admin marked "Show on pricing": a "Paid add-ons" block under every plan. */
+    addons: (addons as any[]).map((addon) => ({
+      code: addon.code,
+      name: addon.name,
+      description: addon.description || "",
+      type: addon.type,
+      unitLabel: addon.unitLabel || "",
+      price: { monthly: addon.price?.monthly ?? 0, yearly: addon.price?.yearly ?? 0, oneTime: addon.price?.oneTime ?? 0 },
+    })),
   };
   cache = { at: Date.now(), doc };
   return doc;
