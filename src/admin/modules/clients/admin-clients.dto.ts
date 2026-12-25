@@ -3,10 +3,47 @@ import { z } from "zod";
 import { fields, listQuerySchema } from "../../core/admin-http.js";
 
 export const clientListSchema = listQuerySchema.extend({
-  status: z.enum(["trialing", "active", "past_due", "canceled", "expired", "none"]).optional(),
+  status: z.enum(["trialing", "active", "past_due", "canceled", "expired", "paused", "none", "deleted"]).optional(),
   planCode: z.string().trim().max(60).optional(),
   sort: z.enum(["newest", "oldest", "name", "renewal"]).default("newest"),
 });
+
+/** The most clients one bulk action or email can touch. */
+export const BULK_MAX = 500;
+
+const objectIdText = z.string().regex(/^[a-f0-9]{24}$/i, "Not a valid client.");
+
+/** Which clients: picked ones, or every client matching the list's filters. */
+export const bulkTargetSchema = z.union([
+  z.object({ ids: z.array(objectIdText).min(1, "Pick at least one client.").max(BULK_MAX, `Pick at most ${BULK_MAX} clients at a time.`) }),
+  z.object({
+    all: z.literal(true),
+    filter: z.object({ search: z.string().trim().max(120).optional(), status: clientListSchema.shape.status, planCode: z.string().trim().max(60).optional() }).default({}),
+  }),
+]);
+
+export const bulkActionSchema = z.object({
+  action: z.enum(["pause", "resume", "end", "delete", "restore"]),
+  target: bulkTargetSchema,
+  /** For "end": stop now, or let the current period run out. */
+  endMode: z.enum(["now", "period_end"]).default("now"),
+  reason: z.string().trim().max(300).optional(),
+});
+
+export const announceSchema = z
+  .object({
+    target: bulkTargetSchema.optional(),
+    subject: z.string().trim().min(3, "Add a subject.").max(150),
+    message: z.string().trim().min(10, "Write a little more.").max(5000),
+    buttonLabel: z.string().trim().max(40).optional(),
+    buttonUrl: z.union([z.string().trim().url("Enter a full link, starting with https://").regex(/^https?:\/\//i, "Enter a full link, starting with https://").max(500), z.literal("")]).optional(),
+    /** owners: each client's owner; owners_and_company: also the company / billing email. */
+    audience: z.enum(["owners", "owners_and_company"]).default("owners"),
+    /** Send only to yourself, to see how it looks. */
+    test: z.boolean().default(false),
+  })
+  .refine((v) => v.test || v.target, { message: "Pick the clients to email.", path: ["target"] })
+  .refine((v) => !v.buttonLabel || v.buttonUrl, { message: "Add the link for the button.", path: ["buttonUrl"] });
 
 const optionalText = (max: number) => z.string().trim().max(max).optional();
 

@@ -307,6 +307,14 @@ export class SubscriptionService {
     const { subscription } = await this.getResolvedSubscription(organizationId);
     const status = this.resolveEffectiveStatus(subscription);
 
+    if (status === SUBSCRIPTION_STATUS.PAUSED) {
+      throw HttpError.paymentRequired(
+        "Your Kyra account is on hold. Contact Kyra support to turn it back on.",
+        undefined,
+        SUBSCRIPTION_ERROR.SUBSCRIPTION_PAUSED,
+      );
+    }
+
     if (status === SUBSCRIPTION_STATUS.EXPIRED) {
       throw HttpError.paymentRequired(
         "Your 14-day free trial has ended. Upgrade your plan to continue using Kyra AI CRM.",

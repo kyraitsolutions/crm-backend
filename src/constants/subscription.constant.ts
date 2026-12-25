@@ -62,6 +62,8 @@ export const SUBSCRIPTION_STATUS = {
   PAST_DUE: "past_due",
   CANCELED: "canceled",
   EXPIRED: "expired",
+  /** On hold from the Kyra admin dashboard (paused, or the client was deleted): no CRM access. */
+  PAUSED: "paused",
 } as const;
 
 export type SubscriptionStatusValue =
@@ -83,6 +85,7 @@ export const SUBSCRIPTION_ERROR = {
   SUBSCRIPTION_REQUIRED: "SUBSCRIPTION_REQUIRED",
   SUBSCRIPTION_EXPIRED: "SUBSCRIPTION_EXPIRED",
   SUBSCRIPTION_PAST_DUE: "SUBSCRIPTION_PAST_DUE",
+  SUBSCRIPTION_PAUSED: "SUBSCRIPTION_PAUSED",
   PLAN_LIMIT_REACHED: "PLAN_LIMIT_REACHED",
   FEATURE_NOT_AVAILABLE: "FEATURE_NOT_AVAILABLE",
   WHATSAPP_AI_AGENT_REQUIRED: "WHATSAPP_AI_AGENT_REQUIRED",

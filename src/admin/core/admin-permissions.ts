@@ -2,8 +2,9 @@
 // reads the same list (GET /admin/auth/me → permissions) to hide what an admin can't use.
 //
 // SUPER_ADMIN  everything, including the Kyra team (invite, roles, disable)
-// ADMIN        clients, plans, subscriptions, invoices, audit log
+// ADMIN        clients (incl. emailing them in bulk), plans, subscriptions, invoices, audit log
 // SUPPORT      sees everything a client has and helps with their profile; no billing changes
+// Deleting (and restoring) a client is SUPER_ADMIN only.
 
 export const ADMIN_ROLES = ["SUPER_ADMIN", "ADMIN", "SUPPORT"] as const;
 export type AdminRole = (typeof ADMIN_ROLES)[number];
@@ -12,6 +13,8 @@ export const ADMIN_PERMISSIONS = [
   "dashboard.view",
   "clients.view",
   "clients.edit",
+  "clients.message",
+  "clients.delete",
   "plans.view",
   "plans.edit",
   "subscriptions.edit",
@@ -29,6 +32,7 @@ const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     "dashboard.view",
     "clients.view",
     "clients.edit",
+    "clients.message",
     "plans.view",
     "plans.edit",
     "subscriptions.edit",

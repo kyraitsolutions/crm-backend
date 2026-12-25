@@ -92,6 +92,12 @@ const organizationSchema = new Schema(
       default: true,
     },
 
+    // Deleted from the Kyra admin dashboard: hidden from client lists and its subscription is on
+    // hold, but nothing is erased, so it can be restored. Unset = a normal client.
+    deletedAt: { type: Date, default: undefined, index: { sparse: true } },
+    deletedBy: { type: String, default: undefined },
+    deleteReason: { type: String, default: undefined },
+
     terms: {
       type: String,
     },

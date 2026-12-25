@@ -223,6 +223,8 @@ Rate limits live in Redis and **fail open**: if Redis is down, sign-in and sign-
 - [x] Clients: list (search, plan, status, renewal sort), detail (owner, company, subscription, usage, members, invoices, payments, events), edit company + owner profile, send owner a password reset
 - [x] Plans CRUD (system plans protected), add-ons, offers (coupons), price calculator (custom price, cycles, add-ons, discount, GST 18% CGST+SGST / IGST, inclusive or exclusive), custom deals per client (price, limits, features) that checkout clears
 - [x] Invoices: drafts, numbering `KYRA/26-27/0001` per financial year, send by email with a Razorpay Payment Link, void, mark paid, sync; the webhook marks them paid and starts the subscription when it was set to start on payment. Needs `payment_link.*` events ticked on the Razorpay webhook (DEPLOY.md 2.3)
+- [x] **Bulk client actions** (`POST /api/admin/clients/bulk`): pause (new `paused` status, CRM access refused with `SUBSCRIPTION_PAUSED`), resume (back to the status before), end (now or at period end), delete (reversible: hidden + on hold, nothing erased) and restore, on picked clients or every client matching the filters (max 500). Each client is done or skipped with a reason. Deleted clients only show under `?status=deleted`
+- [x] **Email clients in bulk** (`POST /api/admin/clients/announce`): subject, message with `{{name}}` / `{{company}}`, optional button; owners only or also the company email; one email per address; "send me a test"; audited
 - [x] `npm run test:billing` (calculator) and `npm run test:admin-api` (full API on a local database only)
 
 ## Work plan (one area per day, backend fixed alongside the UI)

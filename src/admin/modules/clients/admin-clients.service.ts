@@ -58,26 +58,40 @@ function serializeSubscription(sub: any, plan: any) {
     featureOverrides: sub.featureOverrides || {},
     managedBy: sub.managedBy || null,
     adminNote: sub.adminNote || "",
+    pausedAt: sub.pausedAt || null,
+    holdReason: sub.holdReason || null,
   };
+}
+
+type ClientFilterInput = { search?: string; status?: z.output<typeof clientListSchema>["status"]; planCode?: string };
+
+/**
+ * The organization filter for the list and for "every matching client" bulk actions. Deleted
+ * clients only show under status "deleted"; every other view hides them.
+ */
+export async function clientFilter(query: ClientFilterInput) {
+  const filter: Record<string, unknown> = { deletedAt: query.status === "deleted" ? { $ne: null } : null };
+
+  if (query.search) {
+    const rx = new RegExp(escapeRegex(query.search), "i");
+    const owners = await UserModel.find({ email: rx }).select("_id").limit(200).lean();
+    filter.$or = [{ name: rx }, { email: rx }, { slug: rx }, { phone: rx }, ...(owners.length ? [{ createdBy: { $in: owners.map((o) => o._id) } }] : [])];
+  }
+
+  const subStatus = query.status && query.status !== "none" && query.status !== "deleted" ? query.status : undefined;
+  if (subStatus || query.planCode || query.status === "none") {
+    const subFilter: Record<string, unknown> = {};
+    if (subStatus) subFilter.status = subStatus;
+    if (query.planCode) subFilter.planCode = query.planCode;
+    const orgIds = await OrganizationSubscription.distinct("organizationId", query.status === "none" ? {} : subFilter);
+    filter._id = query.status === "none" ? { $nin: orgIds } : { $in: orgIds };
+  }
+  return filter;
 }
 
 export const adminClientsService = {
   async list(query: z.output<typeof clientListSchema>) {
-    const filter: Record<string, unknown> = {};
-
-    if (query.search) {
-      const rx = new RegExp(escapeRegex(query.search), "i");
-      const owners = await UserModel.find({ email: rx }).select("_id").limit(200).lean();
-      filter.$or = [{ name: rx }, { email: rx }, { slug: rx }, { phone: rx }, ...(owners.length ? [{ createdBy: { $in: owners.map((o) => o._id) } }] : [])];
-    }
-
-    if (query.status || query.planCode) {
-      const subFilter: Record<string, unknown> = {};
-      if (query.status && query.status !== "none") subFilter.status = query.status;
-      if (query.planCode) subFilter.planCode = query.planCode;
-      const orgIds = await OrganizationSubscription.distinct("organizationId", query.status === "none" ? {} : subFilter);
-      filter._id = query.status === "none" ? { $nin: orgIds } : { $in: orgIds };
-    }
+    const filter = await clientFilter(query);
 
     const sort: Record<string, 1 | -1> =
       query.sort === "oldest" ? { createdAt: 1 } : query.sort === "name" ? { name: 1 } : { createdAt: -1 };
@@ -124,6 +138,7 @@ export const adminClientsService = {
         logoUrl: org.logoUrl || "",
         industry: org.industry || "",
         createdAt: org.createdAt,
+        deletedAt: org.deletedAt || null,
         owner: owner ? { id: String(owner._id), email: owner.email, name: ownerName(profile), phone: profile?.phone || "" } : null,
         memberCount: memberCounts.find((m) => String(m._id) === String(org._id))?.count || 0,
         accountCount: accountCounts.find((a) => String(a._id) === String(org._id))?.count || 0,
@@ -148,13 +163,14 @@ export const adminClientsService = {
 
   /** Status counts for the filter chips above the list. */
   async summary() {
+    const deletedIds = await Organization.distinct("_id", { deletedAt: { $ne: null } });
     const [total, byStatus] = await Promise.all([
-      Organization.countDocuments({}),
-      OrganizationSubscription.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
+      Organization.countDocuments({ deletedAt: null }),
+      OrganizationSubscription.aggregate([{ $match: { organizationId: { $nin: deletedIds } } }, { $group: { _id: "$status", count: { $sum: 1 } } }]),
     ]);
     const counts = Object.fromEntries(byStatus.map((row) => [row._id, row.count]));
     const withSub = byStatus.reduce((sum, row) => sum + row.count, 0);
-    return { total, ...counts, none: Math.max(0, total - withSub) };
+    return { total, ...counts, none: Math.max(0, total - withSub), deleted: deletedIds.length };
   },
 
   async detail(id: string) {
@@ -195,6 +211,8 @@ export const adminClientsService = {
         name: org.name,
         email: org.email || "",
         slug: org.slug,
+        deletedAt: org.deletedAt || null,
+        deleteReason: org.deleteReason || "",
         logoUrl: org.logoUrl || "",
         website: org.website || "",
         industry: org.industry || "",

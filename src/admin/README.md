@@ -65,6 +65,14 @@ Shared with the client app (also used by the Razorpay webhook): `src/shared/bill
 - Local end-to-end check (`npm run test:admin-api`): `ADMIN_GOOGLE_TEST_MODE=e2e` lets the server
   accept `e2e:<email>:<googleId>` as a credential. It is ignored in production.
 
+## Bulk client actions
+
+`POST /clients/bulk` (pause, resume, end, delete, restore) and `POST /clients/announce` (email) work
+on `{ ids }` or `{ all: true, filter }` (the list's search / status / plan), at most 500 clients.
+Each client is handled on its own and comes back as done, skipped (with a reason) or failed.
+Pause keeps the status it replaced (`statusBeforePause`) so resume can put it back; delete sets
+`organizations.deletedAt` and pauses with `holdReason: "deleted"`, so restore only lifts that hold.
+
 | Role | Can |
 | --- | --- |
 | SUPER_ADMIN | everything, including the team |

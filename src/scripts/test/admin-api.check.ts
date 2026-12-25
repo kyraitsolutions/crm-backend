@@ -5,7 +5,8 @@ import mongoose from "mongoose";
 
 // End-to-end check of the Kyra admin API against a running server and a LOCAL database:
 // sign-in (Google and password), team, roles, clients, plans, add-ons, offers, the calculator, subscriptions,
-// invoices (issue, pay, cancel), the Razorpay webhook, audit log and dashboard.
+// invoices (issue, pay, cancel), the Razorpay webhook, audit log, dashboard, and bulk client
+// actions (pause, resume, end, delete, restore, email).
 //
 // It wipes and seeds its own database, so it refuses to run on anything but localhost.
 // Run (PowerShell or bash), with the API started on the same DATABASE_URL:
@@ -276,6 +277,59 @@ async function main() {
   assert.equal(profileAudit.docs[0]?.changes?.after?.taxId, "27AAPFU0939F1ZV");
   assert.equal(profileAudit.docs[0]?.adminEmail, "riya@kyraitsolutions.com"); // made by the support member
   expect(await call("DELETE", `/admin/coupons/${offer.id}`, superToken), 200, "remove offer");
+
+  // ── Bulk actions: pause / resume / end / delete / restore, and emailing clients ──
+  const betaOwner = await UserModel.create({ email: "owner@beta.test" });
+  await UserProfileModel.create({ userId: betaOwner._id, firstName: "Ben" });
+  const beta = await Organization.create({ name: "Beta Foods", email: "hello@beta.test", slug: "beta-foods", createdBy: betaOwner._id });
+  const gamma = await Organization.create({ name: "Gamma Labs", email: "hello@gamma.test", slug: "gamma-labs", createdBy: betaOwner._id });
+  await OrganizationSubscription.create({ organizationId: beta._id, planId: trial._id, planCode: "pro", status: "active", currentPeriodStart: now, currentPeriodEnd: new Date(now.getTime() + 20 * 86400_000) });
+  const betaId = String(beta._id);
+  const gammaId = String(gamma._id);
+  const subOf = (id: string) => OrganizationSubscription.findOne({ organizationId: id }).lean() as Promise<any>;
+  const bulk = (body: unknown, token = superToken) => call("POST", "/admin/clients/bulk", token, body);
+
+  expect(await bulk({ action: "pause", target: { ids: [betaId] } }, supportToken), 403, "support can't pause");
+  expect(await bulk({ action: "explode", target: { ids: [betaId] } }), 400, "unknown bulk action");
+  expect(await bulk({ action: "pause", target: { ids: [] } }), 400, "empty selection");
+  const paused = expect(await bulk({ action: "pause", target: { ids: [betaId, gammaId] }, reason: "Unpaid" }), 200, "bulk pause");
+  assert.equal(paused.done, 1);
+  assert.equal(paused.skipped[0]?.id, gammaId, "a client without a plan is skipped, the rest go through");
+  assert.equal((await subOf(betaId)).status, "paused");
+  await assert.rejects(() => new SubscriptionService().assertProductAccess(betaId), (error: any) => error?.code === "SUBSCRIPTION_PAUSED" || error?.errorCode === "SUBSCRIPTION_PAUSED" || /on hold/.test(error?.message), "a paused client is locked out of the CRM");
+  const pausedList = expect(await call("GET", "/admin/clients?status=paused", superToken), 200, "paused filter");
+  assert.deepEqual(pausedList.docs.map((d: any) => d.id), [betaId]);
+  assert.equal(expect(await bulk({ action: "pause", target: { ids: [betaId] } }), 200, "pause again").skipped[0]?.reason, "Already paused.");
+  expect(await bulk({ action: "resume", target: { ids: [betaId] } }), 200, "bulk resume");
+  assert.equal((await subOf(betaId)).status, "active", "resume goes back to the status before the pause");
+  await new SubscriptionService().assertProductAccess(betaId);
+  expect(await bulk({ action: "end", target: { ids: [betaId] }, endMode: "period_end" }), 200, "end at period end");
+  assert.equal((await subOf(betaId)).cancelAtPeriodEnd, true);
+
+  expect(await bulk({ action: "delete", target: { ids: [betaId] } }, supportToken), 403, "support can't delete");
+  expect(await bulk({ action: "delete", target: { ids: [betaId] }, reason: "Duplicate" }), 200, "bulk delete");
+  assert.equal((await subOf(betaId)).status, "paused", "a deleted client's plan is on hold");
+  const visible = expect(await call("GET", "/admin/clients?limit=100", superToken), 200, "list hides deleted");
+  assert.ok(!visible.docs.some((d: any) => d.id === betaId));
+  assert.equal(expect(await call("GET", "/admin/clients/summary", superToken), 200, "summary").doc.deleted, 1);
+  const deletedList = expect(await call("GET", "/admin/clients?status=deleted", superToken), 200, "deleted filter");
+  assert.deepEqual(deletedList.docs.map((d: any) => d.id), [betaId]);
+  expect(await bulk({ action: "resume", target: { ids: [betaId] } }), 200, "resume a deleted client");
+  assert.equal((await subOf(betaId)).status, "paused", "resume skips deleted clients (restore first)");
+  const restored = expect(await bulk({ action: "restore", target: { all: true, filter: { status: "deleted" } } }), 200, "restore every deleted client");
+  assert.equal(restored.done, 1);
+  assert.equal((await subOf(betaId)).status, "active", "restore lifts the hold the delete made");
+  expect(await call("GET", `/admin/clients/${betaId}`, superToken), 200, "restored client opens");
+
+  // Emailing clients: test to yourself, validation, and a real send (SES may be off locally).
+  expect(await call("POST", "/admin/clients/announce", supportToken, { target: { ids: [betaId] }, subject: "New", message: "Something new is here." }), 403, "support can't email clients");
+  expect(await call("POST", "/admin/clients/announce", superToken, { subject: "New", message: "Something new is here." }), 400, "needs clients unless it's a test");
+  expect(await call("POST", "/admin/clients/announce", superToken, { target: { ids: [betaId] }, subject: "New", message: "Something new is here.", buttonLabel: "Open" }), 400, "button needs a link");
+  const announced = expect(await call("POST", "/admin/clients/announce", superToken, { target: { ids: [betaId, gammaId] }, subject: "Hi {{name}}, meet Kyra AI", message: "Hello {{name}},\n\n{{company}} can now use the AI agent.", buttonLabel: "Try it", buttonUrl: "https://crm.kyraitsolutions.com" }), 200, "email clients");
+  assert.equal(announced.clients, 2);
+  assert.equal(announced.sent + announced.failed.length, 1, "one owner of both clients gets one email");
+  const announceAudit = expect(await call("GET", "/admin/audit?action=clients.announce", superToken), 200, "announce audited");
+  assert.ok(announceAudit.docs.length >= 1);
 
   // ── Sign out everywhere ends old sessions; disabled members are signed out and can't sign in ──
   expect(await call("POST", "/admin/auth/signout-all", superToken), 200, "sign out everywhere");

@@ -151,6 +151,12 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
 
 - Request / response shapes used by the live frontend are unchanged; the old frontend keeps
   working while the new one rolls out.
+- Admin bulk client actions (`fix/admin-dashboard`): no migration (new fields are optional). New
+  subscription status **`paused`** (set from the admin dashboard): the CRM refuses a paused client
+  with `402 SUBSCRIPTION_PAUSED` ("Your Kyra account is on hold…"), like an expired one. Deleting
+  a client in the admin is reversible: `organizations.deletedAt` is set and the subscription is
+  paused; nothing is erased. New admin permissions `clients.message` (Super admin, Admin) and
+  `clients.delete` (Super admin only). Bulk emails go through SES, so they need the DKIM item in 2.3.
 - Code emails that SES refuses now fail and retry (5 attempts) instead of silently "completing";
   look in the failed jobs list if a user says a code never arrived.
 - WhatsApp campaigns (`fix/whatsapp-campaigns`): no migration (new fields are optional). Behaviour

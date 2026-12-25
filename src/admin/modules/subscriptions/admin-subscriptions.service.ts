@@ -77,6 +77,7 @@ const subSnapshot = (sub: any) => ({
   limitOverrides: sub.limitOverrides || {},
   featureOverrides: sub.featureOverrides || {},
   adminNote: sub.adminNote || "",
+  holdReason: sub.holdReason || null,
 });
 
 export const adminSubscriptionsService = {
@@ -201,6 +202,10 @@ export const adminSubscriptionsService = {
     const before = subSnapshot(sub);
     if (input.status) {
       sub.status = input.status;
+      // A status picked by hand replaces any pause (use Resume to go back to the status before it).
+      sub.pausedAt = undefined;
+      sub.holdReason = undefined;
+      sub.statusBeforePause = undefined;
       if (input.status === SUBSCRIPTION_STATUS.CANCELED) sub.canceledAt = new Date();
       // The client app re-checks dates: an "active" period that already ended would expire again.
       if (input.status === SUBSCRIPTION_STATUS.ACTIVE && sub.currentPeriodEnd.getTime() < Date.now()) {

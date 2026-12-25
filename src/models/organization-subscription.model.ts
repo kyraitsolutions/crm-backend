@@ -28,6 +28,10 @@ export interface OrganizationSubscriptionDocument extends Document {
   featureOverrides?: Record<string, boolean>;
   managedBy?: "checkout" | "admin";
   adminNote?: string;
+  /** While status is "paused": when, why (an admin pause, or the client was deleted) and the status to go back to. */
+  pausedAt?: Date | null;
+  holdReason?: "paused" | "deleted" | null;
+  statusBeforePause?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -87,6 +91,9 @@ const organizationSubscriptionSchema = new Schema(
     featureOverrides: { type: Schema.Types.Mixed, default: undefined },
     managedBy: { type: String, enum: ["checkout", "admin"] },
     adminNote: { type: String },
+    pausedAt: { type: Date, default: undefined },
+    holdReason: { type: String, enum: ["paused", "deleted", null], default: undefined },
+    statusBeforePause: { type: String, default: undefined },
   },
   {
     timestamps: true,
