@@ -70,6 +70,13 @@ Shared with the client app (also used by the Razorpay webhook): `src/shared/bill
 `POST /clients/bulk` (pause, resume, end, delete, restore) and `POST /clients/announce` (email) work
 on `{ ids }` or `{ all: true, filter }` (the list's search / status / plan), at most 500 clients.
 Each client is handled on its own and comes back as done, skipped (with a reason) or failed.
+`purge` erases a deleted client for good (`admin-clients-purge.service.ts`): every collection is
+swept for its `organizationId` / `accountId` (so new collections are covered without code
+changes), plus tracking links, integration secrets and role permissions that hang off those, S3
+uploads, and members' logins when they belong to no other company. Invoices, payments, the audit
+log and catalog collections are on a keep list. The worker does the same for clients deleted more
+than `ADMIN_CLIENT_RETENTION_DAYS` (30) days ago.
+
 Pause keeps the status it replaced (`statusBeforePause`) so resume can put it back; delete sets
 `organizations.deletedAt` and pauses with `holdReason: "deleted"`, so restore only lifts that hold.
 

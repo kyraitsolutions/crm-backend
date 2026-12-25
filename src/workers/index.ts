@@ -12,6 +12,8 @@ async function start() {
     "./subscription.worker.js"
   );
   startSubscriptionLifecycleWorker();
+  const { startClientRetentionWorker } = await import("./client-retention.worker.js");
+  startClientRetentionWorker();
   const { startNotificationSlaWorker } = await import(
     "./notification-sla.worker.js" 
   );

@@ -23,7 +23,7 @@ export const bulkTargetSchema = z.union([
 ]);
 
 export const bulkActionSchema = z.object({
-  action: z.enum(["pause", "resume", "end", "delete", "restore"]),
+  action: z.enum(["pause", "resume", "end", "delete", "restore", "purge"]),
   target: bulkTargetSchema,
   /** For "end": stop now, or let the current period run out. */
   endMode: z.enum(["now", "period_end"]).default("now"),

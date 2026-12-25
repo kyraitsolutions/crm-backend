@@ -19,6 +19,7 @@ import { HttpError } from "../../../utils/http.error.js";
 import logger from "../../../utils/logger.js";
 import { audit, diff } from "../../core/admin-audit.js";
 import { escapeRegex, pagination, type AdminActor } from "../../core/admin-http.js";
+import { purgeDate } from "./admin-clients-purge.service.js";
 import type { clientListSchema, updateOrganizationSchema, updateOwnerSchema } from "./admin-clients.dto.js";
 
 // Clients = organizations (one per company that signed up). Kyra support reads everything about
@@ -139,6 +140,7 @@ export const adminClientsService = {
         industry: org.industry || "",
         createdAt: org.createdAt,
         deletedAt: org.deletedAt || null,
+        purgeAt: purgeDate(org.deletedAt),
         owner: owner ? { id: String(owner._id), email: owner.email, name: ownerName(profile), phone: profile?.phone || "" } : null,
         memberCount: memberCounts.find((m) => String(m._id) === String(org._id))?.count || 0,
         accountCount: accountCounts.find((a) => String(a._id) === String(org._id))?.count || 0,
@@ -213,6 +215,7 @@ export const adminClientsService = {
         slug: org.slug,
         deletedAt: org.deletedAt || null,
         deleteReason: org.deleteReason || "",
+        purgeAt: purgeDate(org.deletedAt),
         logoUrl: org.logoUrl || "",
         website: org.website || "",
         industry: org.industry || "",

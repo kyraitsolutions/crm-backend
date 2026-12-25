@@ -61,6 +61,7 @@ Everything below is on the `fix/*` branches and **not yet done on production** (
 | `ADMIN_JWT_SECRET` | **Required for the admin dashboard** | Long random value (e.g. `openssl rand -hex 48`) that signs Kyra admin sessions. **Different from `JWT_SECRET`.** Changing it signs every admin out. Without it, admin sign-in answers 503 in production | `fix/admin-dashboard` |
 | `ADMIN_FRONTEND_URL` | **Required for the admin dashboard** | Where the admin dashboard runs, e.g. `https://admin.kyraitsolutions.com`; invite emails link there. Add it to `CORS_ORIGINS` too | `fix/admin-dashboard` |
 | `GOOGLE_CLIENT_ID` (already set for the CRM) | **Required for the admin dashboard** | Admins sign in with Google (same OAuth client as the CRM: no new key) or with email + password. Without it, the Google button is off (passwords still work) | `fix/admin-dashboard` |
+| `ADMIN_CLIENT_RETENTION_DAYS` | Optional (default 30; `0` = never) | Days a client deleted in the admin stays restorable; after that the **worker** (`npm run worker`) erases it for good (invoices and payments are kept). "Delete permanently" in the admin erases at once | `fix/admin-dashboard` |
 | `ADMIN_ALLOWED_EMAIL_DOMAINS` | Optional (default `kyraitsolutions.com`) | Only these email domains can be invited as admins (comma-separated) | `fix/admin-dashboard` |
 | `ADMIN_JWT_EXPIRES_IN`, `ADMIN_LOGIN_WINDOW_SECONDS`, `ADMIN_LOGIN_MAX_FAILURES`, `ADMIN_INVITE_TTL_HOURS`, `ADMIN_RESET_TTL_MINUTES` | Optional (12h, 900, 5, 168, 30) | Admin session length, failed sign-in window and wrong passwords allowed in it, hours an invited person has for their first sign-in, minutes a password-reset link works | `fix/admin-dashboard` |
 | `BILLING_GSTIN`, `BILLING_PAN` | **Set before sending real invoices** | Printed on every invoice. Empty = the invoice prints without them | `fix/admin-dashboard` |
@@ -157,6 +158,12 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
   a client in the admin is reversible: `organizations.deletedAt` is set and the subscription is
   paused; nothing is erased. New admin permissions `clients.message` (Super admin, Admin) and
   `clients.delete` (Super admin only). Bulk emails go through SES, so they need the DKIM item in 2.3.
+- **Erasing clients** (`fix/admin-dashboard`): a deleted client is erased for good
+  `ADMIN_CLIENT_RETENTION_DAYS` (30) days after the delete, by the worker's hourly job, or at once
+  with "Delete permanently" (super admin). It removes the company, its workspaces and every record
+  pointing at them (any collection with its `organizationId` / `accountId`), their S3 uploads, and
+  members' logins when they're in no other company. Invoices, payment records and the admin audit
+  log are kept. This can't be undone: take the usual database backup before the first deploy.
 - Code emails that SES refuses now fail and retry (5 attempts) instead of silently "completing";
   look in the failed jobs list if a user says a code never arrived.
 - WhatsApp campaigns (`fix/whatsapp-campaigns`): no migration (new fields are optional). Behaviour

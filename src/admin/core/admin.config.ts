@@ -63,6 +63,13 @@ export const adminConfig = {
   get inviteTtlHours(): number {
     return int("ADMIN_INVITE_TTL_HOURS", 24 * 7, 1, 24 * 30);
   },
+  /**
+   * Days a deleted client stays restorable before it is erased for good (0 = never erased
+   * automatically; "Delete permanently" in the admin still works).
+   */
+  get clientRetentionDays(): number {
+    return env("ADMIN_CLIENT_RETENTION_DAYS") === "" ? 30 : int("ADMIN_CLIENT_RETENTION_DAYS", 30, 0, 3650);
+  },
   get resetTtlMinutes(): number {
     return int("ADMIN_RESET_TTL_MINUTES", 30, 5, 24 * 60);
   },

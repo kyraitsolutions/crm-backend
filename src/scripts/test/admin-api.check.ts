@@ -321,6 +321,52 @@ async function main() {
   assert.equal((await subOf(betaId)).status, "active", "restore lifts the hold the delete made");
   expect(await call("GET", `/admin/clients/${betaId}`, superToken), 200, "restored client opens");
 
+  // Erasing for good: only deleted clients; everything tied to them goes except invoices and payments.
+  const db = mongoose.connection.db!;
+  const deltaOwner = await UserModel.create({ email: "owner@delta.test" });
+  const shared = await UserModel.create({ email: "shared@delta.test" });
+  const delta = await Organization.create({ name: "Delta Erase", email: "hello@delta.test", slug: "delta-erase", createdBy: deltaOwner._id });
+  const elsewhere = await Organization.create({ name: "Elsewhere Ltd", email: "hello@elsewhere.test", slug: "elsewhere", createdBy: owner._id });
+  const deltaAccount = (await db.collection("accounts").insertOne({ organizationId: delta._id, accountName: "Delta main", createdAt: new Date() })).insertedId;
+  await db.collection("organizationmembers").insertMany([
+    { organizationId: delta._id, userId: deltaOwner._id, accountId: deltaAccount },
+    { organizationId: delta._id, userId: shared._id, accountId: deltaAccount },
+    { organizationId: elsewhere._id, userId: shared._id },
+  ]);
+  await db.collection("leads").insertMany([{ accountId: deltaAccount, name: "Lead 1" }, { accountId: String(deltaAccount), name: "Lead 2 (id as text)" }]);
+  await db.collection("userprofiles").insertOne({ userId: deltaOwner._id, firstName: "Dee" });
+  const deltaRole = (await db.collection("roles").insertOne({ organizationId: delta._id, name: "Owner" })).insertedId;
+  await db.collection("rolepermissions").insertOne({ roleId: deltaRole, permissionId: new mongoose.Types.ObjectId() });
+  await db.collection("invoices").insertOne({ organizationId: delta._id, number: "KYRA/TEST/0001", status: "paid" });
+  const deltaId = String(delta._id);
+
+  expect(await bulk({ action: "purge", target: { ids: [deltaId] } }, supportToken), 403, "support can't erase");
+  assert.equal(expect(await bulk({ action: "purge", target: { ids: [deltaId] } }), 200, "erase a live client").skipped[0]?.reason, "Isn't deleted. Delete it first.");
+  expect(await bulk({ action: "delete", target: { ids: [deltaId] } }), 200, "delete before erasing");
+  const deletedRow = expect(await call("GET", "/admin/clients?status=deleted", superToken), 200, "deleted list").docs.find((d: any) => d.id === deltaId);
+  assert.ok(deletedRow?.purgeAt && new Date(deletedRow.purgeAt).getTime() > Date.now() + 29 * 86400_000, "shows when it will be erased (30 days)");
+  assert.equal(expect(await bulk({ action: "purge", target: { ids: [deltaId] }, reason: "Test account" }), 200, "erase for good").done, 1);
+  assert.equal(await db.collection("organizations").countDocuments({ _id: delta._id }), 0, "company gone");
+  assert.equal(await db.collection("accounts").countDocuments({ organizationId: delta._id }), 0, "workspaces gone");
+  assert.equal(await db.collection("leads").countDocuments({ accountId: { $in: [deltaAccount, String(deltaAccount)] } }), 0, "leads gone (ObjectId and text ids)");
+  assert.equal(await db.collection("rolepermissions").countDocuments({ roleId: deltaRole }), 0, "role permissions gone");
+  assert.equal(await db.collection("users").countDocuments({ _id: deltaOwner._id }), 0, "owner's login gone");
+  assert.equal(await db.collection("userprofiles").countDocuments({ userId: deltaOwner._id }), 0, "owner's profile gone");
+  assert.equal(await db.collection("users").countDocuments({ _id: shared._id }), 1, "a member of another company keeps their login");
+  assert.equal(await db.collection("organizationmembers").countDocuments({ userId: shared._id }), 1, "…and that other membership");
+  assert.equal(await db.collection("invoices").countDocuments({ organizationId: delta._id }), 1, "invoices are kept");
+  expect(await call("GET", `/admin/clients/${deltaId}`, superToken), 404, "erased client is gone");
+  assert.ok(expect(await call("GET", "/admin/audit?action=client.purge", superToken), 200, "erase audited").docs.length >= 1);
+
+  // The worker erases clients deleted more than 30 days ago, and leaves newer ones.
+  const { purgeExpiredClients } = await import("../../admin/modules/clients/admin-clients-purge.service.js");
+  const old = await Organization.create({ name: "Old Deleted", email: "old@deleted.test", slug: "old-deleted", createdBy: owner._id, deletedAt: new Date(Date.now() - 31 * 86400_000) });
+  const recent = await Organization.create({ name: "Recent Deleted", email: "recent@deleted.test", slug: "recent-deleted", createdBy: owner._id, deletedAt: new Date(Date.now() - 2 * 86400_000) });
+  assert.equal((await purgeExpiredClients()).erased, 1);
+  assert.equal(await db.collection("organizations").countDocuments({ _id: old._id }), 0, "31-day-old delete erased");
+  assert.equal(await db.collection("organizations").countDocuments({ _id: recent._id }), 1, "2-day-old delete still restorable");
+  assert.equal(await db.collection("users").countDocuments({ _id: owner._id }), 1, "an owner of other companies keeps their login");
+
   // Emailing clients: test to yourself, validation, and a real send (SES may be off locally).
   expect(await call("POST", "/admin/clients/announce", supportToken, { target: { ids: [betaId] }, subject: "New", message: "Something new is here." }), 403, "support can't email clients");
   expect(await call("POST", "/admin/clients/announce", superToken, { subject: "New", message: "Something new is here." }), 400, "needs clients unless it's a test");

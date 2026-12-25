@@ -14,6 +14,7 @@ import logger from "../../../utils/logger.js";
 import { audit } from "../../core/admin-audit.js";
 import type { AdminActor } from "../../core/admin-http.js";
 import { roleCan } from "../../core/admin-permissions.js";
+import { purgeOrganization } from "./admin-clients-purge.service.js";
 import { BULK_MAX, type announceSchema, type bulkActionSchema, type bulkTargetSchema } from "./admin-clients.dto.js";
 import { clientFilter } from "./admin-clients.service.js";
 
@@ -23,6 +24,7 @@ import { clientFilter } from "./admin-clients.service.js";
 //   end      cancel now, or at the end of the current period
 //   delete   hide the client and put its subscription on hold. Nothing is erased: restore undoes it
 //   restore  undo a delete
+//   purge    erase a deleted client for good (see admin-clients-purge.service.ts); invoices are kept
 // and an email to the clients (feature news, notices). Each client is handled on its own: one
 // that can't take the action is skipped with a reason and the rest still go through.
 
@@ -34,8 +36,8 @@ type Target = z.output<typeof bulkTargetSchema>;
 type Org = { _id: Types.ObjectId; name: string; email?: string; billingEmail?: string; createdBy?: Types.ObjectId; deletedAt?: Date | null };
 export type BulkResult = { action: string; total: number; done: number; skipped: { id: string; name: string; reason: string }[]; failed: { id: string; name: string; error: string }[] };
 
-const PERMISSION = { pause: "subscriptions.edit", resume: "subscriptions.edit", end: "subscriptions.edit", delete: "clients.delete", restore: "clients.delete" } as const;
-const VERB = { pause: "Paused", resume: "Resumed", end: "Ended the subscription of", delete: "Deleted", restore: "Restored" } as const;
+const PERMISSION = { pause: "subscriptions.edit", resume: "subscriptions.edit", end: "subscriptions.edit", delete: "clients.delete", restore: "clients.delete", purge: "clients.delete" } as const;
+const VERB = { pause: "Paused", resume: "Resumed", end: "Ended the subscription of", delete: "Deleted", restore: "Restored", purge: "Erased" } as const;
 
 /** The clients a target names, at most BULK_MAX. */
 async function resolveTarget(target: Target, includeDeleted: boolean): Promise<Org[]> {
@@ -75,6 +77,11 @@ function release(sub: OrganizationSubscriptionDocument) {
 
 async function applyOne(actor: AdminActor, org: Org, input: z.output<typeof bulkActionSchema>): Promise<string | null> {
   const organizationId = String(org._id);
+  if (input.action === "purge") {
+    if (!org.deletedAt) return "Isn't deleted. Delete it first.";
+    await purgeOrganization(organizationId, actor, input.reason ? `by ${actor.email}: ${input.reason}` : `by ${actor.email}`);
+    return null; // purgeOrganization writes its own audit entry
+  }
   const sub = await OrganizationSubscription.findOne({ organizationId: org._id });
   const event = (eventType: string, metadata: Record<string, unknown> = {}) =>
     sub ? SubscriptionEvent.create({ subscriptionId: sub._id, organizationId, eventType, metadata: { ...metadata, adminId: actor.id, reason: input.reason } }) : null;
@@ -174,9 +181,9 @@ async function pool<T>(items: T[], size: number, work: (item: T) => Promise<void
 export const adminClientsBulkService = {
   async apply(actor: AdminActor, input: z.output<typeof bulkActionSchema>): Promise<BulkResult> {
     if (!roleCan(actor.role, PERMISSION[input.action])) {
-      throw HttpError.forbidden(input.action === "delete" || input.action === "restore" ? "Only a super admin can delete or restore clients." : "You can't change subscriptions.", undefined, "ADMIN_FORBIDDEN");
+      throw HttpError.forbidden(PERMISSION[input.action] === "clients.delete" ? "Only a super admin can delete, restore or erase clients." : "You can't change subscriptions.", undefined, "ADMIN_FORBIDDEN");
     }
-    const orgs = await resolveTarget(input.target, input.action === "restore");
+    const orgs = await resolveTarget(input.target, input.action === "restore" || input.action === "purge");
     if (!orgs.length) throw HttpError.badRequest("None of those clients were found.", undefined, "BULK_EMPTY");
 
     const result: BulkResult = { action: input.action, total: orgs.length, done: 0, skipped: [], failed: [] };
