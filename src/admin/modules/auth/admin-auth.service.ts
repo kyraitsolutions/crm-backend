@@ -32,7 +32,7 @@ const actorFrom = (admin: AdminUserDocument, ip?: string, userAgent?: string): A
 export const adminAuthService = {
   /** Public: what the sign-in page needs to show the Google button. */
   config() {
-    return { googleClientId: adminConfig.googleClientIds[0] || null, allowedEmailDomains: adminConfig.allowedEmailDomains };
+    return { googleClientId: adminConfig.googleClientId, allowedEmailDomains: adminConfig.allowedEmailDomains };
   },
 
   async signInWithGoogle(credential: string, ip: string, userAgent?: string) {

@@ -22,7 +22,7 @@ export type GoogleIdentity = {
 let client: OAuth2Client | null = null;
 
 const notConfigured = () =>
-  new HttpError(503, "Google sign-in is not set up on this server (ADMIN_GOOGLE_CLIENT_ID).", undefined, "ADMIN_GOOGLE_NOT_CONFIGURED");
+  new HttpError(503, "Google sign-in is not set up on this server (GOOGLE_CLIENT_ID).", undefined, "ADMIN_GOOGLE_NOT_CONFIGURED");
 
 /** For a local end-to-end run only (see adminConfig.googleTestMode): `e2e:<email>:<googleId>`. */
 function testIdentity(credential: string): GoogleIdentity | null {
@@ -36,8 +36,8 @@ export async function verifyGoogleCredential(credential: string): Promise<Google
     const fake = testIdentity(credential);
     if (fake) return fake;
   }
-  const audience = adminConfig.googleClientIds;
-  if (!audience.length) throw notConfigured();
+  const audience = adminConfig.googleClientId;
+  if (!audience) throw notConfigured();
   client ??= new OAuth2Client();
   try {
     const ticket = await client.verifyIdToken({ idToken: credential, audience });

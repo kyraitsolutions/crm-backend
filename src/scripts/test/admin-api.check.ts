@@ -11,7 +11,7 @@ import mongoose from "mongoose";
 // Run (PowerShell or bash), with the API started on the same DATABASE_URL:
 //   DATABASE_URL=mongodb://127.0.0.1:27017/kyra_admin_e2e ADMIN_TEST_URL=http://localhost:4610 \
 //   RAZORPAY_WEBHOOK_SECRET=e2e-webhook-secret ADMIN_JWT_SECRET=e2e-admin-secret \
-//   ADMIN_GOOGLE_TEST_MODE=e2e ADMIN_GOOGLE_CLIENT_ID=e2e.apps.googleusercontent.com npm run test:admin-api
+//   ADMIN_GOOGLE_TEST_MODE=e2e GOOGLE_CLIENT_ID=e2e.apps.googleusercontent.com npm run test:admin-api
 // (the server needs the same ADMIN_GOOGLE_TEST_MODE=e2e: it then accepts `e2e:<email>:<googleId>`
 // as a Google credential, and only outside production).
 

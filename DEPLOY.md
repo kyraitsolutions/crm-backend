@@ -60,7 +60,7 @@ Everything below is on the `fix/*` branches and **not yet done on production** (
 | `WHATSAPP_MARKETING_RATE`, `WHATSAPP_RATE_CURRENCY` | Optional (default 0.78, INR) | Cost estimate on WhatsApp campaigns (Meta's marketing price per delivered message); update when Meta changes prices | `fix/whatsapp-campaigns` |
 | `ADMIN_JWT_SECRET` | **Required for the admin dashboard** | Long random value (e.g. `openssl rand -hex 48`) that signs Kyra admin sessions. **Different from `JWT_SECRET`.** Changing it signs every admin out. Without it, admin sign-in answers 503 in production | `fix/admin-dashboard` |
 | `ADMIN_FRONTEND_URL` | **Required for the admin dashboard** | Where the admin dashboard runs, e.g. `https://admin.kyraitsolutions.com`; invite emails link there. Add it to `CORS_ORIGINS` too | `fix/admin-dashboard` |
-| `ADMIN_GOOGLE_CLIENT_ID` | Optional (defaults to `GOOGLE_CLIENT_ID`) | Google OAuth web client whose ID tokens may sign in to the admin dashboard (admins sign in with Google only, no passwords). Without it and without `GOOGLE_CLIENT_ID`, admin sign-in answers 503 | `fix/admin-dashboard` |
+| `GOOGLE_CLIENT_ID` (already set for the CRM) | **Required for the admin dashboard** | Admins sign in with Google only, through the same OAuth client as the CRM: no new key. Without it, admin sign-in answers 503 | `fix/admin-dashboard` |
 | `ADMIN_ALLOWED_EMAIL_DOMAINS` | Optional (default `kyraitsolutions.com`) | Only these email domains can be invited as admins (comma-separated) | `fix/admin-dashboard` |
 | `ADMIN_JWT_EXPIRES_IN`, `ADMIN_LOGIN_WINDOW_SECONDS`, `ADMIN_INVITE_TTL_HOURS` | Optional (12h, 900, 168) | Admin session length, failed sign-in window, days an invited person has for their first sign-in | `fix/admin-dashboard` |
 | `BILLING_GSTIN`, `BILLING_PAN` | **Set before sending real invoices** | Printed on every invoice. Empty = the invoice prints without them | `fix/admin-dashboard` |
@@ -136,8 +136,8 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
 - [ ] **Google Cloud › OAuth client › Authorised JavaScript origins** (`fix/admin-dashboard`): add
   the live admin URL (e.g. `https://admin.kyraitsolutions.com`), and for local work
   `http://localhost:5174` and `http://localhost`. Without it, the "Sign in with Google" button on
-  the admin dashboard shows an origin error. Use the client in `ADMIN_GOOGLE_CLIENT_ID`, or the
-  CRM's `GOOGLE_CLIENT_ID` client when that is unset.
+  the admin dashboard shows "Error 400: origin_mismatch". It's the CRM's existing client
+  (`GOOGLE_CLIENT_ID`); keep its current origins and redirect URIs.
 
 - [ ] **Admin dashboard hosting** (`fix/admin-dashboard`): deploy `kyra-admin-frontend` (e.g.
   `admin.kyraitsolutions.com`) with `VITE_API_URL=https://<backend>`; add that address to

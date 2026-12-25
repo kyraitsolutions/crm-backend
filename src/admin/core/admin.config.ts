@@ -30,15 +30,11 @@ export const adminConfig = {
     return /^\d+[smhd]$/.test(env("ADMIN_JWT_EXPIRES_IN")) ? env("ADMIN_JWT_EXPIRES_IN") : "12h";
   },
   /**
-   * Google OAuth web client IDs whose ID tokens may sign in (the first one is given to the
-   * dashboard's Google button). Falls back to GOOGLE_CLIENT_ID, the CRM's own client; the admin
-   * dashboard's URL must then be one of its "Authorised JavaScript origins".
+   * The same Google OAuth client the CRM's "Sign in with Google" uses (GOOGLE_CLIENT_ID). The
+   * admin dashboard's URL must be one of that client's "Authorised JavaScript origins".
    */
-  get googleClientIds(): string[] {
-    return (env("ADMIN_GOOGLE_CLIENT_ID") || env("GOOGLE_CLIENT_ID"))
-      .split(",")
-      .map((id) => id.trim())
-      .filter(Boolean);
+  get googleClientId(): string | null {
+    return env("GOOGLE_CLIENT_ID") || null;
   },
   /**
    * Local end-to-end checks only: with ADMIN_GOOGLE_TEST_MODE=e2e outside production, a

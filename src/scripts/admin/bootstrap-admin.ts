@@ -47,8 +47,8 @@ async function main() {
       console.log(`${email} already exists (${existing.role}, ${existing.status}). Nothing to do.`);
       return;
     }
-    if (!adminConfig.googleClientIds.length) {
-      console.log("Note: no ADMIN_GOOGLE_CLIENT_ID / GOOGLE_CLIENT_ID on this server yet; sign-in needs one.");
+    if (!adminConfig.googleClientId) {
+      console.log("Note: GOOGLE_CLIENT_ID isn't set on this server yet; admin sign-in needs it.");
     }
 
     console.log(existing ? `Will make the invited ${email} an active SUPER_ADMIN.` : `Will create SUPER_ADMIN ${name} <${email}> (active).`);
