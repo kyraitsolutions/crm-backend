@@ -90,6 +90,7 @@ export class MetaIntegrationRouter {
     this.router.post("/:accountId/ads/accounts/sync", auth, adsEdit, this.ads.syncAdAccounts);
     this.router.post("/:accountId/ads/active-account", auth, adsEdit, this.ads.setActiveAdAccount);
     this.router.get("/:accountId/ads/account", auth, adsView, this.ads.adAccount);
+    this.router.put("/:accountId/ads/account/spend-cap", auth, requirePermission("metaAds.send"), this.ads.updateSpendCap);
     this.router.get("/:accountId/ads/overview", auth, adsView, this.ads.overview);
     this.router.get("/:accountId/ads/alerts", auth, adsView, this.ads.alertSettings);
     this.router.put("/:accountId/ads/alerts", auth, adsEdit, this.ads.updateAlertSettings);

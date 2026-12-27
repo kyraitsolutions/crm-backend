@@ -35,6 +35,10 @@ export class MetaAdsController {
 
   adAccount = this.run("adAccount", "Ad account details", (req) => this.service.getAdAccount(this.account(req)));
 
+  updateSpendCap = this.run("updateSpendCap", "Spending limit updated", (req) =>
+    this.service.updateSpendCap(this.account(req), { id: req.user?.id ? String(req.user.id) : undefined, name: (req.user as any)?.name }, req.body),
+  );
+
   overview = this.run("overview", "Meta ads overview", (req) => this.service.getOverview(this.account(req), { period: req.query.period }));
 
   alertSettings = this.run("alertSettings", "Budget alert settings", (req) => this.service.getAlertSettings(this.account(req)));

@@ -2,6 +2,7 @@ import { Types } from "mongoose";
 
 import { IntegrationProvider } from "../../../models/integration.model.js";
 import { MetaAdsClient } from "../../../providers/meta/meta-ads.client.js";
+import { ActivityLogService } from "../../../services/activityLog.service.js";
 import { HttpError } from "../../../utils/http.error.js";
 import { parsePeriod, percentChange } from "../../integrations/utils/meta-overview.utils.js";
 import { IntegrationCredentialRepository } from "../../integrations/repositories/integration-credential.repository.js";
@@ -75,6 +76,7 @@ export class MetaAdsService {
     private integrationRepo = new IntegrationRepository(),
     private credentialRepo = new IntegrationCredentialRepository(),
     private metaRepo = new MetaAccountRepository(),
+    private activityLog = new ActivityLogService(),
   ) {}
 
   /** The connection, its user token and the selected ad account. */
@@ -155,6 +157,30 @@ export class MetaAdsService {
     const context = await this.resolve(accountId);
     const row = await this.client.getAdAccount(context.adAccount!.id, context.accessToken);
     return { doc: this.describeAdAccount(row) };
+  }
+
+  /** Ad account › Spending limit: set a new limit (major units) or remove it. Needs metaAds.send. */
+  async updateSpendCap(accountId: string, actor: { id?: string; name?: string }, body: any) {
+    const context = await this.resolve(accountId);
+    const remove = body?.spendCap === null || body?.remove === true;
+    const value = Number(body?.spendCap);
+    if (!remove && (!Number.isFinite(value) || value <= 0)) throw HttpError.badRequest("Enter a spending limit above zero, or remove the limit.");
+    const before = this.describeAdAccount(await this.client.getAdAccount(context.adAccount!.id, context.accessToken));
+    if (!remove && value <= before.amountSpent)
+      throw HttpError.badRequest(`The limit must be more than what this account has already spent (${before.amountSpent.toFixed(2)} ${before.currency ?? ""}).`.trim());
+    await this.client.updateSpendCap(context.adAccount!.id, context.accessToken, remove ? null : Math.round(value * 100) / 100);
+    const after = this.describeAdAccount(await this.client.getAdAccount(context.adAccount!.id, context.accessToken));
+    await this.activityLog.logUpdate({
+      accountId,
+      organizationId: context.organizationId,
+      entityType: "integration",
+      entityId: context.integrationId as any,
+      actor: { type: "user", ...(actor.id ? { id: actor.id } : {}), ...(actor.name ? { name: actor.name } : {}) },
+      oldDoc: { spendCap: before.spendCap == null ? "none" : String(before.spendCap) },
+      newDoc: { spendCap: after.spendCap == null ? "none" : String(after.spendCap) },
+      metadata: { provider: "facebook", adAccountId: context.adAccount!.id, change: "meta_ads.spend_cap" },
+    });
+    return { doc: after };
   }
 
   describeAdAccount(row: any) {

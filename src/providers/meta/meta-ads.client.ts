@@ -71,6 +71,18 @@ export class MetaAdsClient {
     });
   }
 
+  private async post<T = any>(path: string, accessToken: string, body: TGraphParams = {}): Promise<T> {
+    try {
+      const params = new URLSearchParams();
+      for (const [key, value] of Object.entries(body)) if (value !== undefined) params.set(key, String(value));
+      params.set("access_token", accessToken);
+      const { data } = await this.graphApi.post(path, params);
+      return data;
+    } catch (error) {
+      throw toAdsHttpError(error);
+    }
+  }
+
   private async get<T = any>(path: string, accessToken: string, params: TGraphParams = {}): Promise<T> {
     try {
       const { data } = await this.graphApi.get(path, { params: { ...params, access_token: accessToken } });
@@ -99,6 +111,14 @@ export class MetaAdsClient {
 
   getAdAccount(adAccountId: string, accessToken: string) {
     return this.get(`/${adAccountId}`, accessToken, { fields: AD_ACCOUNT_FIELDS });
+  }
+
+  /**
+   * Sets the ad account's spending limit, or removes it (null). Unlike the figures Meta reads back
+   * (minor units), this value is in the currency's basic unit (rupees, dollars).
+   */
+  updateSpendCap(adAccountId: string, accessToken: string, spendCap: number | null) {
+    return this.post(adAccountId.startsWith("act_") ? `/${adAccountId}` : `/act_${adAccountId}`, accessToken, spendCap === null ? { spend_cap_action: "delete" } : { spend_cap: spendCap });
   }
 
   /** Account-level insights for a date range; `daily` splits it by day. */
