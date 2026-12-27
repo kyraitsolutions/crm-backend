@@ -207,6 +207,52 @@ export class MetaAdsClient {
     });
   }
 
+  /** Creates a campaign / ad set / creative / ad under the ad account (`edge`: campaigns, adsets, adcreatives, ads). */
+  create(adAccountId: string, accessToken: string, edge: "campaigns" | "adsets" | "adcreatives" | "ads", body: TGraphParams) {
+    return this.post<{ id: string }>(`/${adAccountId}/${edge}`, accessToken, body);
+  }
+
+  /** Removes an object made by an unfinished create (best effort). */
+  async remove(objectId: string, accessToken: string) {
+    try {
+      await this.graphApi.delete(`/${objectId}`, { params: { access_token: accessToken } });
+    } catch {
+      // Left behind paused; nothing spends.
+    }
+  }
+
+  /** Uploads an image (base64) to the ad account's library; returns its hash and URL. */
+  async uploadImage(adAccountId: string, accessToken: string, base64: string, name: string) {
+    const data: any = await this.post(`/${adAccountId}/adimages`, accessToken, { bytes: base64, name });
+    const image: any = Object.values(data?.images ?? {})[0];
+    if (!image?.hash) throw HttpError.badRequest("Meta didn't accept the picture. Try a JPG or PNG under 5 MB.");
+    return { hash: String(image.hash), url: image.url ? String(image.url) : null };
+  }
+
+  /** Places (countries, regions, cities) and interests for targeting. */
+  async searchTargeting(accessToken: string, kind: "geo" | "interest", q: string) {
+    const params: TGraphParams =
+      kind === "geo"
+        ? { type: "adgeolocation", q, location_types: JSON.stringify(["country", "region", "city"]), limit: 12 }
+        : { type: "adinterest", q, limit: 12 };
+    const data: any = await this.get("/search", accessToken, params);
+    return data?.data ?? [];
+  }
+
+  /** How many people an audience can reach (Meta's estimate; null when Meta has none). */
+  async reachEstimate(adAccountId: string, accessToken: string, targeting: object, optimizationGoal: string) {
+    try {
+      const data: any = await this.get(`/${adAccountId}/delivery_estimate`, accessToken, {
+        targeting_spec: JSON.stringify(targeting),
+        optimization_goal: optimizationGoal,
+      });
+      const row = data?.data?.[0];
+      return row ? { lower: Number(row.estimate_mau_lower_bound ?? row.estimate_mau ?? 0) || null, upper: Number(row.estimate_mau_upper_bound ?? row.estimate_mau ?? 0) || null } : null;
+    } catch {
+      return null;
+    }
+  }
+
   /** Ad sets that carry their own budget (campaigns without campaign budget). */
   getActiveAdSets(adAccountId: string, accessToken: string) {
     return this.getAll(`/${adAccountId}/adsets`, accessToken, {

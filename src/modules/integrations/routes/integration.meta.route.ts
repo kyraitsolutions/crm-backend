@@ -106,6 +106,17 @@ export class MetaIntegrationRouter {
     this.router.put("/:accountId/ads/objects/:objectId/budget", auth, adsSend, this.ads.setBudget);
     this.router.put("/:accountId/ads/objects/:objectId/name", auth, adsEdit, this.ads.rename);
     this.router.post("/:accountId/ads/objects/:objectId/archive", auth, adsEdit, this.ads.archive);
+
+    // Create ad: saved paused (metaAds.create); publishing turns it on and spends (metaAds.send).
+    const adsCreate = requirePermission("metaAds.create");
+    this.router.get("/:accountId/ads/create/options", auth, adsCreate, this.ads.createOptions);
+    this.router.get("/:accountId/ads/create/lead-forms", auth, adsCreate, this.ads.createLeadForms);
+    this.router.get("/:accountId/ads/create/posts", auth, adsCreate, this.ads.createPosts);
+    this.router.get("/:accountId/ads/create/search", auth, adsCreate, this.ads.createSearch);
+    this.router.post("/:accountId/ads/create/image", auth, adsCreate, this.ads.createImage);
+    this.router.post("/:accountId/ads/create/estimate", auth, adsCreate, this.ads.createEstimate);
+    this.router.post("/:accountId/ads/create", auth, adsCreate, this.ads.createAd);
+    this.router.post("/:accountId/ads/campaigns/:campaignId/publish", auth, adsSend, this.ads.publish);
   }
 
   public getRouter(): Router {

@@ -18,6 +18,7 @@ import {
   sumInsights,
   toMinor,
 } from "../../modules/meta/ads/meta-ads.utils.js";
+import { adSetBody, campaignBody, creativeBody, parseCreateInput, targetingSpec } from "../../modules/meta/ads/meta-ads-create.builders.js";
 import { levelFromType } from "../../modules/meta/ads/meta-ads-campaigns.service.js";
 import { signMetaState, verifyMetaState } from "../../modules/integrations/utils/meta-oauth-state.js";
 
@@ -149,5 +150,58 @@ assert.deepEqual(resultFor("OUTCOME_TRAFFIC", t), { label: "Link clicks", value:
 assert.deepEqual(resultFor("OUTCOME_ENGAGEMENT", { ...t, messages: 7 }), { label: "Chats started", value: 7 });
 assert.deepEqual(statusesFor("active"), ["ACTIVE"]);
 assert.ok(statusesFor("anything").includes("PENDING_REVIEW"));
+
+// Create ad: answers → Meta bodies
+const answers = {
+  type: "lead",
+  name: "Spring leads",
+  pageId: "1001001",
+  budget: { kind: "daily", amount: 500 },
+  schedule: { start: null, end: null },
+  audience: { places: [{ key: "IN", type: "country", name: "India" }, { key: "2295414", type: "city", name: "Lucknow", radiusKm: 25 }], ageMin: 25, ageMax: 55, genders: [2], interests: [{ id: "6003", name: "Interior design" }], advantage: false },
+  placements: ["facebook", "instagram"],
+  creative: { primaryText: "Redo your living room", headline: "Free consultation", imageHash: "abc123", callToAction: "SIGN_UP", leadFormId: "2002002" },
+};
+const parsed = parseCreateInput(answers);
+assert.deepEqual(campaignBody(parsed), { name: "Spring leads", objective: "OUTCOME_LEADS", status: "PAUSED", buying_type: "AUCTION", special_ad_categories: "[]", is_adset_budget_sharing_enabled: false });
+const spec = targetingSpec(parsed);
+assert.deepEqual(spec.geo_locations, { countries: ["IN"], cities: [{ key: "2295414", radius: 25, distance_unit: "kilometer" }] });
+assert.deepEqual((spec as any).genders, [2]);
+assert.deepEqual((spec as any).publisher_platforms, ["facebook", "instagram"]);
+const adSet = adSetBody(parsed, "c1", "INR") as any;
+assert.equal(adSet.daily_budget, "50000", "₹500 in paise");
+assert.equal(adSet.optimization_goal, "LEAD_GENERATION");
+assert.equal(adSet.destination_type, "ON_AD");
+assert.equal(adSet.status, "PAUSED");
+const leadCreative = JSON.parse((creativeBody(parsed, "ig1") as any).object_story_spec);
+assert.equal(leadCreative.instagram_user_id, "ig1");
+assert.deepEqual(leadCreative.link_data.call_to_action, { type: "SIGN_UP", value: { lead_gen_form_id: "2002002" } });
+
+// Special categories: no age / gender / interest narrowing
+const housing = targetingSpec(parseCreateInput({ ...answers, specialCategory: "HOUSING" })) as any;
+assert.equal(housing.age_min, 18);
+assert.equal(housing.genders, undefined);
+assert.equal(housing.flexible_spec, undefined);
+
+// WhatsApp chats, website traffic, boost
+const wa = parseCreateInput({ ...answers, type: "messages", creative: { ...answers.creative, channel: "whatsapp", callToAction: "WHATSAPP_MESSAGE", leadFormId: null } });
+assert.equal((adSetBody(wa, "c1", "INR") as any).destination_type, "WHATSAPP");
+assert.equal(JSON.parse((creativeBody(wa, null) as any).object_story_spec).link_data.call_to_action.type, "WHATSAPP_MESSAGE");
+const web = parseCreateInput({ ...answers, type: "traffic", creative: { ...answers.creative, link: "https://studionorth.in/offer", callToAction: "LEARN_MORE" } });
+assert.equal((adSetBody(web, "c1", "INR") as any).promoted_object, undefined);
+assert.equal(JSON.parse((creativeBody(web, null) as any).object_story_spec).link_data.link, "https://studionorth.in/offer");
+const boost = parseCreateInput({ ...answers, type: "boost", creative: { postId: "1001001_5005" } });
+assert.deepEqual(creativeBody(boost, null), { name: "Spring leads · boosted post", object_story_id: "1001001_5005" });
+assert.equal((adSetBody({ ...boost, budget: { kind: "lifetime", amount: 2000 }, schedule: { start: null, end: "2027-01-31T00:00:00.000Z" } }, "c1", "JPY") as any).lifetime_budget, "2000");
+
+// Wrong answers are refused in words
+const refuses = (change: object, words: RegExp) => assert.throws(() => parseCreateInput({ ...answers, ...change }), (e: any) => words.test(e.message));
+refuses({ type: "poster" }, /what the ad should do/);
+refuses({ audience: { ...answers.audience, places: [] } }, /at least one place/);
+refuses({ budget: { kind: "lifetime", amount: 900 } }, /needs an end date/);
+refuses({ creative: { ...answers.creative, leadFormId: null } }, /lead form/);
+refuses({ type: "traffic", creative: { ...answers.creative, link: "studionorth.in" } }, /https:\/\//);
+refuses({ creative: { ...answers.creative, callToAction: "WHATSAPP_MESSAGE" } }, /button/);
+refuses({ type: "boost", creative: { postId: "5005" } }, /post to boost/);
 
 console.log("meta-ads checks passed");

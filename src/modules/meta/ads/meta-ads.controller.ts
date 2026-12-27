@@ -5,6 +5,7 @@ import { HttpError } from "../../../utils/http.error.js";
 import httpResponse from "../../../utils/http.response.js";
 import { MetaAdsBudgetService } from "./meta-ads-budget.service.js";
 import { MetaAdsCampaignsService } from "./meta-ads-campaigns.service.js";
+import { MetaAdsCreateService } from "./meta-ads-create.service.js";
 import { MetaAdsService } from "./meta-ads.service.js";
 
 // /api/integration/meta/:accountId/ads/* (Channels › Facebook › Ads).
@@ -13,6 +14,7 @@ export class MetaAdsController {
     private service = new MetaAdsService(),
     private budget = new MetaAdsBudgetService(),
     private campaigns = new MetaAdsCampaignsService(),
+    private creator = new MetaAdsCreateService(),
   ) {}
 
   private actor = (req: Request) => ({ id: req.user?.id ? String(req.user.id) : undefined, name: (req.user as any)?.name });
@@ -68,6 +70,23 @@ export class MetaAdsController {
   rename = this.run("rename", "Renamed", (req) => this.campaigns.rename(this.account(req), this.object(req), req.body?.name, this.actor(req)));
 
   archive = this.run("archive", "Archived", (req) => this.campaigns.archive(this.account(req), this.object(req), this.actor(req)));
+
+  // ── Create ad ──
+  createOptions = this.run("createOptions", "Create ad options", (req) => this.creator.options(this.account(req)));
+
+  createLeadForms = this.run("createLeadForms", "Lead forms", (req) => this.creator.leadForms(this.account(req), String(req.query.pageId ?? "")));
+
+  createPosts = this.run("createPosts", "Posts", (req) => this.creator.posts(this.account(req), String(req.query.pageId ?? "")));
+
+  createSearch = this.run("createSearch", "Search", (req) => this.creator.search(this.account(req), req.query.kind, req.query.q));
+
+  createImage = this.run("createImage", "Picture uploaded", (req) => this.creator.uploadImage(this.account(req), req.body));
+
+  createEstimate = this.run("createEstimate", "Reach estimate", (req) => this.creator.estimate(this.account(req), req.body));
+
+  createAd = this.run("createAd", "Ad created (paused)", (req) => this.creator.create(this.account(req), req.body, this.actor(req)));
+
+  publish = this.run("publish", "Campaign published", (req) => this.creator.publish(this.account(req), String(req.params.campaignId), this.actor(req)));
 
   /** "Check now" on Budget alerts: runs the hourly check for this workspace straight away. */
   checkNow = this.run("checkNow", "Budgets checked", async (req) => {
