@@ -256,3 +256,78 @@ export function deliveryStatus(effective?: string | null): { label: string; tone
       return { label: effective ? String(effective).toLowerCase().replace(/_/g, " ") : "—", tone: "paused" };
   }
 }
+
+// ── Ad sets and ads ───────────────────────────────────────────────────────────────────────
+
+const GENDERS: Record<number, string> = { 1: "Men", 2: "Women" };
+const PLATFORM_LABELS: Record<string, string> = { facebook: "Facebook", instagram: "Instagram", messenger: "Messenger", audience_network: "Audience Network", whatsapp: "WhatsApp", threads: "Threads" };
+
+/** Meta targeting in a few plain lines: who, where, interests, placements. */
+export function targetingSummary(targeting: any) {
+  if (!targeting || typeof targeting !== "object") return { age: null, gender: "Everyone", locations: [], interests: [], placements: "Automatic placements", advantage: false };
+  const ageMin = targeting.age_min ?? null;
+  const ageMax = targeting.age_max ?? null;
+  const genders: number[] = Array.isArray(targeting.genders) ? targeting.genders : [];
+  const geo = targeting.geo_locations ?? {};
+  const locations: string[] = [
+    ...(geo.countries ?? []),
+    ...(geo.regions ?? []).map((row: any) => row.name ?? row.key),
+    ...(geo.cities ?? []).map((row: any) => (row.radius ? `${row.name ?? row.key} +${row.radius} ${row.distance_unit === "mile" ? "mi" : "km"}` : row.name ?? row.key)),
+    ...(geo.zips ?? []).map((row: any) => row.name ?? row.key),
+    ...(geo.custom_locations ?? []).map((row: any) => row.name ?? `Pin +${row.radius ?? ""}${row.distance_unit === "mile" ? "mi" : "km"}`),
+  ].filter(Boolean);
+  const interests: string[] = [
+    ...(targeting.interests ?? []),
+    ...(targeting.flexible_spec ?? []).flatMap((spec: any) => [...(spec.interests ?? []), ...(spec.behaviors ?? [])]),
+  ]
+    .map((row: any) => row?.name)
+    .filter(Boolean);
+  const platforms: string[] = targeting.publisher_platforms ?? [];
+  return {
+    age: ageMin || ageMax ? `${ageMin ?? 18}–${ageMax && ageMax < 65 ? ageMax : "65+"}` : null,
+    gender: genders.length === 1 ? GENDERS[genders[0]] ?? "Everyone" : "Everyone",
+    locations,
+    interests: [...new Set(interests)],
+    placements: platforms.length ? platforms.map((p) => PLATFORM_LABELS[p] ?? p).join(", ") : "Automatic placements",
+    advantage: Boolean(targeting.targeting_automation?.advantage_audience),
+  };
+}
+
+/** Why Meta rejected an ad, as short sentences ("ad_review_feedback": { global: { reason: text } }). */
+export function reviewFeedback(feedback: any): string[] {
+  if (!feedback || typeof feedback !== "object") return [];
+  const out: string[] = [];
+  for (const group of Object.values(feedback)) {
+    if (group && typeof group === "object") for (const text of Object.values(group as Record<string, unknown>)) if (typeof text === "string" && text.trim()) out.push(text.trim());
+  }
+  return [...new Set(out)].slice(0, 5);
+}
+
+export const CAMPAIGN_FILTERS = ["all", "active", "paused", "issues", "ended"] as const;
+export type TCampaignFilter = (typeof CAMPAIGN_FILTERS)[number];
+
+/** effective_status values to ask Meta for, per list filter. */
+export function statusesFor(filter: unknown): string[] {
+  switch (filter) {
+    case "active":
+      return ["ACTIVE"];
+    case "paused":
+      return ["PAUSED", "CAMPAIGN_PAUSED", "ADSET_PAUSED"];
+    case "issues":
+      return ["WITH_ISSUES", "DISAPPROVED", "PENDING_BILLING_INFO"];
+    case "ended":
+      return ["ARCHIVED"];
+    default:
+      return ["ACTIVE", "PAUSED", "CAMPAIGN_PAUSED", "ADSET_PAUSED", "WITH_ISSUES", "DISAPPROVED", "PENDING_REVIEW", "IN_PROCESS", "PREAPPROVED", "PENDING_BILLING_INFO"];
+  }
+}
+
+/** The headline result for an objective (leads for lead ads, chats for messages, clicks for traffic). */
+export function resultFor(objective: string | null | undefined, totals: { leads: number; messages: number; linkClicks: number; engagement: number }) {
+  const o = String(objective ?? "").toUpperCase();
+  if (o.includes("LEAD")) return { label: "Leads", value: totals.leads };
+  if (o === "MESSAGES" || (totals.messages > 0 && !totals.leads)) return { label: "Chats started", value: totals.messages };
+  if (o.includes("TRAFFIC") || o === "LINK_CLICKS") return { label: "Link clicks", value: totals.linkClicks };
+  if (o.includes("ENGAGEMENT")) return { label: totals.messages ? "Chats started" : "Engagements", value: totals.messages || totals.engagement };
+  return { label: "Results", value: totals.leads || totals.messages || totals.linkClicks || totals.engagement };
+}

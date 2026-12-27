@@ -4,6 +4,7 @@ import { handleRouteError } from "../../../utils/asyncHandler.js";
 import { HttpError } from "../../../utils/http.error.js";
 import httpResponse from "../../../utils/http.response.js";
 import { MetaAdsBudgetService } from "./meta-ads-budget.service.js";
+import { MetaAdsCampaignsService } from "./meta-ads-campaigns.service.js";
 import { MetaAdsService } from "./meta-ads.service.js";
 
 // /api/integration/meta/:accountId/ads/* (Channels › Facebook › Ads).
@@ -11,7 +12,11 @@ export class MetaAdsController {
   constructor(
     private service = new MetaAdsService(),
     private budget = new MetaAdsBudgetService(),
+    private campaigns = new MetaAdsCampaignsService(),
   ) {}
+
+  private actor = (req: Request) => ({ id: req.user?.id ? String(req.user.id) : undefined, name: (req.user as any)?.name });
+  private object = (req: Request) => String(req.params.objectId ?? "");
 
   private run =
     (name: string, message: string, work: (req: Request) => Promise<unknown>) =>
@@ -46,6 +51,23 @@ export class MetaAdsController {
   updateAlertSettings = this.run("updateAlertSettings", "Budget alert settings saved", (req) =>
     this.service.updateAlertSettings(this.account(req), String(req.user?.organizationId ?? ""), req.user?.id ? String(req.user.id) : undefined, req.body),
   );
+
+  // ── Campaigns ──
+  listCampaigns = this.run("listCampaigns", "Campaigns", (req) =>
+    this.campaigns.list(this.account(req), { period: req.query.period, status: req.query.status, search: req.query.search }),
+  );
+
+  campaignDetail = this.run("campaignDetail", "Campaign", (req) => this.campaigns.detail(this.account(req), String(req.params.campaignId), { period: req.query.period }));
+
+  pause = this.run("pause", "Paused", (req) => this.campaigns.setStatus(this.account(req), this.object(req), false, this.actor(req)));
+
+  activate = this.run("activate", "Turned on", (req) => this.campaigns.setStatus(this.account(req), this.object(req), true, this.actor(req)));
+
+  setBudget = this.run("setBudget", "Budget updated", (req) => this.campaigns.setBudget(this.account(req), this.object(req), req.body, this.actor(req)));
+
+  rename = this.run("rename", "Renamed", (req) => this.campaigns.rename(this.account(req), this.object(req), req.body?.name, this.actor(req)));
+
+  archive = this.run("archive", "Archived", (req) => this.campaigns.archive(this.account(req), this.object(req), this.actor(req)));
 
   /** "Check now" on Budget alerts: runs the hourly check for this workspace straight away. */
   checkNow = this.run("checkNow", "Budgets checked", async (req) => {

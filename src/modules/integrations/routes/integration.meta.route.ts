@@ -95,6 +95,17 @@ export class MetaIntegrationRouter {
     this.router.get("/:accountId/ads/alerts", auth, adsView, this.ads.alertSettings);
     this.router.put("/:accountId/ads/alerts", auth, adsEdit, this.ads.updateAlertSettings);
     this.router.post("/:accountId/ads/alerts/check", auth, adsEdit, this.ads.checkNow);
+
+    // Campaigns, ad sets and ads (objectId is any of the three; checked against the ad account).
+    // Turning on and budgets spend money (send); pausing, renaming and archiving only stop it (edit).
+    const adsSend = requirePermission("metaAds.send");
+    this.router.get("/:accountId/ads/campaigns", auth, adsView, this.ads.listCampaigns);
+    this.router.get("/:accountId/ads/campaigns/:campaignId", auth, adsView, this.ads.campaignDetail);
+    this.router.post("/:accountId/ads/objects/:objectId/pause", auth, adsEdit, this.ads.pause);
+    this.router.post("/:accountId/ads/objects/:objectId/activate", auth, adsSend, this.ads.activate);
+    this.router.put("/:accountId/ads/objects/:objectId/budget", auth, adsSend, this.ads.setBudget);
+    this.router.put("/:accountId/ads/objects/:objectId/name", auth, adsEdit, this.ads.rename);
+    this.router.post("/:accountId/ads/objects/:objectId/archive", auth, adsEdit, this.ads.archive);
   }
 
   public getRouter(): Router {

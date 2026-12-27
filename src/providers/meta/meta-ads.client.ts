@@ -41,6 +41,36 @@ export const CAMPAIGN_FIELDS = [
   "updated_time",
 ].join(",");
 
+export const ADSET_FIELDS = [
+  "id",
+  "name",
+  "campaign_id",
+  "status",
+  "effective_status",
+  "daily_budget",
+  "lifetime_budget",
+  "budget_remaining",
+  "optimization_goal",
+  "billing_event",
+  "destination_type",
+  "start_time",
+  "end_time",
+  "targeting",
+].join(",");
+
+export const AD_FIELDS = [
+  "id",
+  "name",
+  "adset_id",
+  "campaign_id",
+  "status",
+  "effective_status",
+  "created_time",
+  "ad_review_feedback",
+  "preview_shareable_link",
+  "creative{id,name,title,body,thumbnail_url,image_url,call_to_action_type,object_story_spec,effective_object_story_id}",
+].join(",");
+
 export const ADSET_BUDGET_FIELDS = "id,name,campaign_id,effective_status,daily_budget,lifetime_budget,budget_remaining";
 
 const INSIGHT_FIELDS = "spend,impressions,reach,clicks,actions";
@@ -146,6 +176,34 @@ export class MetaAdsClient {
     return this.getAll(`/${adAccountId}/campaigns`, accessToken, {
       fields: CAMPAIGN_FIELDS,
       ...(statuses?.length ? { effective_status: JSON.stringify(statuses) } : {}),
+    });
+  }
+
+  /** `withType` adds Meta's metadata.type: "campaign", "adset" or "adgroup" (an ad). */
+  getObject(objectId: string, accessToken: string, fields: string, withType = false) {
+    return this.get(`/${objectId}`, accessToken, { fields, ...(withType ? { metadata: 1 } : {}) });
+  }
+
+  /** Changes a campaign, ad set or ad (status, name, budgets). Budgets are in minor units. */
+  updateObject(objectId: string, accessToken: string, body: TGraphParams) {
+    return this.post(`/${objectId}`, accessToken, body);
+  }
+
+  getCampaignAdSets(campaignId: string, accessToken: string) {
+    return this.getAll(`/${campaignId}/adsets`, accessToken, { fields: ADSET_FIELDS }, 200);
+  }
+
+  getCampaignAds(campaignId: string, accessToken: string) {
+    return this.getAll(`/${campaignId}/ads`, accessToken, { fields: AD_FIELDS }, 200);
+  }
+
+  /** Insights inside one campaign, per ad set or per ad, for the range. */
+  getCampaignBreakdown(campaignId: string, accessToken: string, level: "campaign" | "adset" | "ad", range: { since: string; until: string }, daily = false) {
+    return this.getAll(`/${campaignId}/insights`, accessToken, {
+      fields: `${level === "adset" ? "adset_id," : level === "ad" ? "ad_id," : ""}${INSIGHT_FIELDS}`,
+      level,
+      time_range: JSON.stringify(range),
+      ...(daily ? { time_increment: 1 } : {}),
     });
   }
 

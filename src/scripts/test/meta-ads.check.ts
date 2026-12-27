@@ -10,10 +10,15 @@ import {
   fillSpendDays,
   fromMinor,
   periodRanges,
+  resultFor,
+  reviewFeedback,
   spendCapLeft,
+  statusesFor,
+  targetingSummary,
   sumInsights,
   toMinor,
 } from "../../modules/meta/ads/meta-ads.utils.js";
+import { levelFromType } from "../../modules/meta/ads/meta-ads-campaigns.service.js";
 import { signMetaState, verifyMetaState } from "../../modules/integrations/utils/meta-oauth-state.js";
 
 // Channels › Facebook › Ads maths and the low-budget rules. Run: npm run test:meta-ads
@@ -117,5 +122,32 @@ const forged = Buffer.from(JSON.stringify({ a: "victim", o: "o1", t: 1_000_000 }
 assert.equal(verifyMetaState(`${forged}.${signature}`, "secret", 1_000_000), null);
 assert.equal(verifyMetaState(`{"accountId":"a1","organizationId":"o1"}`, "secret"), null, "old unsigned JSON");
 assert.equal(verifyMetaState(`${payload}.${signature}.x`, "secret", 1_000_000), null);
+
+// Campaigns: object types, targeting, review reasons, results per objective, list filters
+assert.equal(levelFromType("adgroup"), "ad");
+assert.equal(levelFromType("adset"), "adset");
+assert.throws(() => levelFromType("page"));
+const audience = targetingSummary({
+  age_min: 25,
+  age_max: 65,
+  genders: [2],
+  geo_locations: { countries: ["IN"], cities: [{ key: "1", name: "Lucknow", radius: 25, distance_unit: "kilometer" }] },
+  flexible_spec: [{ interests: [{ id: "6003", name: "Interior design" }, { id: "6004", name: "Home decor" }] }],
+  publisher_platforms: ["facebook", "instagram"],
+});
+assert.equal(audience.age, "25–65+");
+assert.equal(audience.gender, "Women");
+assert.deepEqual(audience.locations, ["IN", "Lucknow +25 km"]);
+assert.deepEqual(audience.interests, ["Interior design", "Home decor"]);
+assert.equal(audience.placements, "Facebook, Instagram");
+assert.equal(targetingSummary(null).placements, "Automatic placements");
+assert.deepEqual(reviewFeedback({ global: { "Personal attributes": "Ads can't imply personal attributes." } }), ["Ads can't imply personal attributes."]);
+assert.deepEqual(reviewFeedback(undefined), []);
+const t = { leads: 4, messages: 0, linkClicks: 90, engagement: 10 };
+assert.deepEqual(resultFor("OUTCOME_LEADS", t), { label: "Leads", value: 4 });
+assert.deepEqual(resultFor("OUTCOME_TRAFFIC", t), { label: "Link clicks", value: 90 });
+assert.deepEqual(resultFor("OUTCOME_ENGAGEMENT", { ...t, messages: 7 }), { label: "Chats started", value: 7 });
+assert.deepEqual(statusesFor("active"), ["ACTIVE"]);
+assert.ok(statusesFor("anything").includes("PENDING_REVIEW"));
 
 console.log("meta-ads checks passed");
