@@ -1,5 +1,7 @@
 import { Request, Response, NextFunction } from "express";
+import { config } from "../../../config/index.js";
 import { ENV } from "../../../constants/env.constants.js";
+import { verifyMetaState } from "../utils/meta-oauth-state.js";
 import httpResponse from "../../../utils/http.response.js";
 import { TQueryParams } from "../../../types/api-response.type.js";
 import { DisconnectIntegrationDto } from "../dto/disconnect-integration.dto.js";
@@ -53,14 +55,9 @@ export class MetaIntegrationController {
         return res.redirect(`${callbackUrl}?status=error&message=missing_state`);
       }
 
-      let parsedState: {
-        accountId: string;
-        organizationId: string;
-      };
-
-      try {
-        parsedState = JSON.parse(String(state));
-      } catch {
+      // Signed when the link was made (/auth/connect): a changed or expired state is refused.
+      const parsedState = verifyMetaState(state, config.auth.jwtSecret);
+      if (!parsedState) {
         return res.redirect(`${callbackUrl}?status=error&message=invalid_state`);
       }
 

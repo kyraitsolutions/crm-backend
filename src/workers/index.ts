@@ -20,6 +20,8 @@ async function start() {
   startNotificationSlaWorker();
   const { startInboxRemindersWorker } = await import("./inbox-reminders.worker.js");
   startInboxRemindersWorker();
+  const { startMetaAdsBudgetWorker } = await import("./meta-ads-budget.worker.js");
+  startMetaAdsBudgetWorker();
   startWorker();
 
   // Hourly: remove completed jobs older than 1 hour and failed ones older than 3 days from Redis.

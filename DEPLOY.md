@@ -68,6 +68,7 @@ Everything below is on the `fix/*` branches and **not yet done on production** (
 | `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` | Optional (needed to share jobs on LinkedIn) | Kyra's LinkedIn app (products "Sign In with LinkedIn using OpenID Connect" + "Share on LinkedIn"). Without them, Careers works and the LinkedIn card says it isn't set up | `fix/careers-hiring` |
 | `LINKEDIN_ORG_POSTING` | Optional (default false) | `true` only after LinkedIn approves the **Community Management API** for the app: then clients can post as their company Page, not only their profile | `fix/careers-hiring` |
 | `LINKEDIN_REDIRECT_URI`, `LINKEDIN_API_VERSION` | Optional | Default `<BACKEND_URL>/api/public/careers/linkedin/callback`; API version found automatically (set `YYYYMM` to pin one) | `fix/careers-hiring` |
+| `META_ADS_BUDGET_CHECK_MINUTES` | Optional (default 60; 5–720) | How often the **worker** checks Meta ad budgets and spending limits for the "budget running low" alert | `fix/meta-ads` |
 | `BILLING_GSTIN`, `BILLING_PAN` | **Set before sending real invoices** | Printed on every invoice. Empty = the invoice prints without them | `fix/admin-dashboard` |
 | `BILLING_LEGAL_NAME`, `BILLING_ADDRESS`, `BILLING_STATE`, `BILLING_STATE_CODE`, `BILLING_EMAIL`, `BILLING_PHONE`, `BILLING_WEBSITE`, `BILLING_SAC_CODE`, `BILLING_INVOICE_PREFIX`, `BILLING_DUE_DAYS`, `BILLING_INVOICE_FOOTER` | Optional (Kyra's details; state Uttar Pradesh / 09; SAC 998314; prefix KYRA; 7 days) | Seller block and numbering on invoices. `BILLING_STATE` decides CGST+SGST (same state) vs IGST. Confirm the SAC code with your CA. Don't change the prefix mid-year | `fix/admin-dashboard` |
 
@@ -92,6 +93,10 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
   npm run migrate:sync-permissions             # dry run: shows missing links per role
   npm run migrate:sync-permissions -- --apply
   ```
+- [ ] **Meta Ads permission** (`fix/meta-ads`): new `metaAds.view` / `.create` / `.edit` / `.send`.
+  Give them to existing Admin roles: `npm run migrate:sync-permissions -- --apply` (dry run first).
+  Account Managers get view / create / edit but not `metaAds.send` (publishing ads and changing
+  budgets spends money); owners have everything.
 - [ ] **Careers** (`fix/careers`). No env keys: Careers is off for every workspace until Kyra
   switches it on for one (stored in the database, `careerssettings`; later from the admin dashboard).
   1. Give Admins the new `careers.view` / `careers.edit` permissions: `npm run migrate:sync-permissions -- --apply`
@@ -162,6 +167,13 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
   company Page, also request **Community Management API** (LinkedIn reviews it), then set
   `LINKEDIN_ORG_POSTING=true`. Real LinkedIn **Jobs** listings need LinkedIn's Talent Solutions partner
   programme; until then jobs are shared as posts linking to the job page.
+- [ ] **Meta app: ads permissions** (`fix/meta-ads`, Channels › Facebook › Ads). In the Meta app
+  (`META_APP_ID`): 1) App Review › request **Advanced Access** for `ads_management`, `ads_read`,
+  `business_management` and `pages_manage_ads` (Marketing API use case; until approved, only people
+  with a role on the app can use Ads); 2) add those four to the **Facebook Login for Business
+  configuration** used as `META_CONFIG_ID` (permissions only ticked in App Dashboard are not granted).
+  Clients connected before this must **reconnect Facebook once** (Page & connection › Reconnect);
+  until then the Ads screens show a "Reconnect to allow ads" card. Pages and Lead Ads keep working.
 - [ ] **Meta app › Webhooks:** the WhatsApp and Page verify tokens must equal
   `META_WEBHOOK_VERIFY_TOKEN_WA` / `_FB`.
 

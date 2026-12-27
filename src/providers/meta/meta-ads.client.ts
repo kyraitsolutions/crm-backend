@@ -1,0 +1,139 @@
+// providers/meta/meta-ads.client.ts
+// Meta Marketing API calls for Channels › Facebook › Ads. Uses the connected person's
+// long-lived user token (ads_read / ads_management), not a Page token.
+
+import axios, { AxiosInstance } from "axios";
+import { config } from "../../config/index.js";
+import { HttpError } from "../../utils/http.error.js";
+
+export const AD_ACCOUNT_LIST_FIELDS = "id,account_id,name,currency,timezone_name,account_status,business{id,name}";
+
+export const AD_ACCOUNT_FIELDS = [
+  "id",
+  "account_id",
+  "name",
+  "currency",
+  "timezone_name",
+  "account_status",
+  "disable_reason",
+  "amount_spent",
+  "spend_cap",
+  "balance",
+  "is_prepay_account",
+  "funding_source_details",
+  "min_daily_budget",
+  "business{id,name}",
+  "created_time",
+].join(",");
+
+export const CAMPAIGN_FIELDS = [
+  "id",
+  "name",
+  "objective",
+  "status",
+  "effective_status",
+  "daily_budget",
+  "lifetime_budget",
+  "budget_remaining",
+  "start_time",
+  "stop_time",
+  "created_time",
+  "updated_time",
+].join(",");
+
+export const ADSET_BUDGET_FIELDS = "id,name,campaign_id,effective_status,daily_budget,lifetime_budget,budget_remaining";
+
+const INSIGHT_FIELDS = "spend,impressions,reach,clicks,actions";
+
+type TGraphParams = Record<string, string | number | boolean | undefined>;
+
+/** Meta errors in words a client understands; `code` lets the dashboard show the right fix. */
+export function toAdsHttpError(error: any): HttpError {
+  const graph = error?.response?.data?.error;
+  if (!graph) return HttpError.badRequest(error?.message || "Meta did not answer. Try again in a minute.", undefined, "META_UNREACHABLE");
+  const code = Number(graph.code);
+  const message = String(graph.error_user_msg || graph.message || "Meta refused the request");
+  if (code === 190) return HttpError.badRequest("The Facebook connection has expired. Reconnect Facebook to keep managing ads.", graph, "META_TOKEN_EXPIRED");
+  if (code === 200 || code === 10 || /ads_management|ads_read|permission/i.test(message))
+    return HttpError.forbidden("Facebook has not allowed Kyra to manage ads yet. Reconnect Facebook and allow ad account access.", graph, "META_ADS_PERMISSION");
+  if (code === 17 || code === 4 || code === 613 || code === 80004)
+    return HttpError.badRequest("Meta is limiting requests for this ad account. Try again in a few minutes.", graph, "META_RATE_LIMIT");
+  return HttpError.badRequest(message, graph, "META_ERROR");
+}
+
+export class MetaAdsClient {
+  private readonly graphApi: AxiosInstance;
+
+  constructor() {
+    this.graphApi = axios.create({
+      baseURL: `${config.meta.GRAPH_BASE_URL}/${config.meta.GRAPH_VERSION}`,
+      timeout: 30000,
+    });
+  }
+
+  private async get<T = any>(path: string, accessToken: string, params: TGraphParams = {}): Promise<T> {
+    try {
+      const { data } = await this.graphApi.get(path, { params: { ...params, access_token: accessToken } });
+      return data;
+    } catch (error) {
+      throw toAdsHttpError(error);
+    }
+  }
+
+  /** Follows `paging.next` up to `max` rows (ad accounts and campaigns are small lists). */
+  private async getAll<T = any>(path: string, accessToken: string, params: TGraphParams, max = 500): Promise<T[]> {
+    const rows: T[] = [];
+    let after: string | undefined;
+    do {
+      const page: any = await this.get(path, accessToken, { limit: 100, ...params, ...(after ? { after } : {}) });
+      rows.push(...(page?.data ?? []));
+      after = page?.paging?.next ? page?.paging?.cursors?.after : undefined;
+    } while (after && rows.length < max);
+    return rows.slice(0, max);
+  }
+
+  /** Ad accounts the person can use (their own and their businesses'). */
+  getAdAccounts(accessToken: string) {
+    return this.getAll("/me/adaccounts", accessToken, { fields: AD_ACCOUNT_LIST_FIELDS }, 200);
+  }
+
+  getAdAccount(adAccountId: string, accessToken: string) {
+    return this.get(`/${adAccountId}`, accessToken, { fields: AD_ACCOUNT_FIELDS });
+  }
+
+  /** Account-level insights for a date range; `daily` splits it by day. */
+  async getAccountInsights(adAccountId: string, accessToken: string, range: { since: string; until: string }, daily = false) {
+    const data: any = await this.get(`/${adAccountId}/insights`, accessToken, {
+      fields: INSIGHT_FIELDS,
+      level: "account",
+      time_range: JSON.stringify(range),
+      ...(daily ? { time_increment: 1 } : {}),
+      limit: 100,
+    });
+    return data?.data ?? [];
+  }
+
+  /** One row per campaign for the range (only campaigns with delivery appear). */
+  async getCampaignInsights(adAccountId: string, accessToken: string, range: { since: string; until: string }) {
+    return this.getAll(`/${adAccountId}/insights`, accessToken, {
+      fields: `campaign_id,campaign_name,${INSIGHT_FIELDS}`,
+      level: "campaign",
+      time_range: JSON.stringify(range),
+    });
+  }
+
+  getCampaigns(adAccountId: string, accessToken: string, statuses?: string[]) {
+    return this.getAll(`/${adAccountId}/campaigns`, accessToken, {
+      fields: CAMPAIGN_FIELDS,
+      ...(statuses?.length ? { effective_status: JSON.stringify(statuses) } : {}),
+    });
+  }
+
+  /** Ad sets that carry their own budget (campaigns without campaign budget). */
+  getActiveAdSets(adAccountId: string, accessToken: string) {
+    return this.getAll(`/${adAccountId}/adsets`, accessToken, {
+      fields: ADSET_BUDGET_FIELDS,
+      effective_status: JSON.stringify(["ACTIVE"]),
+    });
+  }
+}

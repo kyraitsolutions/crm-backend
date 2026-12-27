@@ -3,10 +3,12 @@ import { accountGuard } from "../middleware/account-guard.js";
 import { AuthMiddleware } from "../../../middleware/auth.middleware.js";
 import { requirePermission } from "../../../middleware/authorization.middleware.js";
 import { MetaIntegrationController } from "../controllers/integration.meta.controller.js";
+import { MetaAdsController } from "../../meta/ads/meta-ads.controller.js";
 
 export class MetaIntegrationRouter {
   public router: Router;
   private controller = new MetaIntegrationController();
+  private ads = new MetaAdsController();
 
   constructor() {
     this.router = Router();
@@ -79,6 +81,19 @@ export class MetaIntegrationRouter {
       requirePermission([...metaEdit]),
       this.controller.setActivePage.bind(this.controller),
     );
+
+    // Channels › Facebook › Ads. metaAds.* is its own permission: ads spend the client's money.
+    const auth = AuthMiddleware.authenticate;
+    const adsView = requirePermission("metaAds.view");
+    const adsEdit = requirePermission("metaAds.edit");
+    this.router.get("/:accountId/ads/status", auth, adsView, this.ads.status);
+    this.router.post("/:accountId/ads/accounts/sync", auth, adsEdit, this.ads.syncAdAccounts);
+    this.router.post("/:accountId/ads/active-account", auth, adsEdit, this.ads.setActiveAdAccount);
+    this.router.get("/:accountId/ads/account", auth, adsView, this.ads.adAccount);
+    this.router.get("/:accountId/ads/overview", auth, adsView, this.ads.overview);
+    this.router.get("/:accountId/ads/alerts", auth, adsView, this.ads.alertSettings);
+    this.router.put("/:accountId/ads/alerts", auth, adsEdit, this.ads.updateAlertSettings);
+    this.router.post("/:accountId/ads/alerts/check", auth, adsEdit, this.ads.checkNow);
   }
 
   public getRouter(): Router {

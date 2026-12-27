@@ -134,6 +134,13 @@ export const PERMISSION_CATALOG: PermissionSectionDef[] = [
         actions: ["view", "edit"],
       },
       {
+        key: "metaAds",
+        label: "Meta Ads",
+        description:
+          "Facebook & Instagram ads run from Kyra: view spend and campaigns; create and edit ads (saved paused); send = publish ads and change budgets, which spends the client's money.",
+        actions: ["view", "create", "edit", "send"],
+      },
+      {
         key: "instagram",
         label: "Instagram",
         description: "Connect Instagram via Meta.",
@@ -247,6 +254,8 @@ export const NOT_ALLOWED_PERMISSIONS_ACCOUNT_MANGER = [
   // Applicants' personal details: Owner and Admin by default; give HR a custom role.
   "careers.view",
   "careers.edit",
+  // Publishing ads and changing budgets spends money: Owner and Admin by default.
+  "metaAds.send",
 ];
 
 export function getPermissionCatalog() {

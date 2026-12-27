@@ -95,6 +95,22 @@ const FacebookPageSchema = new Schema(
   },
 );
 
+// Ad accounts the connected person can use (Channels › Facebook › Ads). Refreshed on connect
+// and from Page & connection; the money figures are read live from Meta, never stored here.
+const AdAccountSchema = new Schema(
+  {
+    id: { type: String, required: true }, // "act_123"
+    accountId: { type: String, default: null },
+    name: { type: String, default: null },
+    currency: { type: String, default: null },
+    timezoneName: { type: String, default: null },
+    accountStatus: { type: Number, default: null },
+    businessId: { type: String, default: null },
+    businessName: { type: String, default: null },
+  },
+  { _id: false },
+);
+
 const MetaAccountSchema = new Schema(
   {
     integrationId: {
@@ -144,6 +160,27 @@ const MetaAccountSchema = new Schema(
     onboardingCompleted: {
       type: Boolean,
       default: true,
+    },
+
+    /** Permissions Facebook granted on the last connect (ads need ads_read / ads_management). */
+    grantedScopes: {
+      type: [String],
+      default: [],
+    },
+
+    adAccounts: {
+      type: [AdAccountSchema],
+      default: [],
+    },
+
+    activeAdAccountId: {
+      type: String,
+      default: null,
+    },
+
+    adAccountsSyncedAt: {
+      type: Date,
+      default: null,
     },
   },
   {

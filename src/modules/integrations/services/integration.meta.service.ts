@@ -9,6 +9,9 @@ import { MetaAccountRepository } from "../../meta/account/repositories/meta-acco
 import { IntegrationCredentialRepository } from "../repositories/integration-credential.repository.js";
 import { IntegrationRepository } from "../repositories/integration.repository.js";
 import { TStoredFacebookPage } from "../types/index.js";
+import { MetaAdsClient } from "../../../providers/meta/meta-ads.client.js";
+import { mapGraphAdAccount, META_ADS_SCOPES, pickActiveAdAccount } from "../../meta/ads/meta-ads.service.js";
+import { signMetaState } from "../utils/meta-oauth-state.js";
 import {
   getStoredFacebookPages,
   toPublicFacebookPage,
@@ -39,6 +42,7 @@ export class MetaIntegrationService {
     private integrationRepo = new IntegrationRepository(),
     private credentialRepo = new IntegrationCredentialRepository(),
     private metaRepo = new MetaAccountRepository(),
+    private adsClient = new MetaAdsClient(),
   ) {}
   private activityLogService = new ActivityLogService();
 
@@ -57,9 +61,11 @@ export class MetaIntegrationService {
       redirect_uri: redirectUri,
       config_id: configId,
       response_type: "code",
-      "scope": "pages_show_list pages_read_engagement pages_manage_metadata leads_retrieval",
+      // With config_id, Facebook Login for Business grants what that configuration lists; the
+      // ads permissions must be added there too (DEPLOY.md).
+      scope: [...REQUIRED_META_SCOPES, ...META_ADS_SCOPES].join(" "),
       auth_type: "rerequest",
-      state: `{"accountId":"${accountId}","organizationId":"${organizationId}"}`,
+      state: signMetaState({ accountId, organizationId }, config.auth.jwtSecret),
     });
 
     const metaBaseUrl = "https://www.facebook.com";
@@ -140,6 +146,19 @@ export class MetaIntegrationService {
     );
 
 
+    // Ad accounts (Channels › Facebook › Ads). Never blocks the Page connection: without the ads
+    // permissions the Ads screens ask the client to reconnect.
+    const previous: any = await this.findMetaAccountForAccount(accountId);
+    let adAccounts = previous?.adAccounts ?? [];
+    if (grantedScopes.some((scope) => scope === "ads_read" || scope === "ads_management")) {
+      try {
+        adAccounts = (await this.adsClient.getAdAccounts(accessToken)).map(mapGraphAdAccount);
+      } catch (error) {
+        console.warn("Meta ad accounts could not be loaded on connect", error instanceof Error ? error.message : error);
+      }
+    }
+    const activeAdAccountId = pickActiveAdAccount(adAccounts, previous?.activeAdAccountId);
+
     const activePage = webhookResults[0];
     const publicActivePage = toPublicFacebookPage(activePage);
     const session = await mongoose.startSession();
@@ -177,6 +196,10 @@ export class MetaIntegrationService {
           isConnected: true,
           connectedAt: new Date(),
           onboardingCompleted: true,
+          grantedScopes,
+          adAccounts,
+          activeAdAccountId,
+          adAccountsSyncedAt: new Date(),
         },
         session,
       );
@@ -204,6 +227,15 @@ export class MetaIntegrationService {
     } finally {
       await session.endSession();
     }
+  }
+
+  /** The workspace's Meta account row from an earlier connection (keeps the chosen ad account). */
+  private async findMetaAccountForAccount(accountId: string) {
+    const integration = await this.integrationRepo.findByFilter({
+      accountId: new Types.ObjectId(accountId),
+      provider: IntegrationProvider.FACEBOOK,
+    });
+    return integration ? this.metaRepo.findByIntegrationId(String(integration._id)) : null;
   }
 
   async setActivePage({
