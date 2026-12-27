@@ -253,6 +253,17 @@ Rate limits live in Redis and **fail open**: if Redis is down, sign-in and sign-
 - [x] **LinkedIn** (`modules/careers/linkedin/`): connect with LinkedIn (OAuth 2.0 + OpenID Connect, signed 10-minute state, tokens encrypted with SecretBox, never sent to the browser), post as the member or, with `LINKEDIN_ORG_POSTING`, as a company Page they administer; `GET/POST /careers/:id/jobs/:jobId/linkedin` gives a suggested post (title, type · location · experience, overview, skills, apply link, #hiring) and publishes it through the Posts API with a link card; the job remembers the post link. API version found automatically (LinkedIn retires versions yearly), refresh tokens used when LinkedIn issues them, clear messages for expired (60-day) connections, Page permission and duplicate posts. LinkedIn **Jobs** listings need its Talent Solutions partner programme, so jobs are shared as posts
 - [x] `npm run test:careers` covers the settings and the post text / link
 
+### Done on `fix/meta-ads`: Meta ads API (`/api/integration/meta/:accountId/ads`, cut from `fix/careers-hiring`)
+
+- [x] Facebook connect also asks for `ads_read`, `ads_management`, `business_management`, `pages_manage_ads`; granted scopes and the client's ad accounts are stored, and one is chosen as active
+- [x] **Security:** the Facebook connect `state` was unsigned, so a crafted callback could attach a Facebook account to another workspace. Now HMAC-signed with a 1-hour expiry (`utils/meta-oauth-state.ts`)
+- [x] Ad account details, spending limit (set / remove), overview (spend, results, change against the previous period, per-day spend), campaigns list and detail (ad sets, ads, review feedback), pause / activate, budgets, rename, archive. Objects are checked against the chosen ad account
+- [x] Budget alerts: per-workspace settings, a worker (`META_ADS_BUDGET_CHECK_MINUTES`, default 60) checks the spending limit, campaign and ad set budgets and account problems; each alert is sent once (per day for daily budgets) through the notification events `meta_ads.budget_low` and `meta_ads.account_issue`
+- [x] Create ad: options, lead forms, posts, place / interest search, picture upload, reach estimate; create builds campaign → ad set → creative → ad, all paused, and removes what it made if a step fails; publish turns them on (ads, then ad sets, then the campaign)
+- [x] Permissions `metaAds.view / create / edit / send` (send = anything that spends money); activity log entries for spending limit, create and publish
+- [x] Checks: `npm run test:meta-ads` (money units, limits, budgets, insights, periods, alert findings, signed state, targeting, builders, refusals)
+- [ ] To verify on a real ad account: the spending limit is written in major units (₹500 = 500); reads are in minor units
+
 ## Work plan (one area per day, backend fixed alongside the UI)
 
 | Day | Area | Backend focus |
