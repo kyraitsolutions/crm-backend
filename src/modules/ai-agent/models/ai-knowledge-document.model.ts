@@ -21,6 +21,10 @@ export interface AiKnowledgeDocument extends Document {
   storageKey: string;
   status: TAiKnowledgeSourceStatus;
   contentHash: string;
+  /** Stable id of the page across re-crawls: its URL for websites, else a content hash. */
+  pageKey: string;
+  /** false: the page is kept for review but its sections are not searched when answering. */
+  included: boolean;
   metadata: Record<string, unknown>;
   chunkCount: number;
   processedAt: Date | null;
@@ -70,6 +74,8 @@ const schema = new Schema<AiKnowledgeDocument>(
       default: AI_KNOWLEDGE_SOURCE_STATUS.PENDING,
     },
     contentHash: { type: String, default: "" },
+    pageKey: { type: String, default: "" },
+    included: { type: Boolean, default: true },
     metadata: { type: Schema.Types.Mixed, default: {} },
     chunkCount: { type: Number, default: 0 },
     processedAt: { type: Date, default: null },

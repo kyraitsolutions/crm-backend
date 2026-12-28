@@ -6,6 +6,7 @@ import logger from "../../../utils/logger.js";
 import { config } from "../../../config/index.js";
 
 const UPSERT_BATCH = 90;
+const DELETE_BATCH = 1000;
 
 const missingNamespace = (error: unknown) => {
   const message = error instanceof Error ? error.message : String(error);
@@ -109,6 +110,22 @@ export class AiKnowledgeVectorService {
         error: error instanceof Error ? error.message : String(error),
       });
       return [];
+    }
+  }
+
+  /** Removes the given records (one page's sections). Nothing is indexed without Pinecone. */
+  async deleteIds(namespace: string, ids: string[]) {
+    if (!ids.length || !this.isConfigured()) return;
+    for (let start = 0; start < ids.length; start += DELETE_BATCH) {
+      try {
+        await this.index().deleteMany({
+          namespace,
+          ids: ids.slice(start, start + DELETE_BATCH),
+        });
+      } catch (error) {
+        if (missingNamespace(error)) return;
+        throw error;
+      }
     }
   }
 

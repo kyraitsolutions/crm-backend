@@ -1,4 +1,5 @@
 import { NextFunction, Request, Response } from "express";
+import { Types } from "mongoose";
 import { FEATURE } from "../../../constants/subscription.constant.js";
 import { SubscriptionService } from "../../../services/subscription.service.js";
 import { handleRouteError } from "../../../utils/asyncHandler.js";
@@ -8,6 +9,7 @@ import { asEntityId } from "../../../utils/request-context.utils.js";
 import {
   CreateAiKnowledgeSourceDto,
   RetrieveAiKnowledgeDto,
+  SetAiKnowledgeDocumentDto,
 } from "../dtos/ai-knowledge.dto.js";
 import { aiKnowledgeService } from "../services/ai-knowledge.service.js";
 
@@ -21,6 +23,13 @@ export class AiKnowledgeController {
       throw HttpError.forbidden("Organization and account are required");
     }
     return { organizationId, accountId };
+  }
+
+  /** A malformed id is a missing record, not a server error. */
+  private idParam(req: Request, name: string, label: string) {
+    const value = String(req.params[name] || "");
+    if (!Types.ObjectId.isValid(value)) throw HttpError.notFound(`${label} not found`);
+    return value;
   }
 
   private async assertFeature(organizationId: string) {
@@ -59,8 +68,7 @@ export class AiKnowledgeController {
     try {
       const { organizationId, accountId } = this.orgAccount(req);
       await this.assertFeature(organizationId);
-      const sourceId = String(req.params.id || "");
-      if (!sourceId) throw HttpError.badRequest("Knowledge source is required");
+      const sourceId = this.idParam(req, "id", "Knowledge source");
       const dto = new CreateAiKnowledgeSourceDto(req.body || {});
       const doc = await aiKnowledgeService.update(
         organizationId,
@@ -78,8 +86,7 @@ export class AiKnowledgeController {
     try {
       const { organizationId, accountId } = this.orgAccount(req);
       await this.assertFeature(organizationId);
-      const sourceId = String(req.params.id || "");
-      if (!sourceId) throw HttpError.badRequest("Knowledge source is required");
+      const sourceId = this.idParam(req, "id", "Knowledge source");
       const doc = await aiKnowledgeService.remove(
         organizationId,
         accountId,
@@ -95,8 +102,7 @@ export class AiKnowledgeController {
     try {
       const { organizationId, accountId } = this.orgAccount(req);
       await this.assertFeature(organizationId);
-      const sourceId = String(req.params.id || "");
-      if (!sourceId) throw HttpError.badRequest("Knowledge source is required");
+      const sourceId = this.idParam(req, "id", "Knowledge source");
       const doc = await aiKnowledgeService.reindex(
         organizationId,
         accountId,
@@ -105,6 +111,56 @@ export class AiKnowledgeController {
       httpResponse(req, res, 200, "Knowledge source reindexed", { doc });
     } catch (error) {
       handleRouteError("AiKnowledgeController.reindex", error, next, req);
+    }
+  };
+
+  listDocuments = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { organizationId, accountId } = this.orgAccount(req);
+      await this.assertFeature(organizationId);
+      const sourceId = this.idParam(req, "id", "Knowledge source");
+      const doc = await aiKnowledgeService.listDocuments(organizationId, accountId, sourceId);
+      httpResponse(req, res, 200, "Knowledge pages fetched", { doc });
+    } catch (error) {
+      handleRouteError("AiKnowledgeController.listDocuments", error, next, req);
+    }
+  };
+
+  getDocument = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { organizationId, accountId } = this.orgAccount(req);
+      await this.assertFeature(organizationId);
+      const sourceId = this.idParam(req, "id", "Knowledge source");
+      const documentId = this.idParam(req, "documentId", "Page");
+      const doc = await aiKnowledgeService.getDocument(
+        organizationId,
+        accountId,
+        sourceId,
+        documentId,
+      );
+      httpResponse(req, res, 200, "Knowledge page fetched", { doc });
+    } catch (error) {
+      handleRouteError("AiKnowledgeController.getDocument", error, next, req);
+    }
+  };
+
+  setDocumentIncluded = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { organizationId, accountId } = this.orgAccount(req);
+      await this.assertFeature(organizationId);
+      const sourceId = this.idParam(req, "id", "Knowledge source");
+      const documentId = this.idParam(req, "documentId", "Page");
+      const dto = new SetAiKnowledgeDocumentDto(req.body || {});
+      const doc = await aiKnowledgeService.setDocumentIncluded(
+        organizationId,
+        accountId,
+        sourceId,
+        documentId,
+        dto.included,
+      );
+      httpResponse(req, res, 200, "Knowledge page updated", { doc });
+    } catch (error) {
+      handleRouteError("AiKnowledgeController.setDocumentIncluded", error, next, req);
     }
   };
 

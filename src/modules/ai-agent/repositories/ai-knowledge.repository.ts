@@ -90,6 +90,79 @@ export class AiKnowledgeRepository {
     return AiKnowledgeDocumentModel.find({ sourceId: asObjectId(sourceId) });
   }
 
+  /** The pages of one source for review: no page text, only its size. */
+  listDocumentSummaries(accountId: string, sourceId: string) {
+    return AiKnowledgeDocumentModel.aggregate<{
+      _id: Types.ObjectId;
+      title: string;
+      sourceUrl: string;
+      status: string;
+      chunkCount: number;
+      included?: boolean;
+      pageKey?: string;
+      contentHash?: string;
+      metadata?: Record<string, unknown>;
+      characters: number;
+      processedAt: Date | null;
+      createdAt: Date;
+    }>([
+      {
+        $match: {
+          accountId: asObjectId(accountId),
+          sourceId: asObjectId(sourceId),
+        },
+      },
+      { $sort: { createdAt: 1, _id: 1 } },
+      {
+        $project: {
+          title: 1,
+          sourceUrl: 1,
+          status: 1,
+          chunkCount: 1,
+          included: 1,
+          pageKey: 1,
+          contentHash: 1,
+          metadata: 1,
+          processedAt: 1,
+          createdAt: 1,
+          characters: { $strLenCP: { $ifNull: ["$content", ""] } },
+        },
+      },
+    ]);
+  }
+
+  findDocument(accountId: string, sourceId: string, documentId: string) {
+    return AiKnowledgeDocumentModel.findOne({
+      _id: asObjectId(documentId),
+      accountId: asObjectId(accountId),
+      sourceId: asObjectId(sourceId),
+    });
+  }
+
+  listDocumentChunks(accountId: string, documentId: string) {
+    return AiKnowledgeChunkModel.find(
+      { accountId: asObjectId(accountId), documentId: asObjectId(documentId) },
+      { content: 1, chunkIndex: 1, vectorId: 1, metadata: 1 },
+    )
+      .sort({ chunkIndex: 1 })
+      .lean();
+  }
+
+  /** Sections the agent can search: chunks of included pages only. */
+  async countIncludedChunks(accountId: string, sourceId: string) {
+    const [row] = await AiKnowledgeDocumentModel.aggregate<{ total: number }>([
+      {
+        $match: {
+          accountId: asObjectId(accountId),
+          sourceId: asObjectId(sourceId),
+          included: { $ne: false },
+        },
+      },
+      { $group: { _id: null, total: { $sum: "$chunkCount" } } },
+    ]);
+    return row?.total || 0;
+  }
+
   createDocument(payload: Partial<AiKnowledgeDocument>) {
     return AiKnowledgeDocumentModel.create(payload);
   }

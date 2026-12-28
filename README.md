@@ -253,6 +253,15 @@ Rate limits live in Redis and **fail open**: if Redis is down, sign-in and sign-
 - [x] **LinkedIn** (`modules/careers/linkedin/`): connect with LinkedIn (OAuth 2.0 + OpenID Connect, signed 10-minute state, tokens encrypted with SecretBox, never sent to the browser), post as the member or, with `LINKEDIN_ORG_POSTING`, as a company Page they administer; `GET/POST /careers/:id/jobs/:jobId/linkedin` gives a suggested post (title, type · location · experience, overview, skills, apply link, #hiring) and publishes it through the Posts API with a link card; the job remembers the post link. API version found automatically (LinkedIn retires versions yearly), refresh tokens used when LinkedIn issues them, clear messages for expired (60-day) connections, Page permission and duplicate posts. LinkedIn **Jobs** listings need its Talent Solutions partner programme, so jobs are shared as posts
 - [x] `npm run test:careers` covers the settings and the post text / link
 
+### Done on `fix/ai-agent-knowledge`: review crawled knowledge, page on / off (cut from `fix/meta-ads`)
+
+- [x] `GET /api/ai-agent/account/:accountId/knowledge/:id/documents`: pages read from a source (title, URL, sections, size, in use), no page text
+- [x] `GET …/knowledge/:id/documents/:documentId`: one page's sections, exactly as indexed
+- [x] `PATCH …/knowledge/:id/documents/:documentId` `{ included }` (`whatsapp.edit`): off deletes the page's vectors from Pinecone (sections stay in Mongo); on re-upserts them from Mongo with no new crawl. The page key (URL, or content hash for PDF / text) is kept in `source.excludedPageKeys`, so Refresh keeps the page off and it does not use the 180-section budget
+- [x] Source `chunkCount` counts only sections in use; `topK` on `/knowledge/retrieve` capped at 1–10; malformed ids answer 404 instead of 500
+- [x] Checks: `npm run test:knowledge-review` (page keys, DTOs, on / off with stubbed Mongo and Pinecone)
+- [ ] Known limit (unchanged): a website crawl reads up to 20 pages (`AI_KNOWLEDGE_CRAWL.MAX_PAGES`) and 180 sections
+
 ### Done on `fix/meta-ads`: Meta ads API (`/api/integration/meta/:accountId/ads`, cut from `fix/careers-hiring`)
 
 - [x] Facebook connect also asks for `ads_read`, `ads_management`, `business_management`, `pages_manage_ads`; granted scopes and the client's ad accounts are stored, and one is chosen as active

@@ -17,6 +17,7 @@ import {
   KnowledgeIngestError,
 } from "../utils/knowledge-error.util.js";
 import { checksumFor } from "../utils/vector.util.js";
+import { knowledgePageKey } from "../utils/knowledge-page.util.js";
 import { aiKnowledgeFileStore } from "./ai-knowledge-file-store.js";
 import { aiKnowledgeLoaderFactory } from "./ai-knowledge-loader.service.js";
 import { aiKnowledgeVectorService } from "./ai-knowledge-vector.service.js";
@@ -83,7 +84,9 @@ export class AiKnowledgeIngestionService {
         agentId,
       );
       let chunkCount = 0;
+      let storedChunks = 0;
       let remaining = AI_KNOWLEDGE_CHUNK.MAX_CHUNKS;
+      const excluded = new Set(source.excludedPageKeys || []);
 
       console.log("pages length", pages.length);
       console.log("remaining", remaining);
@@ -91,7 +94,6 @@ export class AiKnowledgeIngestionService {
       // console.log("pages",pages[0]);
 
       for (const page of pages) {
-        if (remaining <= 0) break;
 
         const pageMeta = (page.metadata || {}) as Record<string, unknown>;
         const title = String(
@@ -100,6 +102,13 @@ export class AiKnowledgeIngestionService {
         const sourceUrl = pageKey(page, source.uri);
         const storageKey = String(pageMeta.storageKey || "");
         const fileName = String(pageMeta.fileName || "");
+        const contentHash = checksumFor([page.pageContent]);
+        const key = knowledgePageKey({ sourceUrl, contentHash });
+        // A page the user turned off is still saved (so it can be reviewed and turned back on)
+        // but is not indexed, and does not use up the section budget.
+        const included = !excluded.has(key);
+        if (included && remaining <= 0) continue;
+        const loc = pageMeta.loc as { pageNumber?: number } | undefined;
         const document = await aiKnowledgeRepository.createDocument({
           organizationId: source.organizationId,
           accountId: source.accountId,
@@ -115,10 +124,13 @@ export class AiKnowledgeIngestionService {
           content: page.pageContent.slice(0, AI_KNOWLEDGE_FILE.MAX_TEXT_CHARS),
           storageKey,
           status: AI_KNOWLEDGE_SOURCE_STATUS.PROCESSING,
-          contentHash: checksumFor([page.pageContent]),
+          contentHash,
+          pageKey: key,
+          included,
           metadata: {
             source: sourceUrl,
             fileName,
+            ...(loc?.pageNumber ? { pageNumber: loc.pageNumber } : {}),
           },
           chunkCount: 0,
           processedAt: null,
@@ -126,10 +138,9 @@ export class AiKnowledgeIngestionService {
 
         const pieces = (await this.splitter.splitDocuments([page])).slice(
           0,
-          remaining,
+          included ? remaining : AI_KNOWLEDGE_CHUNK.MAX_CHUNKS,
         );
-        console.log("pieces", pieces);
-        remaining -= pieces.length;
+        if (included) remaining -= pieces.length;
         const ids = pieces.map(
           (_, index) => `${String(document._id)}-${index}`,
         );
@@ -150,7 +161,7 @@ export class AiKnowledgeIngestionService {
           return new Document({ pageContent: piece.pageContent, metadata });
         });
 
-        if (vectors.length)
+        if (included && vectors.length)
           await aiKnowledgeVectorService.upsert(namespace, vectors, ids);
 
         await aiKnowledgeRepository.replaceSourceChunks(
@@ -170,10 +181,11 @@ export class AiKnowledgeIngestionService {
         document.status = AI_KNOWLEDGE_SOURCE_STATUS.READY;
         document.processedAt = new Date();
         await aiKnowledgeRepository.saveDocument(document);
-        chunkCount += pieces.length;
+        storedChunks += pieces.length;
+        if (included) chunkCount += pieces.length;
       }
 
-      if (!chunkCount) {
+      if (!storedChunks) {
         throw new KnowledgeIngestError(
           source.type === AI_KNOWLEDGE_SOURCE_TYPE.URL
             ? "We couldn't find enough readable information on this website."

@@ -53,6 +53,21 @@ export class AiAgentRouter {
       ...view,
       this.knowledgeController.retrieve,
     );
+    this.router.get(
+      "/knowledge/:id/documents",
+      ...view,
+      this.knowledgeController.listDocuments,
+    );
+    this.router.get(
+      "/knowledge/:id/documents/:documentId",
+      ...view,
+      this.knowledgeController.getDocument,
+    );
+    this.router.patch(
+      "/knowledge/:id/documents/:documentId",
+      ...edit,
+      this.knowledgeController.setDocumentIncluded,
+    );
     this.router.post(
       "/knowledge/:id/reindex",
       ...edit,

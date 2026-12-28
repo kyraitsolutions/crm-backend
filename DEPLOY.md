@@ -181,6 +181,10 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
 
 - Request / response shapes used by the live frontend are unchanged; the old frontend keeps
   working while the new one rolls out.
+- AI agent knowledge review (`fix/ai-agent-knowledge`): three new routes under
+  `/ai-agent/account/:accountId/knowledge/:id/documents`. No migration and no new env keys: the
+  new fields (`excludedPageKeys`, `pageKey`, `included`) default to "in use", and older pages get
+  their key the first time they are turned off. Deploy before the frontend's `fix/ai-agent-knowledge`.
 - Admin bulk client actions (`fix/admin-dashboard`): no migration (new fields are optional). New
   subscription status **`paused`** (set from the admin dashboard): the CRM refuses a paused client
   with `402 SUBSCRIPTION_PAUSED` ("Your Kyra account is on hold…"), like an expired one. Deleting

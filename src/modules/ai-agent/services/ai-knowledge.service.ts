@@ -21,6 +21,8 @@ import { assertPublicHttpUrl } from "../tools/utils/url-guard.util.js";
 import { aiKnowledgeIngestionService } from "./ai-knowledge-ingestion.service.js";
 import { aiKnowledgeRetrieverService } from "./ai-knowledge-retriever.service.js";
 import { enqueueKnowledgeIngestionJob } from "../../../queue/index.js";
+import { Document as LangchainDocument } from "@langchain/core/documents";
+import { documentPageKey } from "../utils/knowledge-page.util.js";
 
 const asObjectId = (value: unknown) => new Types.ObjectId(String(value));
 
@@ -199,6 +201,133 @@ export class AiKnowledgeService {
     return this.serialize(saved || source);
   }
 
+  /** What was read from a source: one row per website page (or PDF page), without its text. */
+  async listDocuments(organizationId: string, accountId: string, sourceId: string) {
+    const source = await this.requireSource(organizationId, accountId, sourceId);
+    const rows = await aiKnowledgeRepository.listDocumentSummaries(accountId, sourceId);
+    return {
+      source: this.serialize(source),
+      documents: rows.map((row, index) => ({
+        id: String(row._id),
+        title: row.title,
+        sourceUrl: row.sourceUrl || "",
+        status: row.status,
+        chunkCount: row.chunkCount || 0,
+        characters: row.characters || 0,
+        included: row.included !== false,
+        pageNumber: Number(row.metadata?.pageNumber) || index + 1,
+        processedAt: row.processedAt,
+      })),
+    };
+  }
+
+  /** One page as the agent reads it: the sections it searches when answering. */
+  async getDocument(
+    organizationId: string,
+    accountId: string,
+    sourceId: string,
+    documentId: string,
+  ) {
+    await this.requireSource(organizationId, accountId, sourceId);
+    const document = await aiKnowledgeRepository.findDocument(accountId, sourceId, documentId);
+    if (!document) throw HttpError.notFound("Page not found");
+    const chunks = await aiKnowledgeRepository.listDocumentChunks(accountId, documentId);
+    return {
+      id: String(document._id),
+      title: document.title,
+      sourceUrl: document.sourceUrl || "",
+      included: document.included !== false,
+      chunkCount: document.chunkCount || 0,
+      chunks: chunks.map((chunk) => ({
+        index: chunk.chunkIndex,
+        content: chunk.content,
+      })),
+    };
+  }
+
+  /**
+   * Turns one page on or off for answers. Off: its sections leave the search index but stay
+   * saved, so turning it back on needs no new crawl. The choice survives Refresh.
+   */
+  async setDocumentIncluded(
+    organizationId: string,
+    accountId: string,
+    sourceId: string,
+    documentId: string,
+    included: boolean,
+  ) {
+    const source = await this.requireSource(organizationId, accountId, sourceId);
+    if (source.type === AI_KNOWLEDGE_SOURCE_TYPE.LEGACY_WHATSAPP) {
+      throw HttpError.badRequest(
+        "Imported WhatsApp articles are managed from the existing knowledge editor",
+      );
+    }
+    if (
+      source.status === AI_KNOWLEDGE_SOURCE_STATUS.PENDING ||
+      source.status === AI_KNOWLEDGE_SOURCE_STATUS.PROCESSING
+    ) {
+      throw HttpError.conflict("This source is still being read. Try again when it is ready.");
+    }
+    const document = await aiKnowledgeRepository.findDocument(accountId, sourceId, documentId);
+    if (!document) throw HttpError.notFound("Page not found");
+
+    if ((document.included !== false) !== included) {
+      const chunks = await aiKnowledgeRepository.listDocumentChunks(accountId, documentId);
+      const namespace = aiKnowledgeVectorService.namespace(
+        String(source.organizationId),
+        String(source.accountId),
+        String(source.agentId || ""),
+      );
+      try {
+        if (included) {
+          await aiKnowledgeVectorService.upsert(
+            namespace,
+            chunks.map(
+              (chunk) =>
+                new LangchainDocument({
+                  pageContent: chunk.content,
+                  metadata: (chunk.metadata || {}) as Record<string, unknown>,
+                }),
+            ),
+            chunks.map((chunk) => chunk.vectorId),
+          );
+        } else {
+          await aiKnowledgeVectorService.deleteIds(
+            namespace,
+            chunks.map((chunk) => chunk.vectorId),
+          );
+        }
+      } catch (error) {
+        if (error instanceof KnowledgeIngestError) {
+          throw HttpError.badRequest(error.message);
+        }
+        throw error;
+      }
+
+      const key = documentPageKey(document);
+      document.included = included;
+      if (!document.pageKey) document.pageKey = key;
+      await aiKnowledgeRepository.saveDocument(document);
+
+      const keys = new Set(source.excludedPageKeys || []);
+      if (key) {
+        if (included) keys.delete(key);
+        else keys.add(key);
+      }
+      source.excludedPageKeys = [...keys];
+      source.chunkCount = await aiKnowledgeRepository.countIncludedChunks(accountId, sourceId);
+      await aiKnowledgeRepository.saveSource(source);
+    }
+
+    return {
+      source: this.serialize(source),
+      document: {
+        id: String(document._id),
+        included: document.included !== false,
+      },
+    };
+  }
+
   retrieve(organizationId: string, accountId: string, input: TAiKnowledgeRetrieveInput) {
     return aiKnowledgeRetrieverService.retrieve({
       organizationId,
@@ -214,10 +343,6 @@ export class AiKnowledgeService {
       sourceId,
       organizationId,
     );
-    console.log("organizationId", organizationId);
-
-
-    console.log("source", source);
     if (!source) return null;
 
     if (String(source.organizationId) !== organizationId) return null;
@@ -232,6 +357,16 @@ export class AiKnowledgeService {
   
     
     return aiKnowledgeIngestionService.ingestSource(source);
+  }
+
+  private async requireSource(organizationId: string, accountId: string, sourceId: string) {
+    const source = await aiKnowledgeRepository.findSourceById(
+      accountId,
+      sourceId,
+      organizationId,
+    );
+    if (!source) throw HttpError.notFound("Knowledge source not found");
+    return source;
   }
 
   private async requireAgent(organizationId: string, accountId: string) {

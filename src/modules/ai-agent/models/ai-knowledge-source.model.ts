@@ -23,6 +23,8 @@ export interface AiKnowledgeSource extends Document {
   chunkCount: number;
   progressMessage: string;
   retrievalMode: "hybrid" | "keyword";
+  /** Pages the user turned off ("Use in answers" off). Kept here so Refresh does not bring them back. */
+  excludedPageKeys: string[];
   errorMessage: string;
   legacyArticleId: Types.ObjectId | null;
   createdAt: Date;
@@ -74,6 +76,7 @@ const schema = new Schema<AiKnowledgeSource>(
       enum: ["hybrid", "keyword"],
       default: "hybrid",
     },
+    excludedPageKeys: { type: [String], default: [] },
     errorMessage: { type: String, default: "" },
     legacyArticleId: {
       type: Schema.Types.ObjectId,

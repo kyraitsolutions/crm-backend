@@ -56,10 +56,25 @@ export class RetrieveAiKnowledgeDto {
     this.query = asString(data.query).trim();
     if (!this.query) throw HttpError.badRequest("Query is required");
     this.sourceIds = asStringArray(data.sourceIds);
-    if (data.topK != null) this.topK = Number(data.topK);
+    if (data.topK != null) {
+      // Bounded: a test search never pulls more than a handful of sections.
+      const topK = Math.trunc(Number(data.topK));
+      this.topK = Number.isFinite(topK) ? Math.min(Math.max(topK, 1), 10) : undefined;
+    }
     if (data.similarityThreshold != null) {
       this.similarityThreshold = Number(data.similarityThreshold);
     }
     if (data.hybridWeight != null) this.hybridWeight = Number(data.hybridWeight);
+  }
+}
+
+export class SetAiKnowledgeDocumentDto {
+  included: boolean;
+
+  constructor(data: Record<string, unknown>) {
+    if (typeof data.included !== "boolean") {
+      throw HttpError.badRequest("included must be true or false");
+    }
+    this.included = data.included;
   }
 }
