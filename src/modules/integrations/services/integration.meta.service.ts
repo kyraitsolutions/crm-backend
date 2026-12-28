@@ -40,12 +40,12 @@ const REQUIRED_META_SCOPES = [
  * Posts with counts, comments (read, reply, hide, delete) and Page insights. Asked for on connect;
  * a missing one only blanks its own screen. Facebook Login for Business grants what the
  * configuration (META_CONFIG_ID) lists, so they must be added there too (DEPLOY.md).
+ *
+ * Only name a permission here once it is added to the app (App Dashboard › Use cases): Meta stops
+ * the login dialog for app admins with "Invalid Scopes" otherwise. pages_manage_engagement (reply,
+ * hide, delete comments) is therefore left out and comes from the Login configuration alone.
  */
-export const PAGE_CONTENT_SCOPES = [
-  "pages_read_user_content",
-  "pages_manage_engagement",
-  "read_insights",
-];
+export const PAGE_CONTENT_SCOPES = ["pages_read_user_content", "read_insights"];
 
 export class MetaIntegrationService {
   constructor(

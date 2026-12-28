@@ -184,8 +184,11 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
 
 - [ ] **Meta › Facebook Login for Business configuration `3168850996644844`**
   (`fix/facebook-page-review`): add **pages_read_user_content**, **pages_manage_engagement** and
-  **read_insights** to the configuration (keep the existing Page and Lead Ads permissions). Kyra
-  asks for them on connect; until they are in the configuration, Meta leaves them out silently and
+  **read_insights** to the configuration (keep the existing Page and Lead Ads permissions). First add
+  each one to the app in App Dashboard › Use cases › Pages › Customize: a permission the app doesn't
+  have stops the login dialog for app admins with "Invalid Scopes" (seen 28 Dec for
+  pages_manage_engagement, which Kyra now no longer names in the login request). Kyra
+  asks for the others on connect; until they are in the configuration, Meta leaves them out silently and
   Settings › Facebook › Page & connection › Permissions shows them as "Not allowed". Each client
   then reconnects Facebook once. Meta only returns Page insights for Pages with 100+ likes: use
   such a Page for the App Review demo.
