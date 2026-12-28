@@ -20,7 +20,11 @@ the new frontend needs the new API, and the old frontend keeps working against t
    npm run test:docs             # API docs are valid
    ```
    Plus the `npm run test:<area>` checks of the areas in this release (listed in `README.md`).
-3. **Env:** compare the server's env with `.env.example`. New keys for this release are listed in
+3. **Env:** compare the server's env with `.env.example`. On the EC2 server (`/var/www/crm-backend`,
+   PM2 apps `crm-backend` and `crm-worker`) both apps run with `NODE_ENV=production`, so they read
+   `.env.production` **first** and `.env` only for keys it lacks. Run one-off scripts as
+   `NODE_ENV=production npm run …` so they use the same values. The server has 0.9 GB RAM plus 4 GB
+   swap: the build takes several minutes. New keys for this release are listed in
    section 2. The full list with where to get each key: `design/KyraCRM-Work-Tracker.xlsx` › "Env keys"
    and `design/KyraCRM-ENV-Setup-Guide.md`.
 4. **Migrations:** run the one-off scripts in section 2 **against the production database**
@@ -29,7 +33,7 @@ the new frontend needs the new API, and the old frontend keeps working against t
 5. **Deploy the API and the worker together.** The worker (`src/workers/index.ts`: email,
    WhatsApp, follow-up reminders, subscriptions) runs the same code; an old worker with a new API
    (or the reverse) sends emails and campaigns with old logic.
-6. **After deploy, check:** `GET /api/health` answers; sign in (email + password, and Google);
+6. **After deploy, check:** `GET /api/health/check` answers 200 with mongodb and redis "up"; sign in (email + password, and Google);
    open Leads, Inbox and Settings; send yourself a sign-in code (proves the email worker runs).
    Indexes added in code build by themselves on boot (`autoIndex`, in the background).
 7. **Tick off** what you did in section 2 (move it to section 3 with the date), and add a
@@ -80,21 +84,21 @@ Rename `AWS_SECRET_KEY` → `AWS_SECRET_ACCESS_KEY` (the old name still works).
 
 Run from this repo with the **production** `DATABASE_URL` in the env. Dry run first, then `--apply`.
 
-- [ ] **Lead form names per workspace** (`fix/lead-forms`). Drops the old global `formName_1`
+- [x] **Lead form names per workspace** (`fix/lead-forms`). Drops the old global `formName_1`
   index; until then a second workspace can't reuse a form name like "contact".
   ```bash
   npm run migrate:lead-form-indexes            # dry run: lists duplicate names inside a workspace, if any
   npm run migrate:lead-form-indexes -- --apply
   ```
   If the dry run reports duplicates inside one workspace, rename those forms first, then apply.
-- [ ] **Grant new permissions to existing roles** (`fix/settings-data`: `storage.edit` for the
+- [x] **Grant new permissions to existing roles** (`fix/settings-data`: `storage.edit` for the
   Media files upload / delete). The server adds new permission keys on boot but does **not**
   give them to existing ADMIN roles; owners are not affected.
   ```bash
   npm run migrate:sync-permissions             # dry run: shows missing links per role
   npm run migrate:sync-permissions -- --apply
   ```
-- [ ] **Meta Ads permission** (`fix/meta-ads`): new `metaAds.view` / `.create` / `.edit` / `.send`.
+- [x] **Meta Ads permission** (`fix/meta-ads`): new `metaAds.view` / `.create` / `.edit` / `.send`.
   Give them to existing Admin roles: `npm run migrate:sync-permissions -- --apply` (dry run first).
   Account Managers get view / create / edit but not `metaAds.send` (publishing ads and changing
   budgets spends money); owners have everything.
@@ -120,7 +124,7 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
   `npm run careers:enable` still works. Existing workspaces keep their state; new fields default to
   "careers page on the website: on" and "LinkedIn allowed: yes".
 
-- [ ] **First Kyra admin** (`fix/admin-dashboard`). Creates `support@kyraitsolutions.com` as an
+- [x] **First Kyra admin** (`fix/admin-dashboard`). Creates `support@kyraitsolutions.com` as an
   active super admin. Sign in with **Sign in with Google** using that account (kyraitsolutions.com
   is on Google Workspace; the first sign-in ties the admin to it), or with email + password if you
   add `--set-password` (it prints a generated password once, or uses `ADMIN_BOOTSTRAP_PASSWORD`).
@@ -291,7 +295,7 @@ Move items here with the date and the commit you deployed.
 
 | Date | Item | Commit |
 | --- | --- | --- |
-| | | |
+| 2026-12-28 | Backend release to EC2 (all `fix/*` up to `fix/facebook-page-review`, merged with `main`'s push notifications): `migrate:lead-form-indexes --apply` (dropped `formName_1`), `migrate:sync-permissions --apply` (Admin +76, Account Manager +57 links), first admin already existed. New env keys in `.env`: `ADMIN_JWT_SECRET`, `ADMIN_FRONTEND_URL`, `FROM_EMAIL`, `META_ADS_BUDGET_CHECK_MINUTES`, `BILLING_*` (GSTIN / PAN still empty). Health 200, MongoDB and Redis up | `a39c584` |
 
 ---
 
