@@ -2,16 +2,19 @@ import { Router } from "express";
 import { AuthMiddleware } from "../middleware/auth.middleware.js";
 import { NotificationController } from "../controllers/notification.controller.js";
 import { NotificationSettingsController } from "../controllers/notification-settings.controller.js";
+import { PushDeviceController } from "../controllers/push-device.controller.js";
 
 export class NotificationRouter {
   public router: Router;
   private notificationController: NotificationController;
   private settingsController: NotificationSettingsController;
+  private pushDeviceController: PushDeviceController;
 
   constructor() {
     this.router = Router();
     this.notificationController = new NotificationController();
     this.settingsController = new NotificationSettingsController();
+    this.pushDeviceController = new PushDeviceController();
     this.initializeRoutes();
   }
 
@@ -100,6 +103,18 @@ export class NotificationRouter {
       "/staff-alerts",
       auth,
       this.settingsController.updateStaffAlerts.bind(this.settingsController),
+    );
+
+    // Kyra app phones (push notifications)
+    this.router.post(
+      "/devices",
+      auth,
+      this.pushDeviceController.register.bind(this.pushDeviceController),
+    );
+    this.router.delete(
+      "/devices/:fid",
+      auth,
+      this.pushDeviceController.remove.bind(this.pushDeviceController),
     );
 
     // Inbox

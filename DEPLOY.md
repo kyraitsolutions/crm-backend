@@ -15,7 +15,7 @@ the new frontend needs the new API, and the old frontend keeps working against t
    previous one), so the newest one contains all earlier work. Never push straight to `main`.
 2. **Checks** on the branch you deploy:
    ```bash
-   npm ci
+   npm ci --legacy-peer-deps     # @langchain/community has a zod peer conflict; plain npm ci stops
    npm run build                 # tsc, must finish with no errors
    npm run test:docs             # API docs are valid
    ```
@@ -71,6 +71,7 @@ Everything below is on the `fix/*` branches and **not yet done on production** (
 | `META_ADS_BUDGET_CHECK_MINUTES` | Optional (default 60; 5–720) | How often the **worker** checks Meta ad budgets and spending limits for the "budget running low" alert | `fix/meta-ads` |
 | `BILLING_GSTIN`, `BILLING_PAN` | **Set before sending real invoices** | Printed on every invoice. Empty = the invoice prints without them | `fix/admin-dashboard` |
 | `BILLING_LEGAL_NAME`, `BILLING_ADDRESS`, `BILLING_STATE`, `BILLING_STATE_CODE`, `BILLING_EMAIL`, `BILLING_PHONE`, `BILLING_WEBSITE`, `BILLING_SAC_CODE`, `BILLING_INVOICE_PREFIX`, `BILLING_DUE_DAYS`, `BILLING_INVOICE_FOOTER` | Optional (Kyra's details; state Uttar Pradesh / 09; SAC 998314; prefix KYRA; 7 days) | Seller block and numbering on invoices. `BILLING_STATE` decides CGST+SGST (same state) vs IGST. Confirm the SAC code with your CA. Don't change the prefix mid-year | `fix/admin-dashboard` |
+| `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` (or `FIREBASE_SERVICE_ACCOUNT_PATH`) | Required for app push notifications | Push to the Kyra mobile app (FCM). Values from the Firebase service account key; private key in double quotes on one line with `\n`. Unset = no pushes, server still starts | `sarthak` (push notifications) |
 
 Old keys you can remove: `API_KEY`, `WEBHOOK_VERIFY_TOKEN`, `SMTP_*` (mail goes through SES).
 Rename `AWS_SECRET_KEY` → `AWS_SECRET_ACCESS_KEY` (the old name still works).

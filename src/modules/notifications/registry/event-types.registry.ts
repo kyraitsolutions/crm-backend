@@ -89,6 +89,7 @@ export const NOTIFICATION_EVENT_TYPES: NotificationEventTypeDef[] = [
     supportedFilters: ["sources", "assigned_to_me", "unassigned_only"],
     recipientStrategy: "assignee",
     groupable: true,
+    alertEveryTime: true,
     legacyBucket: "direct_messages",
   },
   {

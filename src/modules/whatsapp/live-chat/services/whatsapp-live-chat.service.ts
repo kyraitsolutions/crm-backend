@@ -567,6 +567,7 @@ export class WhatsAppLiveChatService {
             requesterName: actor.name,
             assigneeId: previousAssignee,
             phone,
+            name: contactName,
           },
         })
         .catch((error) =>

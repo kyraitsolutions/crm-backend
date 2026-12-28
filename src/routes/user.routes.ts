@@ -47,6 +47,11 @@ export class UserRouter {
       this.userController.resetPassword.bind(this.userController),
     );
 
+    this.router.post(
+      "/google/mobile",
+      this.userController.loginWithGoogle.bind(this.userController),
+    );
+
     this.router.get("/google", AuthMiddleware.googleAuth());
 
     this.router.get(

@@ -52,6 +52,8 @@ export {
   LEGACY_TOGGLE_EVENT_MAP,
   expandLegacyToggles,
 } from "./utils/legacy-toggle.util.js";
+export { PushDeviceModel } from "./models/push-device.model.js";
+export { PushService, pushService } from "./services/push.service.js";
 export { StaffAlertConfigModel } from "./models/staff-alert-config.model.js";
 export {
   StaffAlertService,

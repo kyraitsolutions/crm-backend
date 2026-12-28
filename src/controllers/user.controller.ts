@@ -123,6 +123,17 @@ export class UserController {
     }
   };
 
+  // Mobile app: body { idToken } from native Google sign-in.
+  loginWithGoogle = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const idToken = typeof req.body?.idToken === "string" ? req.body.idToken : "";
+      const result = await userService.loginWithGoogleIdToken(idToken);
+      httpResponse(req, res, 200, "User logged in successfully", { doc: result });
+    } catch (error) {
+      handleRouteError("UserController", error, next, req);
+    }
+  };
+
   googleCallback = async (req: Request,res: Response,next: NextFunction): Promise<void> => {
     try {
       const user = req.user as any;
