@@ -201,3 +201,70 @@ export type TFacebookOverview = {
     createdAt: string | null;
   }[];
 };
+
+/** One day of a Page Insights metric. */
+export type TFacebookInsightPoint = { date: string; value: number };
+
+/** A Page Insights metric over the chosen range (Insights tab). */
+export type TFacebookInsightSeries = {
+  name: string;
+  title: string;
+  description: string;
+  /** "sum": the range total; "average": per-day average (unique people can't be added up); "latest": last day's value. */
+  kind: "sum" | "average" | "latest";
+  headline: number | null;
+  series: TFacebookInsightPoint[];
+  /** Why Meta returned no data for this metric, if it didn't. */
+  error: string | null;
+};
+
+export type TFacebookInsightsRange = TFacebookInsights & {
+  range: { days: number; since: string; until: string };
+  series: TFacebookInsightSeries[];
+};
+
+export type TFacebookComment = {
+  id: string;
+  message: string;
+  createdTime: string | null;
+  author: { id: string | null; name: string; picture: string | null } | null;
+  /** True when the Page itself wrote it (a reply from the business). */
+  fromPage: boolean;
+  likes: number;
+  replies: number;
+  isHidden: boolean;
+  canHide: boolean;
+  canRemove: boolean;
+  canReply: boolean;
+  permalink: string | null;
+  attachment: { type: string | null; url: string | null; image: string | null } | null;
+};
+
+export type TFacebookCommentList = {
+  docs: TFacebookComment[];
+  total: number;
+  after: string | null;
+  warning: string | null;
+};
+
+export type TFacebookPermissionItem = {
+  permission: string;
+  feature: string;
+  granted: boolean;
+  /** "now": a screen uses it today; "ads": Ads screens. */
+  group: "page" | "leads" | "ads" | "account";
+};
+
+export type TFacebookPermissionCheck = {
+  checkedAt: string;
+  tokenValid: boolean;
+  expiresAt: string | null;
+  pageId: string | null;
+  pageName: string | null;
+  /** The Page roles (tasks) the person who connected holds, e.g. ANALYZE, MODERATE. */
+  pageTasks: string[];
+  granted: string[];
+  items: TFacebookPermissionItem[];
+  missing: string[];
+  warning: string | null;
+};

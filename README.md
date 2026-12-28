@@ -253,6 +253,15 @@ Rate limits live in Redis and **fail open**: if Redis is down, sign-in and sign-
 - [x] **LinkedIn** (`modules/careers/linkedin/`): connect with LinkedIn (OAuth 2.0 + OpenID Connect, signed 10-minute state, tokens encrypted with SecretBox, never sent to the browser), post as the member or, with `LINKEDIN_ORG_POSTING`, as a company Page they administer; `GET/POST /careers/:id/jobs/:jobId/linkedin` gives a suggested post (title, type · location · experience, overview, skills, apply link, #hiring) and publishes it through the Posts API with a link card; the job remembers the post link. API version found automatically (LinkedIn retires versions yearly), refresh tokens used when LinkedIn issues them, clear messages for expired (60-day) connections, Page permission and duplicate posts. LinkedIn **Jobs** listings need its Talent Solutions partner programme, so jobs are shared as posts
 - [x] `npm run test:careers` covers the settings and the post text / link
 
+### Done on `fix/facebook-page-review`: Page comments, current insights, permission check (cut from `fix/ai-agent-knowledge`)
+
+- [x] Comments: `GET /api/integration/meta/:accountId/posts/:postId/comments` and `…/comments/:commentId/replies` (newest first, paged with `after`, the Page's own replies flagged `fromPage`); the post must belong to the connected Page (else 404)
+- [x] `POST …/comments/:commentId/reply` (1–8000 characters), `PUT …/comments/:commentId/hidden {hidden}`, `DELETE …/comments/:commentId` (Facebook / Instagram edit)
+- [x] Insights: `GET …/insights?days=7|30|90` reads Meta's current metrics (`page_media_view`, `page_total_media_view_unique`, `page_post_engagements`, `page_views_total`, `page_follows`) one by one, so one retired or missing metric no longer empties the page; returns daily `series`, `range` and the old `metrics` list
+- [x] `GET …/permissions`: Meta's token debugger for the Page token (granted scopes, valid, expiry), the Page roles, and which Kyra features each missing permission turns off
+- [x] Connect asks for `pages_read_user_content`, `pages_manage_engagement`, `read_insights` (they must also be in the Login for Business configuration; DEPLOY 2.3)
+- [x] Checks: `npm run test:meta-page-content`
+
 ### Done on `fix/ai-agent-knowledge`: review crawled knowledge, page on / off (cut from `fix/meta-ads`)
 
 - [x] `GET /api/ai-agent/account/:accountId/knowledge/:id/documents`: pages read from a source (title, URL, sections, size, in use), no page text

@@ -259,6 +259,97 @@ export class MetaClient {
     }
   }
 
+  /**
+   * Page Insights for a date range, one request per metric: Meta rejects a whole batch when one
+   * metric name is retired, so a single bad name must not hide the others. Needs read_insights
+   * and pages_read_engagement on a Page token whose user has the ANALYZE task.
+   */
+  async getPageInsightsRange(
+    pageId: string,
+    pageAccessToken: string,
+    metrics: readonly string[],
+    range: { since: number; until: number },
+  ) {
+    const results = await Promise.all(
+      metrics.map(async (metric) => {
+        try {
+          const { data } = await this.graphApi.get(`/${pageId}/insights`, {
+            params: {
+              access_token: pageAccessToken,
+              metric,
+              period: "day",
+              since: range.since,
+              until: range.until,
+            },
+          });
+          return { metric, data: (data?.data ?? [])[0] ?? null, error: null };
+        } catch (error) {
+          return { metric, data: null, error: this.extractGraphError(error) };
+        }
+      }),
+    );
+    return results;
+  }
+
+  /** Comments on a Page post (pages_read_user_content), newest first, top level only. */
+  async getComments(
+    objectId: string,
+    pageAccessToken: string,
+    options: { limit?: number; after?: string | null; topLevel?: boolean } = {},
+  ) {
+    try {
+      const { data } = await this.graphApi.get(`/${objectId}/comments`, {
+        params: {
+          access_token: pageAccessToken,
+          fields:
+            "id,message,created_time,from{id,name,picture},like_count,comment_count,is_hidden,can_hide,can_remove,can_comment,permalink_url,attachment{type,url,media}",
+          filter: options.topLevel === false ? "stream" : "toplevel",
+          order: "reverse_chronological",
+          summary: "true",
+          limit: options.limit ?? 25,
+          ...(options.after ? { after: options.after } : {}),
+        },
+      });
+      return {
+        data: data?.data ?? [],
+        total: Number(data?.summary?.total_count ?? 0),
+        after: data?.paging?.next ? data?.paging?.cursors?.after ?? null : null,
+        error: null,
+      };
+    } catch (error) {
+      return { data: [], total: 0, after: null, error: this.extractGraphError(error) };
+    }
+  }
+
+  /** Reply as the Page to a comment (pages_manage_engagement). */
+  async replyToComment(commentId: string, pageAccessToken: string, message: string) {
+    const { data } = await this.graphApi.post(`/${commentId}/comments`, null, {
+      params: { access_token: pageAccessToken, message },
+    });
+    return data as { id?: string };
+  }
+
+  /** Hide or show a comment (pages_manage_engagement). Hidden: only its author and friends see it. */
+  async setCommentHidden(commentId: string, pageAccessToken: string, hidden: boolean) {
+    const { data } = await this.graphApi.post(`/${commentId}`, null, {
+      params: { access_token: pageAccessToken, is_hidden: hidden },
+    });
+    return data as { success?: boolean };
+  }
+
+  /** Delete a comment on the Page (pages_read_user_content + pages_manage_engagement). */
+  async deleteComment(commentId: string, pageAccessToken: string) {
+    const { data } = await this.graphApi.delete(`/${commentId}`, {
+      params: { access_token: pageAccessToken },
+    });
+    return data as { success?: boolean };
+  }
+
+  /** Graph error of a failed call, for callers that use the client directly. */
+  graphError(error: unknown) {
+    return this.extractGraphError(error);
+  }
+
   private toGraphList(data: any) {
     return {
       data: data?.data ?? [],

@@ -156,6 +156,65 @@ export class MetaIntegrationController {
     }
   };
 
+  public getComments = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await this.metaPageService.getComments(String(req.params.accountId), String(req.params.postId), {
+        after: req.query.after,
+      });
+      return httpResponse(req, res, 200, "Facebook comments fetched successfully", result);
+    } catch (error) {
+      return handleRouteError("MetaIntegrationController.getComments", error, next, req);
+    }
+  };
+
+  public getCommentReplies = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await this.metaPageService.getComments(String(req.params.accountId), String(req.params.commentId), {
+        after: req.query.after,
+        replies: true,
+      });
+      return httpResponse(req, res, 200, "Facebook replies fetched successfully", result);
+    } catch (error) {
+      return handleRouteError("MetaIntegrationController.getCommentReplies", error, next, req);
+    }
+  };
+
+  public replyToComment = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await this.metaPageService.replyToComment(String(req.params.accountId), String(req.params.commentId), req.body?.message);
+      return httpResponse(req, res, 201, "Reply sent", result);
+    } catch (error) {
+      return handleRouteError("MetaIntegrationController.replyToComment", error, next, req);
+    }
+  };
+
+  public setCommentHidden = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await this.metaPageService.setCommentHidden(String(req.params.accountId), String(req.params.commentId), req.body?.hidden);
+      return httpResponse(req, res, 200, req.body?.hidden ? "Comment hidden" : "Comment shown", result);
+    } catch (error) {
+      return handleRouteError("MetaIntegrationController.setCommentHidden", error, next, req);
+    }
+  };
+
+  public deleteComment = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await this.metaPageService.deleteComment(String(req.params.accountId), String(req.params.commentId));
+      return httpResponse(req, res, 200, "Comment deleted", result);
+    } catch (error) {
+      return handleRouteError("MetaIntegrationController.deleteComment", error, next, req);
+    }
+  };
+
+  public getPermissions = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await this.metaPageService.getPermissionCheck(String(req.params.accountId));
+      return httpResponse(req, res, 200, "Facebook permissions checked", result);
+    } catch (error) {
+      return handleRouteError("MetaIntegrationController.getPermissions", error, next, req);
+    }
+  };
+
   public getInsights = async (
     req: Request,
     res: Response,
@@ -164,6 +223,7 @@ export class MetaIntegrationController {
     try {
       const result = await this.metaPageService.getInsights(
         String(req.params.accountId),
+        { days: req.query.days },
       );
 
       return httpResponse(

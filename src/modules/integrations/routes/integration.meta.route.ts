@@ -75,6 +75,46 @@ export class MetaIntegrationRouter {
       this.controller.getInsights.bind(this.controller),
     );
 
+    // Posts › comments: reading needs view; replying, hiding and deleting act on Facebook (edit).
+    this.router.get(
+      "/:accountId/posts/:postId/comments",
+      AuthMiddleware.authenticate,
+      requirePermission([...metaView]),
+      this.controller.getComments.bind(this.controller),
+    );
+    this.router.get(
+      "/:accountId/comments/:commentId/replies",
+      AuthMiddleware.authenticate,
+      requirePermission([...metaView]),
+      this.controller.getCommentReplies.bind(this.controller),
+    );
+    this.router.post(
+      "/:accountId/comments/:commentId/reply",
+      AuthMiddleware.authenticate,
+      requirePermission([...metaEdit]),
+      this.controller.replyToComment.bind(this.controller),
+    );
+    this.router.put(
+      "/:accountId/comments/:commentId/hidden",
+      AuthMiddleware.authenticate,
+      requirePermission([...metaEdit]),
+      this.controller.setCommentHidden.bind(this.controller),
+    );
+    this.router.delete(
+      "/:accountId/comments/:commentId",
+      AuthMiddleware.authenticate,
+      requirePermission([...metaEdit]),
+      this.controller.deleteComment.bind(this.controller),
+    );
+
+    // What Facebook granted the connected token (Page & connection › Permissions).
+    this.router.get(
+      "/:accountId/permissions",
+      AuthMiddleware.authenticate,
+      requirePermission([...metaView]),
+      this.controller.getPermissions.bind(this.controller),
+    );
+
     this.router.post(
       "/:accountId/active-page",
       AuthMiddleware.authenticate,

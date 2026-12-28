@@ -53,6 +53,7 @@
     "test:whatsapp-credits": "tsx src/scripts/test/whatsapp-credits.check.ts",
     "test:meta-overview": "tsx src/scripts/test/meta-overview.check.ts",
     "test:meta-ads": "tsx src/scripts/test/meta-ads.check.ts",
+    "test:meta-page-content": "tsx src/scripts/test/meta-page-content.check.ts",
     "test:inbox": "tsx src/scripts/test/inbox.check.ts",
     "test:lead-form": "tsx src/scripts/test/lead-form.check.ts",
     "test:careers": "tsx src/scripts/test/careers.check.ts",

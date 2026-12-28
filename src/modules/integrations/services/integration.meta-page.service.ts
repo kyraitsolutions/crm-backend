@@ -10,21 +10,24 @@ import { MetaAccountRepository } from "../../meta/account/repositories/meta-acco
 import { IntegrationCredentialRepository } from "../repositories/integration-credential.repository.js";
 import { IntegrationRepository } from "../repositories/integration.repository.js";
 import {
+  TFacebookComment,
+  TFacebookCommentList,
+  TFacebookInsightsRange,
+  TFacebookPermissionCheck,
   TConnectedFacebookPage,
-  TFacebookInsightMetric,
-  TFacebookInsights,
   TFacebookLead,
   TFacebookOverview,
   TFacebookLeadForm,
   TFacebookPost,
   TGraphError,
-  TGraphInsightMetric,
   TGraphLeadForm,
   TGraphPost,
   TMetaPageQuery,
   TMetaPaginatedResponse,
 } from "../types/index.js";
 import { getActiveFacebookPage, getStoredFacebookPages } from "../utils/meta-account.utils.js";
+import { insightHeadline, insightRange, PAGE_INSIGHT_METRICS, parseInsightDays, toInsightPoints } from "../utils/meta-page-insights.utils.js";
+import { META_PERMISSION_CATALOG } from "../utils/meta-permissions.utils.js";
 import { DAY_MS, fillLeadDays, mergeForms, parsePeriod, percentChange, safeTimeZone } from "../utils/meta-overview.utils.js";
 
 export class MetaPageService {
@@ -115,18 +118,50 @@ export class MetaPageService {
     };
   }
 
+  /**
+   * Settings › Facebook › Insights: the Page's audience now (followers, rating) and, for the last
+   * 7 / 30 / 90 days, daily content views, viewers, engagement, Page visits and followers.
+   * `metrics` (latest day per figure) stays for screens built before the date range.
+   */
   async getInsights(
     accountId: string,
-  ): Promise<TApiResponse<TFacebookInsights>> {
+    query: { days?: unknown } = {},
+    now = new Date(),
+  ): Promise<TApiResponse<TFacebookInsightsRange>> {
     const context = await this.resolveConnectedPage(accountId);
-    const [snapshot, insights] = await Promise.all([
+    const days = parseInsightDays(query.days);
+    const range = insightRange(days, now);
+    const [snapshot, results] = await Promise.all([
       this.metaClient.getPageSnapshot(context.pageId, context.accessToken),
-      this.metaClient.getPageInsights(context.pageId, context.accessToken),
+      this.metaClient.getPageInsightsRange(
+        context.pageId,
+        context.accessToken,
+        PAGE_INSIGHT_METRICS.map((metric) => metric.name),
+        range,
+      ),
     ]);
 
+    const series = PAGE_INSIGHT_METRICS.map((metric) => {
+      const result = results.find((item) => item.metric === metric.name);
+      const points = toInsightPoints(result?.data?.values);
+      return {
+        name: metric.name,
+        title: metric.title,
+        description: metric.description,
+        kind: metric.kind,
+        headline: insightHeadline(metric.kind, points),
+        series: points,
+        error: result?.error ? this.graphWarning(result.error, "insights") : null,
+      };
+    });
+
+    // One clear notice: a permission problem first, else the first metric error.
+    const firstError = results.find((item) => item.error)?.error;
     const warning =
       this.graphWarning(snapshot.error, "insights") ||
-      this.graphWarning(insights.error, "insights");
+      (results.every((item) => item.error) || this.isPermissionError(firstError)
+        ? this.graphWarning(firstError, "insights")
+        : null);
 
     return {
       doc: {
@@ -138,10 +173,145 @@ export class MetaPageService {
           talkingAboutCount: snapshot.data?.talking_about_count ?? null,
           ratingCount: snapshot.data?.rating_count ?? null,
           overallStarRating: snapshot.data?.overall_star_rating ?? null,
-        } satisfies TFacebookInsights["page"],
-        metrics: ((insights.data ?? []) as TGraphInsightMetric[]).map((metric) =>
-          this.mapInsightMetric(metric),
-        ),
+        },
+        range: {
+          days,
+          since: new Date(range.since * 1000).toISOString(),
+          until: new Date(range.until * 1000).toISOString(),
+        },
+        series,
+        metrics: series
+          .filter((item) => item.series.length)
+          .map((item) => ({
+            name: item.name,
+            title: item.title,
+            value: item.series[item.series.length - 1].value,
+            period: "day",
+            endTime: item.series[item.series.length - 1].date,
+          })),
+        warning,
+      },
+    };
+  }
+
+  /**
+   * Comments on one of the Page's posts (pages_read_user_content), or the replies to one comment.
+   * The post must belong to the connected Page: Page post ids are "<pageId>_<postId>".
+   */
+  async getComments(
+    accountId: string,
+    objectId: string,
+    query: { after?: unknown; replies?: unknown } = {},
+  ): Promise<TApiResponse<TFacebookCommentList>> {
+    const context = await this.resolveConnectedPage(accountId);
+    const isReplies = query.replies === "true" || query.replies === true;
+    if (isReplies) this.assertCommentId(objectId);
+    else if (!objectId.startsWith(`${context.pageId}_`)) {
+      throw HttpError.notFound("Post not found on the connected Page");
+    }
+    const after = typeof query.after === "string" && /^[\w=-]{1,400}$/.test(query.after) ? query.after : null;
+
+    const response = await this.metaClient.getComments(objectId, context.accessToken, {
+      limit: 25,
+      after,
+    });
+
+    return {
+      doc: {
+        docs: (response.data ?? []).map((comment: any) => this.mapComment(comment, context.pageId)),
+        total: response.total,
+        after: response.after,
+        warning: this.graphWarning(response.error, "comments"),
+      },
+    };
+  }
+
+  /** The Page replies to a comment (pages_manage_engagement). A person types and sends it. */
+  async replyToComment(accountId: string, commentId: string, message: unknown) {
+    this.assertCommentId(commentId);
+    const text = String(message ?? "").trim();
+    if (!text) throw HttpError.badRequest("Write a reply first");
+    if (text.length > 8000) throw HttpError.badRequest("Replies can be up to 8,000 characters");
+    const context = await this.resolveConnectedPage(accountId);
+    try {
+      const result = await this.metaClient.replyToComment(commentId, context.accessToken, text);
+      return { doc: { id: result?.id ?? null } };
+    } catch (error) {
+      throw this.graphHttpError(error, "reply to this comment");
+    }
+  }
+
+  async setCommentHidden(accountId: string, commentId: string, hidden: unknown) {
+    this.assertCommentId(commentId);
+    if (typeof hidden !== "boolean") throw HttpError.badRequest("hidden must be true or false");
+    const context = await this.resolveConnectedPage(accountId);
+    try {
+      await this.metaClient.setCommentHidden(commentId, context.accessToken, hidden);
+      return { doc: { id: commentId, isHidden: hidden } };
+    } catch (error) {
+      throw this.graphHttpError(error, hidden ? "hide this comment" : "show this comment");
+    }
+  }
+
+  async deleteComment(accountId: string, commentId: string) {
+    this.assertCommentId(commentId);
+    const context = await this.resolveConnectedPage(accountId);
+    try {
+      await this.metaClient.deleteComment(commentId, context.accessToken);
+      return { doc: { id: commentId, deleted: true } };
+    } catch (error) {
+      throw this.graphHttpError(error, "delete this comment");
+    }
+  }
+
+  /**
+   * What Facebook actually granted the connected Page's token (Meta's token debugger, inside
+   * Kyra), so a missing permission or Page role shows before a screen fails.
+   */
+  async getPermissionCheck(accountId: string, now = new Date()): Promise<TApiResponse<TFacebookPermissionCheck>> {
+    const integration = await this.integrationRepo.findByAccountAndProvider(accountId, IntegrationProvider.FACEBOOK);
+    if (!integration) throw HttpError.notFound("Facebook integration is not connected");
+    const [credential, metaAccount] = await Promise.all([
+      this.credentialRepo.findByIntegrationId(String(integration._id)),
+      this.metaRepo.findByIntegrationId(String(integration._id)),
+    ]);
+    const activePage = getActiveFacebookPage(metaAccount);
+    const token = activePage?.accessToken || credential?.accessToken;
+
+    let granted: string[] = [];
+    let tokenValid = false;
+    let expiresAt: string | null = null;
+    let warning: string | null = null;
+    if (token) {
+      try {
+        const debug = (await this.metaClient.debugToken(token))?.data ?? {};
+        tokenValid = debug.is_valid === true;
+        granted = Array.isArray(debug.scopes) ? debug.scopes.map(String) : [];
+        const expires = Number(debug.expires_at || debug.data_access_expires_at || 0);
+        expiresAt = expires > 0 ? new Date(expires * 1000).toISOString() : null;
+        if (!tokenValid) warning = "Facebook says this connection is no longer valid. Reconnect Facebook.";
+      } catch (error) {
+        warning = this.graphWarning(this.metaClient.graphError(error), "permissions");
+      }
+    } else {
+      warning = "No Facebook Page token is saved. Reconnect Facebook.";
+    }
+    if (!granted.length && metaAccount?.grantedScopes?.length && !tokenValid) {
+      granted = metaAccount.grantedScopes.map(String);
+    }
+
+    const items = META_PERMISSION_CATALOG.map((item) => ({ ...item, granted: granted.includes(item.permission) }));
+    return {
+      doc: {
+        checkedAt: now.toISOString(),
+        tokenValid,
+        expiresAt,
+        pageId: activePage?.id ?? null,
+        pageName: activePage?.name ?? null,
+        pageTasks: Array.isArray(activePage?.tasks) ? activePage.tasks.map(String) : [],
+        granted,
+        items,
+        missing: items.filter((item) => !item.granted && item.group !== "ads").map((item) => item.permission),
         warning,
       },
     };
@@ -284,6 +454,48 @@ export class MetaPageService {
     };
   }
 
+  private mapComment(comment: any, pageId: string): TFacebookComment {
+    const from = comment?.from;
+    const media = comment?.attachment?.media?.image?.src ?? null;
+    return {
+      id: String(comment?.id ?? ""),
+      message: String(comment?.message ?? ""),
+      createdTime: comment?.created_time ?? null,
+      // Meta leaves out `from` for people who haven't allowed apps to see them.
+      author: from ? { id: from.id ? String(from.id) : null, name: String(from.name ?? "Facebook user"), picture: from.picture?.data?.url ?? null } : null,
+      fromPage: Boolean(from?.id && String(from.id) === pageId),
+      likes: Number(comment?.like_count ?? 0),
+      replies: Number(comment?.comment_count ?? 0),
+      isHidden: comment?.is_hidden === true,
+      canHide: comment?.can_hide === true,
+      canRemove: comment?.can_remove === true,
+      canReply: comment?.can_comment !== false,
+      permalink: comment?.permalink_url ?? null,
+      attachment: comment?.attachment
+        ? { type: comment.attachment.type ?? null, url: comment.attachment.url ?? null, image: media }
+        : null,
+    };
+  }
+
+  /** Comment ids are "<objectId>_<commentId>" (digits). Anything else never reaches Meta. */
+  private assertCommentId(id: string) {
+    if (!/^\d{1,32}_\d{1,32}$/.test(id)) throw HttpError.notFound("Comment not found");
+  }
+
+  private isPermissionError(error: TGraphError | null | undefined) {
+    const code = Number((error as { code?: unknown } | null)?.code);
+    return code === 10 || code === 200 || /permission/i.test(String(error?.message ?? ""));
+  }
+
+  /** A failed Graph write → a 4xx with words a person understands. */
+  private graphHttpError(error: unknown, action: string) {
+    const graph = this.metaClient.graphError(error) as TGraphError & { code?: number };
+    const message = this.graphWarning(graph, "comments") || `Facebook didn't let Kyra ${action}.`;
+    if (this.isPermissionError(graph)) return HttpError.forbidden(message);
+    if (Number(graph?.code) === 100) return HttpError.notFound(`This comment no longer exists on Facebook.`);
+    return HttpError.badRequest(message);
+  }
+
   private mapLeadForm(form: TGraphLeadForm): TFacebookLeadForm {
     return {
       id: String(form.id),
@@ -341,25 +553,6 @@ export class MetaPageService {
             createdTime: source.createdTime ? String(source.createdTime) : null,
           }
         : undefined,
-    };
-  }
-
-  private mapInsightMetric(metric: TGraphInsightMetric): TFacebookInsightMetric {
-    const latest = Array.isArray(metric.values)
-      ? metric.values[metric.values.length - 1]
-      : undefined;
-    const rawValue = latest?.value;
-    const value =
-      rawValue && typeof rawValue === "object"
-        ? Object.values(rawValue)[0] ?? null
-        : rawValue ?? null;
-
-    return {
-      name: metric.name ?? "",
-      title: metric.title || metric.name || "",
-      value,
-      period: metric.period ?? null,
-      endTime: latest?.end_time ?? null,
     };
   }
 
@@ -430,7 +623,7 @@ export class MetaPageService {
     return String(value);
   }
 
-  private graphWarning(error: TGraphError, surface: string) {
+  private graphWarning(error: TGraphError | null | undefined, surface: string) {
     if (!error?.message) return null;
 
     const message = String(error.message);
@@ -447,7 +640,19 @@ export class MetaPageService {
     }
 
     if (message.includes("read_insights")) {
-      return `Facebook did not grant read_insights, so Page insights cannot be loaded.`;
+      return `Facebook did not grant read_insights, so Page insights cannot be loaded. Add it to the Login Configuration and reconnect.`;
+    }
+
+    if (message.includes("pages_read_user_content")) {
+      return `Facebook did not grant pages_read_user_content, so ${surface} cannot be loaded. Add it to the Login Configuration and reconnect.`;
+    }
+
+    if (message.includes("pages_manage_engagement")) {
+      return `Facebook did not grant pages_manage_engagement, so Kyra can't reply to, hide or delete comments. Add it to the Login Configuration and reconnect.`;
+    }
+
+    if (/valid insights metric/i.test(message)) {
+      return `Facebook no longer offers one of these figures. The others still show.`;
     }
 
     return message;

@@ -36,6 +36,17 @@ const REQUIRED_META_SCOPES = [
   "leads_retrieval",
 ];
 
+/**
+ * Posts with counts, comments (read, reply, hide, delete) and Page insights. Asked for on connect;
+ * a missing one only blanks its own screen. Facebook Login for Business grants what the
+ * configuration (META_CONFIG_ID) lists, so they must be added there too (DEPLOY.md).
+ */
+export const PAGE_CONTENT_SCOPES = [
+  "pages_read_user_content",
+  "pages_manage_engagement",
+  "read_insights",
+];
+
 export class MetaIntegrationService {
   constructor(
     private metaClient = new MetaClient(),
@@ -63,7 +74,7 @@ export class MetaIntegrationService {
       response_type: "code",
       // With config_id, Facebook Login for Business grants what that configuration lists; the
       // ads permissions must be added there too (DEPLOY.md).
-      scope: [...REQUIRED_META_SCOPES, ...META_ADS_SCOPES].join(" "),
+      scope: [...REQUIRED_META_SCOPES, ...PAGE_CONTENT_SCOPES, ...META_ADS_SCOPES].join(" "),
       auth_type: "rerequest",
       state: signMetaState({ accountId, organizationId }, config.auth.jwtSecret),
     });

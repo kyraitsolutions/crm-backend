@@ -177,10 +177,27 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
 - [ ] **Meta app › Webhooks:** the WhatsApp and Page verify tokens must equal
   `META_WEBHOOK_VERIFY_TOKEN_WA` / `_FB`.
 
+- [ ] **Meta › Facebook Login for Business configuration `3168850996644844`**
+  (`fix/facebook-page-review`): add **pages_read_user_content**, **pages_manage_engagement** and
+  **read_insights** to the configuration (keep the existing Page and Lead Ads permissions). Kyra
+  asks for them on connect; until they are in the configuration, Meta leaves them out silently and
+  Settings › Facebook › Page & connection › Permissions shows them as "Not allowed". Each client
+  then reconnects Facebook once. Meta only returns Page insights for Pages with 100+ likes: use
+  such a Page for the App Review demo.
+
 ### 2.4 Notes for this release
 
 - Request / response shapes used by the live frontend are unchanged; the old frontend keeps
   working while the new one rolls out.
+- Facebook Page content (`fix/facebook-page-review`): new routes under
+  `/integration/meta/:accountId`: `GET posts/:postId/comments`, `GET comments/:commentId/replies`,
+  `GET permissions` (Facebook / Instagram view) and `POST comments/:commentId/reply`,
+  `PUT comments/:commentId/hidden`, `DELETE comments/:commentId` (Facebook / Instagram edit).
+  `GET insights?days=7|30|90` now uses Meta's current metrics and returns `series` and `range`
+  next to the old `metrics` list, so the old frontend keeps working. The connect URL now asks for
+  `pages_read_user_content`, `pages_manage_engagement`, `read_insights` (see 2.3). No migration, no
+  new env keys. Deploy before the frontend's `fix/facebook-page-review`. Check:
+  `npm run test:meta-page-content`.
 - AI agent knowledge review (`fix/ai-agent-knowledge`): three new routes under
   `/ai-agent/account/:accountId/knowledge/:id/documents`. No migration and no new env keys: the
   new fields (`excludedPageKeys`, `pageKey`, `included`) default to "in use", and older pages get
