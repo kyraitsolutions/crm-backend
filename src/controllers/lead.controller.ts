@@ -4,7 +4,7 @@ import { LeadService } from "../services/lead.service.js";
 import { WebSocketServer } from "ws";
 import { WEBSOCKET_EVENTS } from "../constants/wsEvent.constants.js"; 
 import { AuthenticatedWebSocket } from "../types/websocket.type.js";
-import { getMetaData } from "../utils/request-meta.utils.js";
+import { getMetaData, trackingMeta } from "../utils/request-meta.utils.js";
 import { LeadDto } from "../dtos/lead.dto.js";
 import { handleRouteError } from "../utils/asyncHandler.js";
 import { buildRequestContext } from "../utils/request-context.utils.js";
@@ -117,9 +117,12 @@ export class LeadController {
   createLead = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const accountId = routeParam(req.params.accountId);
-      const meta = await getMetaData(req);
+      // A teammate adds this lead: the request's IP is theirs, not the lead's, so no place is
+      // looked up (it used to put every hand-added lead at the office). Only what they typed.
+      const { ip, userAgent, location } = await getMetaData(req, { lookupGeo: false });
       const leadData = req.body;
       const leadDto = new LeadDto(leadData);
+      const typed = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
       const leadDataPayload = {
         ...leadDto,
@@ -130,12 +133,13 @@ export class LeadController {
           url: leadDto.source.url,
         },
         meta: {
-          ...meta,
+          ip,
+          userAgent,
           location: {
-            ...meta.location,
-            address: leadData.address,
-            country: leadData.country,
-            city: leadData.city,
+            ...location,
+            address: typed(leadData.address),
+            country: typed(leadData.country),
+            city: typed(leadData.city),
           },
         },
       };
@@ -150,13 +154,35 @@ export class LeadController {
     }
   };
 
+  /**
+   * A chat visitor's lead with its source details: IP and browser from the socket, the page
+   * and campaign from the widget (`tracking`, see utils/lead-tracking.util.ts). The visitor
+   * can't set `meta` themselves.
+   */
+  private async chatLead(ws: AuthenticatedWebSocket, data: any) {
+    const { tracking, meta: _ignored, chatbotId, ...lead } = (data && typeof data === "object" ? data : {}) as Record<string, any>;
+    const client = ws.client ?? { facts: { ip: "", userAgent: "" }, headers: {} };
+    const meta = await trackingMeta(client.facts, client.headers, { tracking });
+    const source = lead.source && typeof lead.source === "object" ? lead.source : {};
+    return {
+      ...lead,
+      source: {
+        ...source,
+        name: "chatbot",
+        ...(typeof (source.chatbotId || chatbotId) === "string" && { chatbotId: String(source.chatbotId || chatbotId).slice(0, 64) }),
+        ...(meta.page.url && { url: meta.page.url }),
+      },
+      meta,
+    } as never;
+  }
+
   createLeadWs = async (
     ws: AuthenticatedWebSocket,
     wss: WebSocketServer,
     data: any,
   ) => {
     try {
-      await this.leadService.createLeadWs(data);
+      await this.leadService.createLeadWs(await this.chatLead(ws, data));
     } catch (error) {
       handleRouteError("LeadController.createLeadWs", error, () => {
         wss.clients.forEach((client) => {
@@ -203,7 +229,9 @@ export class LeadController {
     data: any,
   ) => {
     try {
-      const lead = await this.leadService.updateLeadWs(data);
+      // Source details are set once, when the lead is created; a visitor can't rewrite them.
+      const { meta: _meta, tracking: _tracking, ...changes } = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
+      const lead = await this.leadService.updateLeadWs(changes as never);
       await this.leadService.notifyLeadUpdated(lead);
 
       wss.clients.forEach((client) => {

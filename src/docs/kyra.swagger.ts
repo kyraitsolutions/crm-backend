@@ -134,7 +134,11 @@ export const kyraSwaggerSchemas = {
   },
   WebhookLead: {
     type: "object",
-    description: "Any extra fields are kept with the lead. Aliases: phoneNumber / phone_number / mobile, email_address, full_name / fullName.",
+    description:
+      "Any other text, number or yes/no field (up to 30, e.g. `checkIn`) is kept as a custom field. Aliases: phoneNumber / phone_number / mobile, email_address, full_name / fullName, first_name + last_name. " +
+      "Where the lead came from is recorded too: the visitor's place from their IP address (city, state, country), their device, and the page and campaign. " +
+      "From a browser this works on its own; send `tracking` (or the flat `utm_*`, `gclid`, `fbclid`, `page_url`, `referrer` fields) for the campaign and the page they first landed on. " +
+      "Add the Kyra tracking script to every page and send `tracking: KyraTrack.get()`. From a server, forward the visitor's `ip_address` and `user_agent`, or the lead has no place or device.",
     properties: {
       name: { type: "string", example: "Priya Sharma" },
       email: { type: "string", format: "email", example: "priya@example.com" },
@@ -142,7 +146,41 @@ export const kyraSwaggerSchemas = {
       message: { type: "string", example: "Interested in your service" },
       company: { type: "string" },
       website: { type: "string" },
+      city: { type: "string", description: "Typed by the visitor: shown instead of the place found from the IP." },
+      state: { type: "string" },
+      country: { type: "string" },
       customFields: { type: "object", additionalProperties: { type: "string" }, example: { service: "Home visit" } },
+      tracking: { $ref: "#/components/schemas/LeadTracking" },
+      utm_source: { type: "string", example: "google" },
+      utm_medium: { type: "string", example: "cpc" },
+      utm_campaign: { type: "string", example: "goa-winter" },
+      utm_term: { type: "string" },
+      utm_content: { type: "string" },
+      gclid: { type: "string", description: "Google Ads click id" },
+      fbclid: { type: "string", description: "Facebook / Instagram click id" },
+      page_url: { type: "string", format: "uri", description: "The page the form was on" },
+      referrer: { type: "string", format: "uri" },
+      ip_address: { type: "string", description: "Server-to-server only: the visitor's IP address" },
+      user_agent: { type: "string", description: "Server-to-server only: the visitor's browser User-Agent" },
+    },
+  },
+  LeadTracking: {
+    type: "object",
+    description: "What `KyraTrack.get()` returns. All optional.",
+    properties: {
+      pageUrl: { type: "string", format: "uri" },
+      pageTitle: { type: "string" },
+      referrer: { type: "string", format: "uri", description: "The site that sent the visitor (first visit)" },
+      landingPage: { type: "string", format: "uri", description: "The first page of their first visit" },
+      utm: { type: "object", properties: { source: { type: "string" }, medium: { type: "string" }, campaign: { type: "string" }, term: { type: "string" }, content: { type: "string" } } },
+      clickIds: { type: "object", properties: { gclid: { type: "string" }, fbclid: { type: "string" }, msclkid: { type: "string" }, ttclid: { type: "string" } } },
+      firstTouch: { type: "object", properties: { source: { type: "string" }, medium: { type: "string" }, campaign: { type: "string" }, landingPage: { type: "string" }, referrer: { type: "string" }, at: { type: "string", format: "date-time" } } },
+      firstVisitAt: { type: "string", format: "date-time" },
+      visits: { type: "integer" },
+      pagesViewed: { type: "integer" },
+      language: { type: "string", example: "en-IN" },
+      timezone: { type: "string", example: "Asia/Kolkata" },
+      screen: { type: "string", example: "390x844" },
     },
   },
   Organization: {
@@ -251,14 +289,18 @@ export const kyraSwaggerPaths = {
     post: {
       tags: ["Incoming webhook"],
       summary: "Add a lead",
-      description: "Creates a lead in the workspace. The token must belong to this workspace and be active.",
+      description:
+        "Creates a lead in the workspace, with where it came from (place, device, page, campaign). The token must belong to this workspace and be active. The token can also be sent as an `X-Api-Key` header.",
       security: [{ webhookToken: [] }],
       parameters: [accountId],
       requestBody: { required: true, content: json({ $ref: "#/components/schemas/WebhookLead" }) },
       responses: {
         200: ok("Lead created"),
         400: error("Invalid lead (e.g. bad email or phone)"),
-        401: error("Token missing, unknown, or for another workspace", "WEBHOOK_TOKEN_INVALID"),
+        401: error(
+          "Token missing (WEBHOOK_TOKEN_MISSING), not a complete token (WEBHOOK_TOKEN_MALFORMED), unknown or deleted (WEBHOOK_TOKEN_INVALID), or made in another workspace (WEBHOOK_TOKEN_WRONG_WORKSPACE)",
+          "WEBHOOK_TOKEN_INVALID",
+        ),
         403: error("Token paused, or the plan's lead limit reached", "WEBHOOK_TOKEN_PAUSED"),
       },
     },

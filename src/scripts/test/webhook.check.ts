@@ -159,8 +159,24 @@ const ok = await call(`Bearer ${first.token}`);
 assert(ok.passed && String(ok.req.webhook.accountId) === ACC && touched === 1, "a valid token passes and records last use");
 assert((await call(undefined)).status === 401, "no token: 401");
 assert((await call("Bearer webhook_nope")).status === 401, "unknown token: 401");
+assert((await call("Bearer webhook_nope")).body.code === "WEBHOOK_TOKEN_MALFORMED", "a cut-short token says it isn't complete");
+assert((await call("Bearer YOUR_API_TOKEN")).body.code === "WEBHOOK_TOKEN_MALFORMED", "the sample's placeholder says it isn't a token");
+const unknown = await call(`Bearer webhook_${"0".repeat(64)}`);
+assert(unknown.status === 401 && unknown.body.code === "WEBHOOK_TOKEN_INVALID", "a well-formed token we don't know: invalid (deleted / other account)");
 const elsewhere = await call(`Bearer ${first.token}`, OTHER_ACC);
 assert(elsewhere.status === 401 && !elsewhere.passed, "a token can't add leads to another workspace");
+assert(elsewhere.body.code === "WEBHOOK_TOKEN_WRONG_WORKSPACE", "…and says it belongs to a different workspace");
+for (const slip of [`"Bearer ${first.token}"`, `Bearer "${first.token}"`, `Bearer Bearer ${first.token}`, first.token, `bearer: ${first.token}`]) {
+  assert((await call(slip)).passed, `copy-paste slip forgiven: ${slip.replace(first.token, "<token>")}`);
+}
+{
+  const req: any = { headers: { "x-api-key": first.token }, params: { accountId: ACC } };
+  let passed = false;
+  await WebhookMiddleware.authenticate(req, { status: () => ({ json: () => undefined }) } as never, () => {
+    passed = true;
+  });
+  assert(passed, "the token also works in an X-Api-Key header");
+}
 rows[0].isActive = false;
 const pausedCall = await call(`Bearer ${first.token}`);
 assert(pausedCall.status === 403 && pausedCall.body.code === "WEBHOOK_TOKEN_PAUSED", "a paused token gets a clear 403");

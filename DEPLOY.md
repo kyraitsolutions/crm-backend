@@ -58,6 +58,8 @@ Everything below is on the `fix/*` branches and **not yet done on production** (
 | `WEBHOOK_TOKEN_SECRET` | Strongly recommended | Long random value; keeps webhook API tokens showable. **Set once, never change** (changing it hides older tokens; they keep working) | `fix/webhooks` |
 | `WEBHOOK_REVEAL_MINUTES` | Optional (default 10) | How long tokens stay visible after the email code | `fix/webhooks` |
 | `GOOGLE_MAPS_API_KEY` | Optional | PIN / ZIP check outside India (Geocoding API) | `fix/onboarding` |
+| `GEOIP_IPAPI_KEY` | Optional (recommended past ~1,000 outside leads a day) | ipapi.co key for the visitor's city / state / country on leads. Free without a key up to 1,000 new IPs a day (each IP is cached 7 days); past that, leads still arrive, just without a place | `fix/lead-source-tracking` |
+| `GEOIP_LOOKUP`, `GEOIP_TIMEOUT_MS` | Optional (`on`, 1500) | `off` stops the outside lookup (CDN location headers still work); the most a lookup may add to a lead's creation | `fix/lead-source-tracking` |
 | `SES_CONFIGURATION_SET`, `EMAIL_TRACKING_BASE_URL`, `EMAIL_TRACKING_SECRET` | Optional | Email open / click tracking | `fix/email` |
 | `META_CONFIG_ID`, `META_WEBHOOK_VERIFY_TOKEN_WA`, `META_WEBHOOK_VERIFY_TOKEN_FB` | Required for WhatsApp / Facebook | WhatsApp connect and incoming messages | `fix/whatsapp-settings` |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Required to sell plans | Upgrade / payment screens | earlier |
@@ -197,6 +199,24 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
 
 - Request / response shapes used by the live frontend are unchanged; the old frontend keeps
   working while the new one rolls out.
+- **Lead source tracking** (`fix/lead-source-tracking`): leads from lead forms, the chat widget
+  and webhooks now record where they came from: the visitor's place (city, state, country, time
+  zone, internet provider) from their IP, their device (phone maker and model, system, browser, the
+  app whose browser they used, e.g. Instagram), the page, landing page, referrer, campaign
+  (`utm_*`, Google / Meta click ids) and a channel (Google Ads, Meta ads, organic search, social,
+  AI assistant, referral, direct…). New optional lead fields under `meta` (`device`, `page`,
+  `attribution`, `visitor`, more of `location`) and `source.webhookId`; nothing to migrate, older
+  leads just show "not tracked". Lead forms: new `redirectUrl` (thank-you page). Dashboard home
+  returns a new `leadOrigins` block (cache key `dashboard:v3`). Webhook 401s now say which mistake
+  it is (`WEBHOOK_TOKEN_MISSING` / `_MALFORMED` / `_INVALID` / `_WRONG_WORKSPACE`), the token is
+  also read from `X-Api-Key`, and quotes or a doubled "Bearer" are forgiven. Extra fields a
+  website sends to the webhook are now kept as custom fields (they were dropped), a missing
+  city / country no longer wipes the place, and `source.url` is the page (no more google.com).
+  Hand-added leads no longer get the teammate's own IP place. Optional env keys in 2.1
+  (`GEOIP_*`). For the most accurate place, check that `TRUST_PROXY_HOPS` matches the proxies in
+  front of the API, or behind CloudFront add the `CloudFront-Viewer-*` location headers to the
+  origin request policy (free, no outside call). Deploy before the frontend's and the chat
+  widget's `fix/lead-source-tracking`. Check: `npm run test:lead-tracking`.
 - Facebook Page content (`fix/facebook-page-review`): new routes under
   `/integration/meta/:accountId`: `GET posts/:postId/comments`, `GET comments/:commentId/replies`,
   `GET permissions` (Facebook / Instagram view) and `POST comments/:commentId/reply`,

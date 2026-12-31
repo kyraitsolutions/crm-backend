@@ -45,6 +45,9 @@ const formSchema = new mongoose.Schema(
       enum: ["phone", "whatsapp", "sms", "email", "open_website"],
     },
     successCTADestination: { type: String }, // e.g. URL, phone number, etc.
+    // After a submission, send the visitor to this page (the website's thank-you page)
+    // instead of showing the success message. Empty: show the message.
+    redirectUrl: { type: String, default: "" },
     buttonText: { type: String, default: "Submit" },
     // New leads from this form are assigned to this team member.
     ownerId: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },

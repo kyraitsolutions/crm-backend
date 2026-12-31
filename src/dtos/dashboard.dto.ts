@@ -264,3 +264,57 @@ const SOURCE_LABELS: Record<string, string> = {
 
 export const sourceLabel = (key?: string | null) =>
   SOURCE_LABELS[String(key || "manual")] ?? String(key).replace(/[_-]+/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+
+// ---------- lead origins ----------
+
+/**
+ * A lead's channel when it has no tracking (older leads, leads made in the app, Meta lead ads):
+ * from its source. Tracked leads use meta.attribution.channel (utils/lead-tracking.util.ts).
+ */
+const CHANNEL_FROM_SOURCE: Record<string, string> = {
+  facebook: "meta_ads", // Meta instant-form lead ads
+  google_ads: "google_ads",
+  instagram: "organic_social",
+  whatsapp: "messaging",
+  manual: "manual",
+  import: "import",
+};
+
+type Grouped<T> = { _id?: T; count: number; won?: number }[];
+type Facts = {
+  byChannel?: Grouped<{ channel?: string; source?: string }>;
+  byPlace?: Grouped<{ city?: string; region?: string; country?: string; countryCode?: string }>;
+  byRegion?: Grouped<{ region?: string; country?: string; countryCode?: string }>;
+  byCountry?: Grouped<{ country?: string; countryCode?: string }>;
+  byDevice?: Grouped<string>;
+  byPage?: Grouped<{ host?: string; path?: string }>;
+  byCampaign?: Grouped<{ campaign?: string; source?: string; medium?: string }>;
+  tracked?: { n: number }[];
+} | null | undefined;
+
+/**
+ * Dashboard "Where leads come from": channels (every lead in the period), places, devices,
+ * pages and campaigns (leads that carry tracking). Keys only: the app names them.
+ */
+export const buildLeadOrigins = (facts: Facts, total: number) => {
+  const channels = new Map<string, { key: string; count: number; won: number }>();
+  for (const row of facts?.byChannel ?? []) {
+    const source = String(row._id?.source || "manual");
+    const key = row._id?.channel || CHANNEL_FROM_SOURCE[source] || "untracked";
+    const entry = channels.get(key) ?? { key, count: 0, won: 0 };
+    entry.count += row.count;
+    entry.won += row.won ?? 0;
+    channels.set(key, entry);
+  }
+  return {
+    total,
+    tracked: facts?.tracked?.[0]?.n ?? 0,
+    channels: [...channels.values()].sort((a, b) => b.count - a.count),
+    places: (facts?.byPlace ?? []).map((r) => ({ city: r._id?.city || "", region: r._id?.region || "", country: r._id?.country || "", countryCode: r._id?.countryCode || "", count: r.count })),
+    regions: (facts?.byRegion ?? []).map((r) => ({ region: r._id?.region || "", country: r._id?.country || "", countryCode: r._id?.countryCode || "", count: r.count })),
+    countries: (facts?.byCountry ?? []).map((r) => ({ country: r._id?.country || "", countryCode: r._id?.countryCode || "", count: r.count })),
+    devices: (facts?.byDevice ?? []).map((r) => ({ key: String(r._id || ""), count: r.count })),
+    pages: (facts?.byPage ?? []).map((r) => ({ host: r._id?.host || "", path: r._id?.path || "/", count: r.count })),
+    campaigns: (facts?.byCampaign ?? []).map((r) => ({ campaign: r._id?.campaign || "", source: r._id?.source || "", medium: r._id?.medium || "", count: r.count })),
+  };
+};

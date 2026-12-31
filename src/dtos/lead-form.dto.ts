@@ -90,6 +90,13 @@ const formSchema = z.object({
   successMessage: z.string().trim().max(500).optional().default("Thanks! We'll be in touch soon."),
   successCTA: z.preprocess((value) => (value === "link" ? "open_website" : value || undefined), z.enum(CTA).optional()),
   successCTADestination: z.string().trim().max(300).optional().default(""),
+  redirectUrl: z
+    .string()
+    .trim()
+    .max(500, "Keep the thank-you page link under 500 characters.")
+    .refine((value) => !value || /^https?:\/\/[^\s/]+\.[^\s]+$/i.test(value), "Use a full link to your thank-you page, starting with https://")
+    .optional()
+    .default(""),
   buttonText: z.string().trim().max(40).optional().default("Submit"),
   ownerId: z
     .string()

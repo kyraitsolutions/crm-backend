@@ -50,6 +50,8 @@ export interface Lead extends Document {
     adgroupId?: string;
     campaignId?: string;
     createdTime?: Date | null;
+    /** Incoming webhook: the API token that sent it (Settings › Webhooks). */
+    webhookId?: string;
   };
 
   assignedTo?: string;
@@ -64,11 +66,36 @@ export interface Lead extends Document {
       address: string;
       country: string;
       city: string;
+      region?: string;
+      regionCode?: string;
+      countryCode?: string;
+      postalCode?: string;
+      timezone?: string;
+      isp?: string;
+      /** cdn | ipapi: how the place was found. */
+      source?: string;
       coordinates: {
         lat: number | null;
         lng: number | null;
       };
     };
+    // Where an outside lead came from (lead form, chat widget, webhook): utils/lead-tracking.util.ts.
+    device?: { type?: string; browser?: string; browserVersion?: string; os?: string; osVersion?: string; brand?: string; model?: string; inApp?: string };
+    page?: { url?: string; title?: string; host?: string; path?: string; referrer?: string; landingPage?: string };
+    attribution?: {
+      channel?: string;
+      source?: string;
+      medium?: string;
+      campaign?: string;
+      term?: string;
+      content?: string;
+      gclid?: string;
+      fbclid?: string;
+      msclkid?: string;
+      ttclid?: string;
+      firstTouch?: { source?: string; medium?: string; campaign?: string; landingPage?: string; referrer?: string; at?: Date | null };
+    };
+    visitor?: { firstVisitAt?: Date | null; visits?: number; pagesViewed?: number; language?: string; timezone?: string; screen?: string };
   };
 
   score?: number;
@@ -177,6 +204,7 @@ const leadSchema = new Schema<Lead>(
       adgroupId: { type: String, default: "" },
       campaignId: { type: String, default: "" },
       createdTime: { type: Date, default: null },
+      webhookId: { type: String },
     },
     assignedTo: { type: Schema.Types.ObjectId, ref: "User" },
     tags: [{ type: String }],
@@ -194,11 +222,66 @@ const leadSchema = new Schema<Lead>(
         address: { type: String, default: "" },
         country: { type: String, default: "" },
         city: { type: String, default: "" },
+        // No defaults from here on: only leads that came from outside carry these, and
+        // empty values aren't stored (see compactMeta in utils/lead-tracking.util.ts).
+        region: String,
+        regionCode: String,
+        countryCode: String,
+        postalCode: String,
+        timezone: String,
+        isp: String,
+        source: String,
         coordinates: {
           // ✅ null is valid — use Mixed instead of Number
           lat: { type: Schema.Types.Mixed, default: null },
           lng: { type: Schema.Types.Mixed, default: null },
         },
+      },
+      device: {
+        type: { type: String },
+        browser: String,
+        browserVersion: String,
+        os: String,
+        osVersion: String,
+        brand: String,
+        model: String,
+        inApp: String,
+      },
+      page: {
+        url: String,
+        title: String,
+        host: String,
+        path: String,
+        referrer: String,
+        landingPage: String,
+      },
+      attribution: {
+        channel: String,
+        source: String,
+        medium: String,
+        campaign: String,
+        term: String,
+        content: String,
+        gclid: String,
+        fbclid: String,
+        msclkid: String,
+        ttclid: String,
+        firstTouch: {
+          source: String,
+          medium: String,
+          campaign: String,
+          landingPage: String,
+          referrer: String,
+          at: Date,
+        },
+      },
+      visitor: {
+        firstVisitAt: Date,
+        visits: Number,
+        pagesViewed: Number,
+        language: String,
+        timezone: String,
+        screen: String,
       },
     },
     isDeleted: {

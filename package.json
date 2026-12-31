@@ -29,6 +29,7 @@
     "test:company": "tsx src/scripts/test/company.check.ts",
     "test:configuration": "tsx src/scripts/test/configuration.check.ts",
     "test:webhook": "tsx src/scripts/test/webhook.check.ts",
+    "test:lead-tracking": "tsx src/scripts/test/lead-tracking.check.ts",
     "test:chatbot": "tsx src/scripts/test/chatbot.check.ts",
     "test:chatflow": "tsx src/scripts/test/chatflow.check.ts",
     "test:docs": "tsx src/scripts/test/docs.check.ts",

@@ -1,3 +1,4 @@
+import type { IncomingHttpHeaders } from "http";
 import { Types } from "mongoose";
 
 import { parseLeadFormCreate, parseLeadFormUpdate, parseSubmission, publicFields, type TLeadFormInput } from "../dtos/lead-form.dto.js";
@@ -5,6 +6,7 @@ import { FormModel } from "../models/form.model.js";
 import { LeadModel } from "../models/lead.model.js";
 import { OrganizationMember } from "../models/organizationMember.model.js";
 import { HttpError } from "../utils/http.error.js";
+import { requestFacts, trackingMeta } from "../utils/request-meta.utils.js";
 import { ActivityLogService } from "./activityLog.service.js";
 import { dashboardService } from "./dashboard.service.js";
 import { LeadService } from "./lead.service.js";
@@ -186,10 +188,19 @@ export class FormService {
     };
   }
 
-  async submit(formId: string, body: unknown, meta: { ip?: string; userAgent?: string }) {
+  /**
+   * A website visitor sent the form. `request` is what the request itself says (IP, browser);
+   * the body's `tracking` is what the page said (the website page around the form, campaign,
+   * landing page), passed in by the embed script. See utils/lead-tracking.util.ts.
+   */
+  async submit(formId: string, body: unknown, request: { ip?: string; userAgent?: string; headers?: IncomingHttpHeaders } = {}) {
     const form = await this.live(formId);
     const input = (body ?? {}) as Lean;
     const answers = parseSubmission(publicFields(form), input.values);
+    const headers = request.headers ?? {};
+    const facts = { ...requestFacts(headers, request.ip), ...(request.userAgent ? { userAgent: request.userAgent } : {}) };
+    // The form page itself is ours (/f/:id); the page that matters is the website around it.
+    const meta = await trackingMeta({ ...facts, referer: "", origin: "" }, headers, { tracking: input.tracking });
     await this.leadService.createLeadWs(
       {
         accountId: form.accountId,
@@ -199,9 +210,9 @@ export class FormService {
         company: answers.company,
         message: answers.message,
         customFields: answers.customFields,
-        source: { name: "webform", formId: String(form._id) },
+        source: { name: "webform", formId: String(form._id), url: meta.page.url || "" },
         ...(form.ownerId ? { assignedTo: form.ownerId } : {}),
-        meta: { ip: meta.ip || "", userAgent: (meta.userAgent || "").slice(0, 300) },
+        meta,
       } as never,
       "web form",
     );
@@ -209,6 +220,7 @@ export class FormService {
       successMessage: form.successMessage || "Thanks! We'll be in touch soon.",
       successCTA: form.successCTA || null,
       successCTADestination: form.successCTADestination || "",
+      redirectUrl: form.redirectUrl || "",
     };
   }
 }

@@ -253,6 +253,18 @@ Rate limits live in Redis and **fail open**: if Redis is down, sign-in and sign-
 - [x] **LinkedIn** (`modules/careers/linkedin/`): connect with LinkedIn (OAuth 2.0 + OpenID Connect, signed 10-minute state, tokens encrypted with SecretBox, never sent to the browser), post as the member or, with `LINKEDIN_ORG_POSTING`, as a company Page they administer; `GET/POST /careers/:id/jobs/:jobId/linkedin` gives a suggested post (title, type · location · experience, overview, skills, apply link, #hiring) and publishes it through the Posts API with a link card; the job remembers the post link. API version found automatically (LinkedIn retires versions yearly), refresh tokens used when LinkedIn issues them, clear messages for expired (60-day) connections, Page permission and duplicate posts. LinkedIn **Jobs** listings need its Talent Solutions partner programme, so jobs are shared as posts
 - [x] `npm run test:careers` covers the settings and the post text / link
 
+### Done on `fix/lead-source-tracking`: where every outside lead came from (cut from `fix/facebook-page-review`)
+
+- [x] One builder for lead forms, the chat widget and the webhook (`utils/lead-tracking.util.ts`): page, landing page, referrer, campaign (`utm_*`, Google / Meta / Microsoft / TikTok click ids), a channel (Google Ads, Meta ads, paid search / social, display, email, messaging, organic search, organic social, AI assistant, referral, campaign, direct), device (type, system, browser, phone maker and model, in-app browser such as Instagram), visit (first visit, visits, pages, language, time zone, screen). Stored under `meta` only when known
+- [x] Place from the IP (`services/visitor-geo.service.ts`): CloudFront / Cloudflare location headers first, else ipapi.co with a 1.5 s cap (was no timeout: a slow lookup held up the lead), 7-day Redis cache per IP, failures remembered 10 min; private IPs skipped; city, state, country, time zone, internet provider
+- [x] A server forwarding a visitor: its own address and "axios" browser are not the visitor's; `ip_address` / `user_agent` in the body are used instead, and with nothing known the channel is left empty (not "direct")
+- [x] Webhook: 401s say which mistake (`MISSING`, `MALFORMED`, `INVALID`, `WRONG_WORKSPACE`); token also from `X-Api-Key`; quotes / doubled "Bearer" forgiven; extra body fields kept as custom fields (were dropped; Mongo-safe keys); a missing city / country no longer wipes the place; `source.url` is the page (was google.com); `source.webhookId`
+- [x] Lead forms: `redirectUrl` (thank-you page) returned on submit; the embed passes the website page and campaign in `tracking`
+- [x] Chat widget leads: IP and browser from the socket, page and campaign from the widget; a visitor can't set or rewrite `meta`; source forced to `chatbot`
+- [x] Hand-added leads: no IP place lookup (it was the teammate's office)
+- [x] Dashboard home: `leadOrigins` (channels incl. untracked / Meta lead ads, top places, states, countries, devices, pages, campaigns, tracked count); cache key `dashboard:v3`
+- [x] Checks: `npm run test:lead-tracking` (device, channel, IP, inputs, meta, place lookup, origins); `test:webhook` covers the new 401s
+
 ### Done on `fix/facebook-page-review`: Page comments, current insights, permission check (cut from `fix/ai-agent-knowledge`)
 
 - [x] Comments: `GET /api/integration/meta/:accountId/posts/:postId/comments` and `…/comments/:commentId/replies` (newest first, paged with `after`, the Page's own replies flagged `fromPage`); the post must belong to the connected Page (else 404)

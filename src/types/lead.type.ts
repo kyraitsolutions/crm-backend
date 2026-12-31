@@ -37,6 +37,7 @@ export interface ILead {
     adgroupId?: string;
     campaignId?: string;
     createdTime?: Date | string | null;
+    webhookId?: string;
   };
 
   assignedTo?: string;
@@ -51,11 +52,23 @@ export interface ILead {
       address?: string;
       country?: string;
       city?: string;
+      region?: string;
+      regionCode?: string;
+      countryCode?: string;
+      postalCode?: string;
+      timezone?: string;
+      isp?: string;
+      source?: string;
       coordinates?: {
         lat?: number | null;
         lng?: number | null;
       };
     };
+    /** Where an outside lead came from: see utils/lead-tracking.util.ts (TLeadMeta). */
+    device?: Record<string, unknown>;
+    page?: Record<string, unknown>;
+    attribution?: Record<string, unknown>;
+    visitor?: Record<string, unknown>;
   };
 
   createdAt?: Date | string;

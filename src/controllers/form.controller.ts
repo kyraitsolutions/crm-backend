@@ -93,7 +93,7 @@ export class FormController {
         logger.warn("Lead form rate limit unavailable", { error: error instanceof Error ? error.message : String(error) });
       }
       if (count > SUBMIT_LIMIT) throw HttpError.tooManyRequests("Too many tries. Please wait a few minutes and try again.", undefined, "LEAD_FORM_RATE_LIMITED");
-      const doc = await formService.submit(formId, req.body, { ip, userAgent: req.get("user-agent") });
+      const doc = await formService.submit(formId, req.body, { ip, userAgent: req.get("user-agent"), headers: req.headers });
       httpResponse(req, res, 201, "Thanks", { doc });
     } catch (error) {
       handleRouteError("FormController.submit", error, next, req);

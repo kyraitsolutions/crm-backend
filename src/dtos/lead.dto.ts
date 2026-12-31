@@ -28,6 +28,7 @@ export class LeadDto {
     adgroupId?: string;
     campaignId?: string;
     createdTime?: Date | string | null;
+    webhookId?: string;
   };
 
   assignedTo?: string;

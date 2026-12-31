@@ -6,6 +6,7 @@ import { DEFAULT_CONFIGS } from "../constants/defaultConfigs.constant.js";
 import {
   buildFunnel,
   buildHeatmap,
+  buildLeadOrigins,
   fillDays,
   getDashboardWindow,
   isLostStage,
@@ -67,7 +68,7 @@ export class DashboardService {
     // The workspace's version bumps on every lead write (see dashboard-cache.ts), so new
     // leads show at once instead of after the 60 s TTL.
     const version = await getDashboardCacheVersion(accountId);
-    const cacheKey = `dashboard:v2:${accountId}:${version}:${query.range}:${query.tz}:${query.from ?? ""}:${query.to ?? ""}`;
+    const cacheKey = `dashboard:v3:${accountId}:${version}:${query.range}:${query.tz}:${query.from ?? ""}:${query.to ?? ""}`;
     const cached = await soft("cache read", () => redisClient.get(cacheKey), null);
     if (cached) return cached;
 
@@ -136,6 +137,7 @@ export class DashboardService {
         count: row.count,
         won: row.won ?? 0,
       })),
+      leadOrigins: buildLeadOrigins(leads, leadsNow),
       funnel: buildFunnel(
         stages,
         Object.fromEntries((leads?.byStage ?? []).map((row: { _id?: string; count: number }) => [String(row._id || "new").toLowerCase(), row.count])),
@@ -189,7 +191,27 @@ export class DashboardService {
           createdAt: { $gte: new Date(Math.min(w.previousStart.getTime(), w.yesterdayStart.getTime())), $lte: new Date() },
         },
       },
-      { $project: { createdAt: 1, stage: 1, convertedAt: 1, assignedTo: 1, source: "$source.name" } },
+      {
+        $project: {
+          createdAt: 1,
+          stage: 1,
+          convertedAt: 1,
+          assignedTo: 1,
+          source: "$source.name",
+          // Where outside leads came from (utils/lead-tracking.util.ts).
+          channel: "$meta.attribution.channel",
+          attrSource: "$meta.attribution.source",
+          campaign: "$meta.attribution.campaign",
+          medium: "$meta.attribution.medium",
+          city: "$meta.location.city",
+          region: "$meta.location.region",
+          country: "$meta.location.country",
+          countryCode: "$meta.location.countryCode",
+          device: "$meta.device.type",
+          pageHost: "$meta.page.host",
+          pagePath: "$meta.page.path",
+        },
+      },
       {
         $facet: {
           current: [{ $match: inPeriod }, { $count: "n" }],
@@ -217,6 +239,58 @@ export class DashboardService {
             { $limit: 10 },
           ],
           byStage: [{ $match: inPeriod }, { $group: { _id: { $toLower: "$stage" }, count: { $sum: 1 } } }],
+          // Lead origins: channel (or the lead's source when it has no tracking), place, device, page, campaign.
+          byChannel: [
+            { $match: inPeriod },
+            {
+              $group: {
+                _id: { channel: "$channel", source: "$source" },
+                count: { $sum: 1 },
+                won: { $sum: { $cond: [{ $or: [{ $in: ["$stage", wonKeys] }, { $gt: ["$convertedAt", null] }] }, 1, 0] } },
+              },
+            },
+            { $sort: { count: -1 } },
+            { $limit: 50 },
+          ],
+          byPlace: [
+            { $match: { ...inPeriod, country: { $nin: [null, ""] } } },
+            { $group: { _id: { city: "$city", region: "$region", country: "$country", countryCode: "$countryCode" }, count: { $sum: 1 } } },
+            { $sort: { count: -1 } },
+            { $limit: 8 },
+          ],
+          byRegion: [
+            { $match: { ...inPeriod, region: { $nin: [null, ""] } } },
+            { $group: { _id: { region: "$region", country: "$country", countryCode: "$countryCode" }, count: { $sum: 1 } } },
+            { $sort: { count: -1 } },
+            { $limit: 8 },
+          ],
+          byCountry: [
+            { $match: { ...inPeriod, country: { $nin: [null, ""] } } },
+            { $group: { _id: { country: "$country", countryCode: "$countryCode" }, count: { $sum: 1 } } },
+            { $sort: { count: -1 } },
+            { $limit: 8 },
+          ],
+          byDevice: [
+            { $match: { ...inPeriod, device: { $in: ["mobile", "tablet", "desktop"] } } },
+            { $group: { _id: "$device", count: { $sum: 1 } } },
+            { $sort: { count: -1 } },
+          ],
+          byPage: [
+            { $match: { ...inPeriod, pageHost: { $nin: [null, ""] } } },
+            { $group: { _id: { host: "$pageHost", path: "$pagePath" }, count: { $sum: 1 } } },
+            { $sort: { count: -1 } },
+            { $limit: 6 },
+          ],
+          byCampaign: [
+            { $match: { ...inPeriod, campaign: { $nin: [null, ""] } } },
+            { $group: { _id: { campaign: "$campaign", source: "$attrSource", medium: "$medium" }, count: { $sum: 1 } } },
+            { $sort: { count: -1 } },
+            { $limit: 6 },
+          ],
+          tracked: [
+            { $match: { ...inPeriod, $or: [{ country: { $nin: [null, ""] } }, { channel: { $nin: [null, ""] } }] } },
+            { $count: "n" },
+          ],
           byAssignee: [
             { $match: { ...inPeriod, assignedTo: { $ne: null } } },
             {
