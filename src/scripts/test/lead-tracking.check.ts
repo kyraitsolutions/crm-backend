@@ -239,5 +239,38 @@ console.log("dashboard origins");
   ok("Meta lead ads and tracked Meta ads count as one channel; old untracked leads are shown as such");
 }
 
+console.log("chat visitor name");
+{
+  const { conversationService } = await import("../../services/conversations.service.js");
+  const { ConversationModel } = await import("../../models/conversations.model.js");
+  const ACC = "6a7c854242116e6531df0bcb";
+  const chats: Record<string, { _id: string; platform: string; contact: Record<string, string> }> = {
+    v1: { _id: "c1", platform: "chatbot", contact: {} },
+    v2: { _id: "c2", platform: "chatbot", contact: { name: "Named by a teammate" } },
+  };
+  const sets: unknown[] = [];
+  const lean = <T>(value: T) => ({ sort: () => ({ lean: async () => value }), lean: async () => value });
+  (ConversationModel as any).findOne = (filter: { accountId: string; visitorId: string }) => lean(filter.accountId === ACC ? chats[filter.visitorId] ?? null : null);
+  (ConversationModel as any).findByIdAndUpdate = (id: string, update: { $set: Record<string, string> }) => {
+    sets.push(update.$set);
+    const chat = Object.values(chats).find((c) => c._id === id)!;
+    return lean({ ...chat, contact: { ...chat.contact, name: update.$set["contact.name"] ?? chat.contact.name, phoneNumber: update.$set["contact.phoneNumber"] ?? chat.contact.phoneNumber } });
+  };
+
+  const named = await conversationService.fillVisitorContact(ACC, "v1", { name: "  Sumit   Kumar ", phone: "+91 98765 43210" });
+  assert.deepEqual(sets.pop(), { "contact.name": "Sumit Kumar", "contact.phoneNumber": "+91 98765 43210" });
+  assert.equal((named as any)?.contact?.name, "Sumit Kumar");
+  ok("a visitor's chat takes the name and phone they gave the chatbot");
+
+  assert.equal(await conversationService.fillVisitorContact(ACC, "v2", { name: "Someone else" }), null);
+  assert.equal(sets.length, 0);
+  ok("a name a teammate already set is kept");
+
+  assert.equal(await conversationService.fillVisitorContact(ACC, "v1", {}), null);
+  assert.equal(await conversationService.fillVisitorContact("not-an-id", "v1", { name: "x" }), null);
+  assert.equal(await conversationService.fillVisitorContact(ACC, "nobody", { name: "x" }), null);
+  ok("nothing to add, a bad workspace or an unknown visitor changes nothing");
+}
+
 console.log("lead tracking checks passed");
 process.exit(0);

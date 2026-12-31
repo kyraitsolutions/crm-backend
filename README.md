@@ -253,7 +253,11 @@ Rate limits live in Redis and **fail open**: if Redis is down, sign-in and sign-
 - [x] **LinkedIn** (`modules/careers/linkedin/`): connect with LinkedIn (OAuth 2.0 + OpenID Connect, signed 10-minute state, tokens encrypted with SecretBox, never sent to the browser), post as the member or, with `LINKEDIN_ORG_POSTING`, as a company Page they administer; `GET/POST /careers/:id/jobs/:jobId/linkedin` gives a suggested post (title, type · location · experience, overview, skills, apply link, #hiring) and publishes it through the Posts API with a link card; the job remembers the post link. API version found automatically (LinkedIn retires versions yearly), refresh tokens used when LinkedIn issues them, clear messages for expired (60-day) connections, Page permission and duplicate posts. LinkedIn **Jobs** listings need its Talent Solutions partner programme, so jobs are shared as posts
 - [x] `npm run test:careers` covers the settings and the post text / link
 
-### Done on `fix/lead-source-tracking`: where every outside lead came from (cut from `fix/facebook-page-review`)
+### Done on `fix/lead-tags` (cut from `fix/lead-source-tracking`)
+
+- A website visitor's chat takes the name and phone they give the chatbot's lead questions, so the inbox shows "Sumit Kumar" instead of "Visitor 1A2B3" (`ConversationService.fillVisitorContact`, called after chat lead create / update; fills empty fields only; pushes `CONVERSATION_UPDATED`). Check: `npm run test:lead-tracking`.
+
+## Done on `fix/lead-source-tracking`: where every outside lead came from (cut from `fix/facebook-page-review`)
 
 - [x] One builder for lead forms, the chat widget and the webhook (`utils/lead-tracking.util.ts`): page, landing page, referrer, campaign (`utm_*`, Google / Meta / Microsoft / TikTok click ids), a channel (Google Ads, Meta ads, paid search / social, display, email, messaging, organic search, organic social, AI assistant, referral, campaign, direct), device (type, system, browser, phone maker and model, in-app browser such as Instagram), visit (first visit, visits, pages, language, time zone, screen). Stored under `meta` only when known
 - [x] Place from the IP (`services/visitor-geo.service.ts`): CloudFront / Cloudflare location headers first, else ipapi.co with a 1.5 s cap (was no timeout: a slow lookup held up the lead), 7-day Redis cache per IP, failures remembered 10 min; private IPs skipped; city, state, country, time zone, internet provider

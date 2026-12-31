@@ -419,6 +419,28 @@ export class ConversationService {
 
     return updated;
   }
+
+  /**
+   * A website visitor who gives the chatbot their name or phone shows by it in the inbox instead of
+   * "Visitor 1A2B3". Only fills what the chat doesn't have yet, so a name a teammate typed stays.
+   * Returns the updated conversation, or null when nothing changed.
+   */
+  async fillVisitorContact(accountId: string, visitorId: string, details: { name?: unknown; phone?: unknown }) {
+    const clean = (value: unknown) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, 120) : "");
+    const name = clean(details.name);
+    const phone = clean(details.phone);
+    if (!visitorId || (!name && !phone) || !mongoose.isValidObjectId(accountId)) return null;
+
+    const conversation = await ConversationModel.findOne({ accountId, visitorId }).sort({ updatedAt: -1 }).lean();
+    if (!conversation) return null;
+    const contact = (conversation as { contact?: { name?: string; phoneNumber?: string } }).contact ?? {};
+    const $set: Record<string, string> = {};
+    if (name && !String(contact.name || "").trim()) $set["contact.name"] = name;
+    if (phone && !String(contact.phoneNumber || "").trim()) $set["contact.phoneNumber"] = phone;
+    if (!Object.keys($set).length) return null;
+
+    return ConversationModel.findByIdAndUpdate(conversation._id, { $set }, { new: true }).lean();
+  }
 }
 
 export const conversationService = new ConversationService();
