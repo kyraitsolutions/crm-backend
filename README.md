@@ -253,6 +253,11 @@ Rate limits live in Redis and **fail open**: if Redis is down, sign-in and sign-
 - [x] **LinkedIn** (`modules/careers/linkedin/`): connect with LinkedIn (OAuth 2.0 + OpenID Connect, signed 10-minute state, tokens encrypted with SecretBox, never sent to the browser), post as the member or, with `LINKEDIN_ORG_POSTING`, as a company Page they administer; `GET/POST /careers/:id/jobs/:jobId/linkedin` gives a suggested post (title, type · location · experience, overview, skills, apply link, #hiring) and publishes it through the Posts API with a link card; the job remembers the post link. API version found automatically (LinkedIn retires versions yearly), refresh tokens used when LinkedIn issues them, clear messages for expired (60-day) connections, Page permission and duplicate posts. LinkedIn **Jobs** listings need its Talent Solutions partner programme, so jobs are shared as posts
 - [x] `npm run test:careers` covers the settings and the post text / link
 
+### Done on `fix/feature-catalog` (cut from `fix/lead-tags`)
+
+- [x] Admin › Billing › Features gets five **starter features** for what the CRM now does: Lead source tracking, Careers & hiring, AI knowledge review, Meta Ads manager, Facebook Page comments & insights (`STARTER_FEATURES` in `shared/billing/services/feature-catalog.service.ts`). Added once on first use, live and shown on pricing; plans switch them on in their editor and the website's plan cards then list them. They can be edited or retired in the admin (not built-in, not checked per plan). Nothing to run at deploy
+- [x] Check: `npm run test:billing` (keys unique, known groups, not enforced)
+
 ### Done on `fix/lead-tags` (cut from `fix/lead-source-tracking`)
 
 - A website visitor's chat takes the name and phone they give the chatbot's lead questions, so the inbox shows "Sumit Kumar" instead of "Visitor 1A2B3" (`ConversationService.fillVisitorContact`, called after chat lead create / update; fills empty fields only; pushes `CONVERSATION_UPDATED`). Check: `npm run test:lead-tracking`.

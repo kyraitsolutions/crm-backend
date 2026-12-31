@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { financialYear } from "../../shared/billing/billing.config.js";
 import { buildQuote, effectiveLimits, resolveTaxMode, type QuoteInput } from "../../shared/billing/pricing/pricing.js";
 import { withSubscriptionOverrides } from "../../shared/billing/services/effective-plan.js";
+import { isEnforced, STARTER_FEATURES, SYSTEM_FEATURES } from "../../shared/billing/services/feature-catalog.service.js";
+import { FEATURE_GROUPS } from "../../shared/billing/models/plan-feature.model.js";
 
 // The subscription calculator: prices, periods, add-ons, discounts and GST. No DB.
 // Run: npm run test:billing
@@ -118,5 +120,19 @@ assert.equal(resolveTaxMode({ country: "", state: "" }, "Uttar Pradesh"), "intra
 assert.equal(financialYear(new Date("2026-12-24T10:00:00Z")), "26-27");
 assert.equal(financialYear(new Date("2027-03-31T17:00:00Z")), "26-27"); // 22:30 IST, still March
 assert.equal(financialYear(new Date("2027-03-31T19:00:00Z")), "27-28"); // 00:30 IST, 1 April
+
+// Feature catalog: starter features (Meta Ads, Page tools, careers…) are new keys in known groups,
+// UPPER_SNAKE, not checked per plan, and don't clash with the built-in ones
+{
+  const keys = [...SYSTEM_FEATURES, ...STARTER_FEATURES].map((f) => f.key);
+  assert.equal(new Set(keys).size, keys.length);
+  const groups = new Set(FEATURE_GROUPS.map((g) => g.key));
+  for (const f of STARTER_FEATURES) {
+    assert.match(f.key, /^[A-Z][A-Z0-9_]*$/);
+    assert.ok(groups.has(f.group), f.group);
+    assert.equal(isEnforced(f.key), false);
+    assert.ok(f.label && f.description);
+  }
+}
 
 console.log("billing checks passed");

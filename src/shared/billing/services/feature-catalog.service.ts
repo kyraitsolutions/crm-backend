@@ -14,6 +14,18 @@ export const SYSTEM_FEATURES: { key: string; label: string; description: string;
   { key: FEATURE.WEBHOOKS, label: "Webhooks & API", description: "Incoming webhooks and API tokens.", group: "integrations", sortOrder: 70 },
 ];
 
+// Features the CRM has but doesn't check per plan (yet). They are added to the catalog once, live
+// and listed on pricing, so plans can switch them on and plan cards can show them. Unlike the
+// built-in ones they can be edited, retired or (when nothing uses them) deleted in the admin. A
+// deleted one comes back on the next server start: retire it instead to keep it off pricing.
+export const STARTER_FEATURES: { key: string; label: string; description: string; group: FeatureGroup; sortOrder: number }[] = [
+  { key: "LEAD_SOURCE_TRACKING", label: "Lead source tracking", description: "City, device, page and campaign on every lead, with channel and location reports.", group: "core", sortOrder: 22 },
+  { key: "CAREERS_HIRING", label: "Careers & hiring", description: "Job posts on your website, applications in Kyra and posting to LinkedIn.", group: "core", sortOrder: 80 },
+  { key: "AI_KNOWLEDGE_REVIEW", label: "AI knowledge review", description: "See what the AI agent learned from your website and files, and turn pages off.", group: "ai", sortOrder: 55 },
+  { key: "META_ADS", label: "Meta Ads manager", description: "Create and run Facebook and Instagram ads, budgets, spending limit and budget alerts.", group: "meta", sortOrder: 110 },
+  { key: "FACEBOOK_PAGE_TOOLS", label: "Facebook Page comments & insights", description: "Reply to, hide or delete Page comments and see Page insights.", group: "meta", sortOrder: 120 },
+];
+
 /** The limits a plan can set, with their labels (-1 = unlimited). */
 export const LIMIT_CATALOG = [
   { key: PLAN_LIMIT.TEAM_MEMBERS, label: "Team members", unit: "people" },
@@ -47,13 +59,17 @@ export interface CatalogFeature {
 }
 
 let seeded: Promise<void> | null = null;
-/** Insert the built-in features that are missing. Safe to run any number of times. */
+/** Insert the built-in and starter features that are missing. Safe to run any number of times. */
 export function ensureSystemFeatures(): Promise<void> {
-  seeded ??= PlanFeature.bulkWrite(
-    SYSTEM_FEATURES.map((f) => ({
-      updateOne: { filter: { key: f.key }, update: { $setOnInsert: { ...f, status: "live", showOnPricing: true }, $set: { isSystem: true } }, upsert: true },
+  seeded ??= PlanFeature.bulkWrite([
+    ...SYSTEM_FEATURES.map((f) => ({
+      updateOne: { filter: { key: f.key }, update: { $setOnInsert: { ...f, status: "live" as const, showOnPricing: true }, $set: { isSystem: true } }, upsert: true },
     })),
-  )
+    // Insert only: what the admin changed (label, status, pricing) is never touched.
+    ...STARTER_FEATURES.map((f) => ({
+      updateOne: { filter: { key: f.key }, update: { $setOnInsert: { ...f, status: "live" as const, showOnPricing: true, isSystem: false } }, upsert: true },
+    })),
+  ])
     .then(() => undefined)
     .catch((error) => {
       seeded = null;
