@@ -1,6 +1,7 @@
 import express, { Application, NextFunction, Request, Response } from "express";
 import passport from "./config/passport.js";
 import { ErrorMiddleware } from "./middleware/auth.middleware.js";
+import { botBlock } from "./middleware/bot-block.middleware.js";
 import cors from "cors";
 import { AppRoutes } from "./routes/index.js";
 import { initDB } from "./db/index.js";
@@ -34,6 +35,8 @@ export class App {
   }
 
   private initializeMiddlewares(): void {
+    // First: AI crawlers are refused before any other work; every answer says "don't index".
+    this.app.use(botBlock);
     this.app.use(
       cors({
         origin: "*",

@@ -1,8 +1,6 @@
 # Deploying Kyra CRM (backend)
 
-Read this **before every production deploy**. If you use Claude Code / an AI assistant, ask it
-"what do I need to do before deploying?" — it is told (in `CLAUDE.md`) to read this file and
-walk you through the open items.
+Read this **before every production deploy** and go through every open item in section 2.
 
 Frontend steps: `crm-frontend/DEPLOY.md`. **Always deploy the backend first**, then the frontend:
 the new frontend needs the new API, and the old frontend keeps working against the new API.
@@ -221,6 +219,9 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
 - [ ] **Google Ads lead forms** need nothing on Google Cloud: each client copies the webhook URL and key
   from Channels › Google › Lead forms into the lead form asset (Google Ads › Assets › Lead form ›
   Lead delivery options › Webhook integration).
+
+- [ ] **Optional, EC2 / nginx:** the API already refuses AI crawlers itself (`middleware/bot-block.middleware.ts`)
+  and serves `/robots.txt` as "Disallow: /". Nothing to change on the server.
 
 ### 2.4 Notes for this release
 
