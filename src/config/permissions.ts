@@ -141,6 +141,13 @@ export const PERMISSION_CATALOG: PermissionSectionDef[] = [
         actions: ["view", "create", "edit", "send"],
       },
       {
+        key: "google",
+        label: "Google",
+        description:
+          "Connect a Google account (Ads, Analytics, Search Console, Business Profile, Tag Manager) and Google Ads lead forms. Edit also shows the lead form webhook key.",
+        actions: ["view", "edit"],
+      },
+      {
         key: "instagram",
         label: "Instagram",
         description: "Connect Instagram via Meta.",

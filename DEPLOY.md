@@ -58,6 +58,9 @@ Everything below is on the `fix/*` branches and **not yet done on production** (
 | `WEBHOOK_TOKEN_SECRET` | Strongly recommended | Long random value; keeps webhook API tokens showable. **Set once, never change** (changing it hides older tokens; they keep working) | `fix/webhooks` |
 | `WEBHOOK_REVEAL_MINUTES` | Optional (default 10) | How long tokens stay visible after the email code | `fix/webhooks` |
 | `GOOGLE_MAPS_API_KEY` | Optional | PIN / ZIP check outside India (Geocoding API) | `fix/onboarding` |
+| `GOOGLE_INTEGRATION_CLIENT_ID`, `GOOGLE_INTEGRATION_CLIENT_SECRET` | **Required for Channels › Google sign-in** | The "Kyra AI CRM" web OAuth client (falls back to `GOOGLE_CLIENT_ID` / `_SECRET`). Google Ads lead forms work without it | `fix/google-integration` |
+| `GOOGLE_INTEGRATION_REDIRECT_URI` | Optional (default `<BACKEND_URL>/api/public/google/callback`) | Google's return after sign-in; must be in the client's Authorised redirect URIs | `fix/google-integration` |
+| `GOOGLE_ADS_DEVELOPER_TOKEN` | Later phase | Google Ads API reports (not used yet) | `fix/google-integration` |
 | `GEOIP_TEST_IP` | **Do not set on the server** | Local testing only: gives leads sent from a developer's computer a place. Ignored when `NODE_ENV=production` | `fix/lead-tracking-privacy` |
 | `GEOIP_IPAPI_KEY` | Optional (recommended past ~1,000 outside leads a day) | ipapi.co key for the visitor's city / state / country on leads. Free without a key up to 1,000 new IPs a day (each IP is cached 7 days); past that, leads still arrive, just without a place | `fix/lead-source-tracking` |
 | `GEOIP_LOOKUP`, `GEOIP_TIMEOUT_MS` | Optional (`on`, 1500) | `off` stops the outside lookup (CDN location headers still work); the most a lookup may add to a lead's creation | `fix/lead-source-tracking` |
@@ -155,6 +158,9 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
   then fails with "Trial plan is not configured"). It **overwrites** every plan's price and limits
   with the values in `seedPlan.ts`. It is for fresh / dev databases.
 
+- [ ] **Google permission** (`fix/google-integration`): new `google.view` / `google.edit` (Channels ›
+  Google). Give them to existing roles: `npm run migrate:sync-permissions` (dry run), then `-- --apply`.
+
 ### 2.3 Outside the code (DNS, consoles)
 
 - [ ] **Email deliverability:** turn on SES Easy DKIM for `kyraitsolutions.com` and add the SPF
@@ -205,6 +211,16 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
   Settings › Facebook › Page & connection › Permissions shows them as "Not allowed". Each client
   then reconnects Facebook once. Meta only returns Page insights for Pages with 100+ likes: use
   such a Page for the App Review demo.
+
+- [ ] **Google Cloud › OAuth client "Kyra AI CRM"** (`fix/google-integration`): under **Authorised
+  redirect URIs** add `https://<backend>/api/public/google/callback` (and
+  `http://localhost:3000/api/public/google/callback` for local); under **Authorised JavaScript origins**
+  the CRM frontend. While the consent screen is in **Testing**, only the **Audience › Test users** can
+  connect; Ads, Analytics, Search Console and Business Profile scopes need Google's app verification
+  before going to **In production**. Business Profile APIs also need Google's separate access approval.
+- [ ] **Google Ads lead forms** need nothing on Google Cloud: each client copies the webhook URL and key
+  from Channels › Google › Lead forms into the lead form asset (Google Ads › Assets › Lead form ›
+  Lead delivery options › Webhook integration).
 
 ### 2.4 Notes for this release
 

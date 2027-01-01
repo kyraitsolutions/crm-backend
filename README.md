@@ -253,6 +253,24 @@ Rate limits live in Redis and **fail open**: if Redis is down, sign-in and sign-
 - [x] **LinkedIn** (`modules/careers/linkedin/`): connect with LinkedIn (OAuth 2.0 + OpenID Connect, signed 10-minute state, tokens encrypted with SecretBox, never sent to the browser), post as the member or, with `LINKEDIN_ORG_POSTING`, as a company Page they administer; `GET/POST /careers/:id/jobs/:jobId/linkedin` gives a suggested post (title, type · location · experience, overview, skills, apply link, #hiring) and publishes it through the Posts API with a link card; the job remembers the post link. API version found automatically (LinkedIn retires versions yearly), refresh tokens used when LinkedIn issues them, clear messages for expired (60-day) connections, Page permission and duplicate posts. LinkedIn **Jobs** listings need its Talent Solutions partner programme, so jobs are shared as posts
 - [x] `npm run test:careers` covers the settings and the post text / link
 
+### In progress on `fix/google-integration` (cut from `fix/lead-tracking-privacy`): Channels › Google
+Module `src/modules/google/` (routes `/api/google/:accountId/*`, public `/api/public/google/*`).
+- [x] Phase 1a, connection: Google sign-in per workspace, each product allowed separately (Ads +
+  Data Manager, Analytics, Search Console, Business Profile, Tag Manager: incremental consent).
+  Signed 15-min state; refresh / access tokens sealed (`SecretBox`, purpose `google-token`), never sent
+  to the browser; disconnect revokes on Google's side. "Reconnect" errors are 409, never 401 (401 signs
+  the user out of Kyra). `googleService.accessTokenFor(accountId, product)` for the later phases.
+- [x] Phase 1b, Google Ads lead forms → CRM leads: per-workspace webhook URL + key (hash checked in
+  constant time, sealed copy for edit users only). Leads are created through `LeadService.createLead`
+  (source `google_ads`, `leadgenId` `google:<lead_id>` → unique, retries stored once, gclid kept in
+  `meta.attribution`), so "lead created" automations (WhatsApp follow-up) run. Test leads are only
+  recorded (Lead forms page shows "test received"), never create a lead.
+- [x] Permission `google.view` / `google.edit` (sync-permissions, DEPLOY.md 2.2). Checks: `npm run test:google`.
+- [ ] Phase 2: Google Ads reports (spend, cost per lead; needs `GOOGLE_ADS_DEVELOPER_TOKEN`).
+- [ ] Phase 3: Business Profile (calls, clicks, directions; reviews with AI reply drafts; posts) after Google's approval.
+- [ ] Phase 4: Analytics + Search Console summaries; Tag Manager tracking check.
+- [ ] Phase 5: qualified / won leads back to Google Ads through the Data Manager API (uses the stored gclid).
+
 ### Done on `fix/lead-tracking-privacy` (cut from `fix/feature-catalog`)
 - Lead source tracking, Basic tier (place and device from the lead request itself; `source_url` /
   `referrer` optional; the kyra-track.js script is the opt-in Advanced tier), made privacy-safe:

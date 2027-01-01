@@ -32,6 +32,7 @@ import { AiAgentRouter } from "../modules/ai-agent/routes/ai-agent.route.js";
 import { IntegrationsRouter } from "../modules/integrations/routes/index.js";
 import { MetaRouter } from "../modules/meta/routes/meta.route.js";
 import { CareersRouter, PublicCareersRouter } from "../modules/careers/careers.routes.js";
+import { GoogleRouter, PublicGoogleRouter } from "../modules/google/google.routes.js";
 // Kyra admin dashboard API (Kyra team only): src/admin/
 import { adminRouter } from "../admin/admin.router.js";
 
@@ -151,6 +152,9 @@ export class AppRoutes {
     this.router.use("/public/forms", new PublicFormRouter().getRouter());
     this.router.use("/careers", new CareersRouter().getRouter());
     this.router.use("/public/careers", new PublicCareersRouter().getRouter());
+    // Channels › Google: connection and Google Ads lead forms (modules/google).
+    this.router.use("/google", new GoogleRouter().getRouter());
+    this.router.use("/public/google", new PublicGoogleRouter().getRouter());
     this.router.use("/public/plans", new PublicPlansRouter().getRouter());
     this.router.use("/invitations", new InvitationRouter().getRouter());
   }

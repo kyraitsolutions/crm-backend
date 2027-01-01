@@ -27,7 +27,7 @@ Code that both sides need, so neither copies the other.
 | --- | --- |
 | `routes/` | URL → controller, mounted in `routes/index.ts` |
 | `controllers/`, `services/`, `repositories/`, `dtos/`, `models/` | the original layered modules (leads, contacts, chatbots, subscription checkout, …) |
-| `modules/` | newer self-contained client modules (whatsapp, meta, careers, contacts import, notifications, webhooks, ai-agent, integrations) |
+| `modules/` | newer self-contained client modules (whatsapp, meta, google, careers, contacts import, notifications, webhooks, ai-agent, integrations) |
 | `middleware/` | client sign-in (`AuthMiddleware`), permissions, subscription checks, error handler |
 | `config/`, `constants/`, `enums/`, `types/`, `utils/`, `providers/`, `queue/`, `workers/`, `templates/`, `views/` | shared plumbing |
 | `scripts/` | one-off scripts (`migrate/`, `seed/`, `admin/`) and tests (`test/`) |
