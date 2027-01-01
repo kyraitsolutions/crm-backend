@@ -251,10 +251,11 @@ export function normalizeIp(raw: string | undefined | null) {
  * ("49.36.12.87" → "49.36.12.0"), IPv6 its first three groups (a /48: "2405:201:c00b::").
  * The full address is used only in memory, for the place lookup, and is never saved: the
  * shortened one still shows the network and rough area, but no longer points at one person.
+ * Private and local addresses (localhost, 192.168.x.x…) say nothing about a visitor: "".
  */
 export function maskIp(raw: string | undefined | null) {
   const ip = normalizeIp(raw);
-  if (!ip) return "";
+  if (!ip || !isPublicIp(ip)) return "";
   if (isIP(ip) === 4) return ip.replace(/\.\d+$/, ".0");
   // Expand "::" so the first three groups are real groups, then keep those.
   const [head, tail = ""] = ip.toLowerCase().split("::");

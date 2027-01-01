@@ -58,6 +58,7 @@ Everything below is on the `fix/*` branches and **not yet done on production** (
 | `WEBHOOK_TOKEN_SECRET` | Strongly recommended | Long random value; keeps webhook API tokens showable. **Set once, never change** (changing it hides older tokens; they keep working) | `fix/webhooks` |
 | `WEBHOOK_REVEAL_MINUTES` | Optional (default 10) | How long tokens stay visible after the email code | `fix/webhooks` |
 | `GOOGLE_MAPS_API_KEY` | Optional | PIN / ZIP check outside India (Geocoding API) | `fix/onboarding` |
+| `GEOIP_TEST_IP` | **Do not set on the server** | Local testing only: gives leads sent from a developer's computer a place. Ignored when `NODE_ENV=production` | `fix/lead-tracking-privacy` |
 | `GEOIP_IPAPI_KEY` | Optional (recommended past ~1,000 outside leads a day) | ipapi.co key for the visitor's city / state / country on leads. Free without a key up to 1,000 new IPs a day (each IP is cached 7 days); past that, leads still arrive, just without a place | `fix/lead-source-tracking` |
 | `GEOIP_LOOKUP`, `GEOIP_TIMEOUT_MS` | Optional (`on`, 1500) | `off` stops the outside lookup (CDN location headers still work); the most a lookup may add to a lead's creation | `fix/lead-source-tracking` |
 | `SES_CONFIGURATION_SET`, `EMAIL_TRACKING_BASE_URL`, `EMAIL_TRACKING_SECRET` | Optional | Email open / click tracking | `fix/email` |

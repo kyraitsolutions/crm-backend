@@ -154,6 +154,7 @@ console.log("lead meta");
   assert.equal(maskIp("2405:201:c00b:6b9a:1c2d:3e4f:5a6b:7c8d"), "2405:201:c00b::");
   assert.equal(maskIp("2405:201::1"), "2405:201:0::");
   assert.equal(maskIp("not an ip"), "");
+  for (const local of ["::1", "127.0.0.1", "192.168.1.9", "10.0.0.4"]) assert.equal(maskIp(local), "", `${local}: a local address isn't stored`);
   ok("privacy: IP shortened (IPv4 /24, IPv6 /48), no postal code, coordinates rounded");
 
   // The clean-up for leads saved before this: only what needs changing, and nothing twice.
@@ -235,6 +236,27 @@ console.log("place lookup");
   await geo.lookup("49.38.20.5", { "cloudfront-viewer-country": "US" }, false);
   assert.ok(calls.includes("49.38.20.5"), "a server's CDN headers describe the server, so the visitor's IP is looked up");
   ok("CloudFront and Cloudflare location headers");
+
+  // GEOIP_TEST_IP: a local test gets a place; production never does.
+  const asked: string[] = [];
+  const kolkataAnswer = async (ip: string) => (asked.push(ip), { city: "Kolkata", country_name: "India", country_code: "IN" });
+  const noCache = { get: async () => null, set: async () => undefined };
+  const auto = new VisitorGeoService({ cache: noCache, fetch: kolkataAnswer, testIp: () => "auto" });
+  assert.equal((await auto.lookup("::1")).city, "Kolkata");
+  assert.equal(asked.at(-1), "", "auto asks ipapi about this computer's own connection");
+  const fixed = new VisitorGeoService({ cache: noCache, fetch: kolkataAnswer, testIp: () => "49.37.10.2" });
+  assert.equal((await fixed.lookup("127.0.0.1")).city, "Kolkata");
+  assert.equal(asked.at(-1), "49.37.10.2", "a test IP stands in for the local address");
+  await fixed.lookup("8.8.8.8");
+  assert.equal(asked.at(-1), "8.8.8.8", "a real visitor address is never replaced");
+  const prevEnv = { node: process.env.NODE_ENV, test: process.env.GEOIP_TEST_IP };
+  process.env.NODE_ENV = "production";
+  process.env.GEOIP_TEST_IP = "auto";
+  const prod = new VisitorGeoService({ cache: noCache, fetch: kolkataAnswer });
+  assert.equal((await prod.lookup("::1")).city, "", "production ignores GEOIP_TEST_IP");
+  if (prevEnv.node === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = prevEnv.node;
+  if (prevEnv.test === undefined) delete process.env.GEOIP_TEST_IP; else process.env.GEOIP_TEST_IP = prevEnv.test;
+  ok("GEOIP_TEST_IP: local tests get a place (auto or a set IP); production ignores it");
 
   const off = new VisitorGeoService({ cache, fetch: async () => ({ city: "X", country_name: "Y" }), enabled: () => false });
   assert.equal((await off.lookup("49.37.10.9")).city, "");

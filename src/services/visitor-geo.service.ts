@@ -13,6 +13,10 @@ import logger from "../utils/logger.js";
 //    (GEOIP_IPAPI_KEY). Capped at GEOIP_TIMEOUT_MS so a slow lookup never holds up a lead.
 // Answers are cached in Redis for a week per network (the shortened IP; a failed lookup for 10 minutes), so repeat
 // visitors and a burst of leads don't use up the daily allowance. GEOIP_LOOKUP=off turns step 2 off.
+//
+// Local testing: a request from this computer comes from localhost, which has no place. Set
+// GEOIP_TEST_IP=auto (this computer's own internet connection) or GEOIP_TEST_IP=<an IP> to use
+// instead of a local address. Ignored when NODE_ENV=production, so real leads are never given it.
 
 const DAY = 86_400;
 const CACHE_SECONDS = 7 * DAY;
@@ -52,7 +56,8 @@ const countryName = (code: string) => {
 const ipapi: Fetcher = async (ip) => {
   const key = process.env.GEOIP_IPAPI_KEY?.trim();
   const timeout = Math.min(Math.max(Number(process.env.GEOIP_TIMEOUT_MS) || 1500, 300), 5000);
-  const { data } = await axios.get(`https://ipapi.co/${encodeURIComponent(ip)}/json/`, {
+  // No IP: ipapi answers for whoever is asking (GEOIP_TEST_IP=auto on a developer's computer).
+  const { data } = await axios.get(ip ? `https://ipapi.co/${encodeURIComponent(ip)}/json/` : "https://ipapi.co/json/", {
     params: key ? { key } : undefined,
     timeout,
     validateStatus: (status) => status < 500,
@@ -65,10 +70,14 @@ export class VisitorGeoService {
   private fetcher: Fetcher;
   private enabled: () => boolean;
 
-  constructor(deps: { cache?: Cache; fetch?: Fetcher; enabled?: () => boolean } = {}) {
+  private testIp: () => string;
+
+  constructor(deps: { cache?: Cache; fetch?: Fetcher; enabled?: () => boolean; testIp?: () => string } = {}) {
     this.cache = deps.cache;
     this.fetcher = deps.fetch ?? ipapi;
     this.enabled = deps.enabled ?? (() => (process.env.GEOIP_LOOKUP || "on").toLowerCase() !== "off");
+    this.testIp =
+      deps.testIp ?? (() => (process.env.NODE_ENV === "production" ? "" : (process.env.GEOIP_TEST_IP || "").trim().toLowerCase()));
   }
 
   private async store(): Promise<Cache | undefined> {
@@ -131,11 +140,19 @@ export class VisitorGeoService {
       const cdn = this.fromHeaders(headers);
       if (cdn) return cdn;
     }
-    if (!ip || !isPublicIp(ip) || !this.enabled()) return EMPTY_GEO;
+    // Local testing only (never in production): stand in for a local address.
+    let self = false;
+    if (!ip || !isPublicIp(ip)) {
+      const test = this.testIp();
+      if (test === "auto") self = true;
+      else if (test && isPublicIp(test)) ip = test;
+    }
+    if ((!self && (!ip || !isPublicIp(ip))) || !this.enabled()) return EMPTY_GEO;
+    if (self) ip = "";
 
     // Keyed by the shortened IP, so Redis never holds full visitor addresses; the addresses in
     // one network share a place anyway.
-    const key = `geoip:v2:${maskIp(ip)}`;
+    const key = self ? "geoip:v2:self" : `geoip:v2:${maskIp(ip)}`;
     const cache = await this.store();
     try {
       const hit = (await cache?.get(key)) as (TGeo & { miss?: boolean }) | null | undefined;

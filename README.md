@@ -259,6 +259,8 @@ Rate limits live in Redis and **fail open**: if Redis is down, sign-in and sign-
   visitor IPs are stored shortened (`maskIp`: IPv4 /24, IPv6 /48) on leads and job applications,
   no postal code, coordinates rounded to ~10 km (`roughCoord`). The full IP is used only in memory
   for the place lookup; the Redis place cache is keyed by the shortened IP (`geoip:v2:`).
+- Local and private addresses (localhost, 192.168.x.x) are stored as empty, not shortened.
+- Local testing: `GEOIP_TEST_IP=auto` (or an IP) gives leads sent from this computer a place; ignored in production.
 - One-off clean-up for existing data: `npm run migrate:shorten-visitor-ips` (dry run, then `--apply`; DEPLOY.md 2.2).
 - Checks: `npm run test:lead-tracking` (privacy + clean-up cases added), `test:webhook`, `test:careers`.
 
