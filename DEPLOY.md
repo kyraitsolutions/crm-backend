@@ -220,8 +220,11 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
   from Channels › Google › Lead forms into the lead form asset (Google Ads › Assets › Lead form ›
   Lead delivery options › Webhook integration).
 
-- [ ] **Optional, EC2 / nginx:** the API already refuses AI crawlers itself (`middleware/bot-block.middleware.ts`)
-  and serves `/robots.txt` as "Disallow: /". Nothing to change on the server.
+- [ ] **Bot blocking** (`fix/bot-protection`): the API refuses AI crawlers itself
+  (`middleware/bot-block.middleware.ts`), serves `/robots.txt` as "Disallow: /", and `/api/docs` refuses every
+  bot, script and curl. Nothing to change on the server. After deploy check
+  `curl -A "GPTBot" -I https://api.v1.kyraitsolutions.com/api/health/check` answers 403 and
+  `curl -I https://api.v1.kyraitsolutions.com/api/docs` answers 403.
 
 ### 2.4 Notes for this release
 

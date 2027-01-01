@@ -253,6 +253,11 @@ Rate limits live in Redis and **fail open**: if Redis is down, sign-in and sign-
 - [x] **LinkedIn** (`modules/careers/linkedin/`): connect with LinkedIn (OAuth 2.0 + OpenID Connect, signed 10-minute state, tokens encrypted with SecretBox, never sent to the browser), post as the member or, with `LINKEDIN_ORG_POSTING`, as a company Page they administer; `GET/POST /careers/:id/jobs/:jobId/linkedin` gives a suggested post (title, type · location · experience, overview, skills, apply link, #hiring) and publishes it through the Posts API with a link card; the job remembers the post link. API version found automatically (LinkedIn retires versions yearly), refresh tokens used when LinkedIn issues them, clear messages for expired (60-day) connections, Page permission and duplicate posts. LinkedIn **Jobs** listings need its Talent Solutions partner programme, so jobs are shared as posts
 - [x] `npm run test:careers` covers the settings and the post text / link
 
+### Done on `fix/bot-protection` (cut from `fix/google-integration`): no bots on the API
+- [x] `middleware/bot-block.middleware.ts`: `X-Robots-Tag: noindex` on every answer, `/robots.txt` "Disallow: /",
+  AI crawlers and scrapers get 403 everywhere; `/api/docs` also refuses every bot, script, curl, headless browser
+  and empty user agent. Webhooks from Meta / Google / Razorpay are not affected. Check: `npm run test:bot-block`.
+
 ### In progress on `fix/google-integration` (cut from `fix/lead-tracking-privacy`): Channels › Google
 Module `src/modules/google/` (routes `/api/google/:accountId/*`, public `/api/public/google/*`).
 - [x] Phase 1a, connection: Google sign-in per workspace, each product allowed separately (Ads +

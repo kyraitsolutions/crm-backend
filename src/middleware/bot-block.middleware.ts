@@ -62,6 +62,10 @@ export const BLOCKED_BOT_PATTERN = new RegExp(
 
 export const isBlockedBot = (userAgent: string | undefined) => Boolean(userAgent && BLOCKED_BOT_PATTERN.test(userAgent));
 
+/** Any robot, headless browser or scraping tool: refused on the API docs (only people read them). */
+const ANY_BOT = /bot|crawl|spider|slurp|scrape|preview|HeadlessChrome|PhantomJS|Puppeteer|Playwright|Selenium|python-requests|python-urllib|aiohttp|httpx|Go-http-client|libwww-perl|Wget|curl/i;
+export const isBlockedOnDocs = (userAgent: string | undefined) => !userAgent || isBlockedBot(userAgent) || ANY_BOT.test(userAgent);
+
 export function botBlock(req: Request, res: Response, next: NextFunction): void {
   res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive, nosnippet, noimageindex");
   if (req.path === "/robots.txt") {
@@ -69,7 +73,13 @@ export function botBlock(req: Request, res: Response, next: NextFunction): void 
     res.send("User-agent: *\nDisallow: /\n");
     return;
   }
-  if (isBlockedBot(req.get("user-agent"))) {
+  const userAgent = req.get("user-agent");
+  // The API docs are for developers in a browser; webhooks and apps never read them.
+  if (req.path.startsWith("/api/docs") && isBlockedOnDocs(userAgent)) {
+    res.status(403).type("text/plain").send("Forbidden");
+    return;
+  }
+  if (isBlockedBot(userAgent)) {
     res.status(403).type("text/plain").send("Forbidden");
     return;
   }
