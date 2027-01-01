@@ -142,7 +142,7 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
   (`adminusers`, `adminauditlogs`, `invoices`, `invoicecounters`, `billingaddons`,
   `billingcoupons`) and their indexes are created on first use; existing data isn't changed.
 
-- [ ] **Shorten stored visitor IPs** (`fix/lead-tracking-privacy`). New leads and job applications
+- [x] **Shorten stored visitor IPs** (`fix/lead-tracking-privacy`). New leads and job applications
   store only the network part of the visitor's IP (`49.36.12.0`), no postal code, and coordinates
   rounded to ~10 km. This cleans up what was saved before. Safe to run twice; nothing else changes.
   ```bash
@@ -156,7 +156,7 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
   then fails with "Trial plan is not configured"). It **overwrites** every plan's price and limits
   with the values in `seedPlan.ts`. It is for fresh / dev databases.
 
-- [ ] **Google permission** (`fix/google-integration`): new `google.view` / `google.edit` (Channels ›
+- [x] **Google permission** (`fix/google-integration`): new `google.view` / `google.edit` (Channels ›
   Google). Give them to existing roles: `npm run migrate:sync-permissions` (dry run), then `-- --apply`.
 
 ### 2.3 Outside the code (DNS, consoles)
@@ -220,7 +220,7 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
   from Channels › Google › Lead forms into the lead form asset (Google Ads › Assets › Lead form ›
   Lead delivery options › Webhook integration).
 
-- [ ] **Bot blocking** (`fix/bot-protection`): the API refuses AI crawlers itself
+- [x] **Bot blocking** (`fix/bot-protection`): the API refuses AI crawlers itself
   (`middleware/bot-block.middleware.ts`), serves `/robots.txt` as "Disallow: /", and `/api/docs` refuses every
   bot, script and curl. Nothing to change on the server. After deploy check
   `curl -A "GPTBot" -I https://api.v1.kyraitsolutions.com/api/health/check` answers 403 and
@@ -350,6 +350,7 @@ Move items here with the date and the commit you deployed.
 | Date | Item | Commit |
 | --- | --- | --- |
 | 2026-12-28 | Backend release to EC2 (all `fix/*` up to `fix/facebook-page-review`, merged with `main`'s push notifications): `migrate:lead-form-indexes --apply` (dropped `formName_1`), `migrate:sync-permissions --apply` (Admin +76, Account Manager +57 links), first admin already existed. New env keys in `.env`: `ADMIN_JWT_SECRET`, `ADMIN_FRONTEND_URL`, `FROM_EMAIL`, `META_ADS_BUDGET_CHECK_MINUTES`, `BILLING_*` (GSTIN / PAN still empty). Health 200, MongoDB and Redis up | `a39c584` |
+| 2027-01-01 | Backend release to EC2 (`main` = `fix/bot-protection`: Channels › Google, Google Ads lead forms, bot blocking): `migrate:sync-permissions --apply` (google.view / google.edit), `migrate:shorten-visitor-ips --apply`. New env keys in `.env.production`: `GOOGLE_INTEGRATION_CLIENT_ID` / `_SECRET` / `_REDIRECT_URI`, `LINKEDIN_CLIENT_ID` / `_SECRET` / `_REDIRECT_URI` / `_ORG_POSTING`. Health 200, GPTBot 403, `/api/docs` 403 for curl, Google routes answer | `02f31ec` |
 
 ---
 
