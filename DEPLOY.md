@@ -140,6 +140,16 @@ Run from this repo with the **production** `DATABASE_URL` in the env. Dry run fi
   (`adminusers`, `adminauditlogs`, `invoices`, `invoicecounters`, `billingaddons`,
   `billingcoupons`) and their indexes are created on first use; existing data isn't changed.
 
+- [ ] **Shorten stored visitor IPs** (`fix/lead-tracking-privacy`). New leads and job applications
+  store only the network part of the visitor's IP (`49.36.12.0`), no postal code, and coordinates
+  rounded to ~10 km. This cleans up what was saved before. Safe to run twice; nothing else changes.
+  ```bash
+  npm run migrate:shorten-visitor-ips            # dry run: counts and examples
+  npm run migrate:shorten-visitor-ips -- --apply
+  ```
+  The place-lookup cache moves to new Redis keys (`geoip:v2:<network>`); the old `geoip:v1:<ip>`
+  keys expire on their own within 7 days (or delete them: `redis-cli --scan --pattern 'geoip:v1:*' | xargs redis-cli del`).
+
 - [ ] **Do not run `npm run seed:plans` on production** unless the trial plan is missing (sign-up
   then fails with "Trial plan is not configured"). It **overwrites** every plan's price and limits
   with the values in `seedPlan.ts`. It is for fresh / dev databases.

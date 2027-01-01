@@ -246,6 +246,27 @@ export function normalizeIp(raw: string | undefined | null) {
   return isIP(ip) ? ip : "";
 }
 
+/**
+ * The IP as it is stored: the network, not the device. IPv4 keeps its first three parts
+ * ("49.36.12.87" → "49.36.12.0"), IPv6 its first three groups (a /48: "2405:201:c00b::").
+ * The full address is used only in memory, for the place lookup, and is never saved: the
+ * shortened one still shows the network and rough area, but no longer points at one person.
+ */
+export function maskIp(raw: string | undefined | null) {
+  const ip = normalizeIp(raw);
+  if (!ip) return "";
+  if (isIP(ip) === 4) return ip.replace(/\.\d+$/, ".0");
+  // Expand "::" so the first three groups are real groups, then keep those.
+  const [head, tail = ""] = ip.toLowerCase().split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail ? tail.split(":") : [];
+  const groups = ip.includes("::") ? [...left, ...Array(8 - left.length - right.length).fill("0"), ...right] : left;
+  return `${groups.slice(0, 3).map((g) => g.replace(/^0+(?=.)/, "")).join(":")}::`;
+}
+
+/** Place coordinates from an IP are only ever city-level: keep them at about 10 km, no finer. */
+export const roughCoord = (value: number | null) => (value === null || !Number.isFinite(value) ? null : Math.round(value * 10) / 10);
+
 /** False for private, loopback, link-local and carrier-grade NAT addresses: they have no place. */
 export function isPublicIp(ip: string) {
   const kind = isIP(ip);
@@ -591,19 +612,19 @@ export function buildLeadMeta(request: TRequestFacts, input: TTrackingInput, geo
   const language = first(input.language, str(request.acceptLanguage, 200).split(",")[0]?.split(";")[0] ?? "");
 
   return {
-    // The fields leads have always had, always present.
-    ip: who.ip,
+    // The fields leads have always had, always present. The IP is stored shortened (maskIp).
+    ip: maskIp(who.ip),
     userAgent: who.userAgent.slice(0, 500),
     location: {
       address: [...new Set(place)].join(", "),
       city: geo.city,
       country: geo.country,
-      coordinates: { lat: geo.lat, lng: geo.lng },
+      coordinates: { lat: roughCoord(geo.lat), lng: roughCoord(geo.lng) },
       ...compactMeta({
         region: geo.region,
         regionCode: geo.regionCode,
         countryCode: geo.countryCode,
-        postalCode: geo.postalCode,
+        // No postal code: from an IP it pins a neighbourhood, more than a lead needs.
         timezone: geo.timezone,
         isp: geo.isp,
         source: geo.source,

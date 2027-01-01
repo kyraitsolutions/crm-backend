@@ -2,12 +2,14 @@ import assert from "node:assert/strict";
 
 import { buildLeadOrigins } from "../../dtos/dashboard.dto.js";
 import { VisitorGeoService } from "../../services/visitor-geo.service.js";
+import { leadFix } from "../migrate/shorten-visitor-ips.js";
 import {
   buildLeadMeta,
   classifyChannel,
   compactMeta,
   extraFields,
   isPublicIp,
+  maskIp,
   normalizeIp,
   parseTrackingInput,
   parseUserAgent,
@@ -141,11 +143,34 @@ console.log("lead meta");
   assert.ok(!("title" in meta.page), "empty values are not stored");
   ok("a browser posting from the page: place, page from Referer, campaign from its address, device");
 
+  // Privacy: the stored lead keeps the network and rough area, not the person's exact address.
+  assert.equal(meta.ip, "49.37.10.0", "the IP is stored shortened");
+  assert.ok(!("postalCode" in meta.location), "no postal code is stored");
+  assert.deepEqual(meta.location.coordinates, { lat: 22.5, lng: 88.3 });
+  const precise = buildLeadMeta({ ip: "49.37.10.2", userAgent: browser }, parseTrackingInput({}), { ...geo, lat: 22.57264, lng: 88.36389 });
+  assert.deepEqual(precise.location.coordinates, { lat: 22.6, lng: 88.4 }, "coordinates rounded to about 10 km");
+  assert.equal(maskIp("49.37.10.2"), "49.37.10.0");
+  assert.equal(maskIp("::ffff:49.37.10.2"), "49.37.10.0");
+  assert.equal(maskIp("2405:201:c00b:6b9a:1c2d:3e4f:5a6b:7c8d"), "2405:201:c00b::");
+  assert.equal(maskIp("2405:201::1"), "2405:201:0::");
+  assert.equal(maskIp("not an ip"), "");
+  ok("privacy: IP shortened (IPv4 /24, IPv6 /48), no postal code, coordinates rounded");
+
+  // The clean-up for leads saved before this: only what needs changing, and nothing twice.
+  const id = new (await import("mongoose")).default.Types.ObjectId();
+  assert.deepEqual(leadFix({ _id: id, meta: { ip: "49.37.10.2", location: { postalCode: "700001", coordinates: { lat: 22.57264, lng: 88.3 } } } }), {
+    $set: { "meta.ip": "49.37.10.0", "meta.location.coordinates.lat": 22.6 },
+    $unset: { "meta.location.postalCode": "" },
+  });
+  assert.equal(leadFix({ _id: id, meta: { ip: "49.37.10.0", location: { coordinates: { lat: 22.6, lng: null } } } }), null, "already clean: no change");
+  assert.deepEqual(leadFix({ _id: id, meta: { ip: "not-an-ip" } }), { $set: { "meta.ip": "" } }, "junk in the IP field is cleared");
+  ok("clean-up script: shortens old IPs, drops postal codes, rounds coordinates, skips clean leads");
+
   const server = buildLeadMeta({ ip: "3.6.10.20", userAgent: "axios/1.13.2" }, parseTrackingInput({ name: "A" }));
   assert.equal(server.ip, "", "a server's own address isn't the visitor's");
   assert.equal(server.attribution.channel, undefined, "nothing known: no channel (not 'direct')");
   const forwarded = buildLeadMeta({ ip: "3.6.10.20", userAgent: "axios/1.13.2" }, parseTrackingInput({ ip_address: "49.37.10.2", user_agent: browser, page_url: "https://site.in/a" }));
-  assert.equal(forwarded.ip, "49.37.10.2");
+  assert.equal(forwarded.ip, "49.37.10.0", "a forwarded visitor address is stored shortened too");
   assert.equal(forwarded.device.os, "iOS");
   assert.equal(forwarded.attribution.channel, "direct");
   ok("a server forwarding a visitor: the visitor's address and browser are used");
@@ -181,6 +206,8 @@ console.log("place lookup");
   assert.deepEqual([kolkata.city, kolkata.region, kolkata.country, kolkata.countryCode, kolkata.timezone, kolkata.isp, kolkata.source], ["Kolkata", "West Bengal", "India", "IN", "Asia/Kolkata", "Reliance Jio", "ipapi"]);
   await geo.lookup("49.37.10.2");
   assert.equal(calls.length, 1, "the second lookup of an IP comes from the cache");
+  assert.ok([...store.keys()].every((k) => !k.includes("49.37.10.2")), "the cache never holds the full address");
+  assert.ok(store.has("geoip:v2:49.37.10.0"), "the cache is keyed by the shortened address");
   ok("ipapi answer mapped and cached");
 
   assert.equal((await geo.lookup("192.168.1.5")).city, "");
@@ -205,8 +232,8 @@ console.log("place lookup");
   const flare = await geo.lookup("49.37.10.4", { "cf-ipcountry": "IN", "cf-ipcity": "Kolkata", "cf-region": "West%20Bengal" });
   assert.deepEqual([flare.city, flare.region, flare.country], ["Kolkata", "West Bengal", "India"]);
   assert.ok(!calls.includes("49.37.10.3") && !calls.includes("49.37.10.4"), "CDN headers need no outside call");
-  await geo.lookup("49.37.10.5", { "cloudfront-viewer-country": "US" }, false);
-  assert.ok(calls.includes("49.37.10.5"), "a server's CDN headers describe the server, so the visitor's IP is looked up");
+  await geo.lookup("49.38.20.5", { "cloudfront-viewer-country": "US" }, false);
+  assert.ok(calls.includes("49.38.20.5"), "a server's CDN headers describe the server, so the visitor's IP is looked up");
   ok("CloudFront and Cloudflare location headers");
 
   const off = new VisitorGeoService({ cache, fetch: async () => ({ city: "X", country_name: "Y" }), enabled: () => false });

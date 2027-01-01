@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { AccountModel } from "../../models/accounts.model.js";
 import { UserProfileModel } from "../../models/userProfile.model.js";
 import { HttpError } from "../../utils/http.error.js";
+import { maskIp } from "../../utils/lead-tracking.util.js";
 import logger from "../../utils/logger.js";
 import {
   checkResume,
@@ -454,7 +455,8 @@ export class CareersService {
       history: [{ stage: "new", byName: "Website", at: new Date() }],
       consentAt: new Date(),
       source: { page: input.page, referrer: input.referrer, utmSource: input.utmSource, utmMedium: input.utmMedium, utmCampaign: input.utmCampaign },
-      meta: { ip: meta.ip.slice(0, 64), userAgent: meta.userAgent.slice(0, 300) },
+      // The IP is stored shortened, like a lead's (maskIp).
+      meta: { ip: maskIp(meta.ip), userAgent: meta.userAgent.slice(0, 300) },
     });
 
     void sendApplicantConfirmation(applicant).catch(() => undefined);

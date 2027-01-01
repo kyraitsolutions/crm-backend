@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { EMPTY_GEO, isPublicIp, type TGeo } from "../utils/lead-tracking.util.js";
+import { EMPTY_GEO, isPublicIp, maskIp, type TGeo } from "../utils/lead-tracking.util.js";
 import logger from "../utils/logger.js";
 
 // The place a lead's visitor was in (city, state, country, time zone, internet provider),
@@ -11,7 +11,7 @@ import logger from "../utils/logger.js";
 //    location headers"). No outside call.
 // 2. Otherwise ipapi.co (what the app already used): 1,000 lookups a day free, more with a key
 //    (GEOIP_IPAPI_KEY). Capped at GEOIP_TIMEOUT_MS so a slow lookup never holds up a lead.
-// Answers are cached in Redis for a week per IP (a failed lookup for 10 minutes), so repeat
+// Answers are cached in Redis for a week per network (the shortened IP; a failed lookup for 10 minutes), so repeat
 // visitors and a burst of leads don't use up the daily allowance. GEOIP_LOOKUP=off turns step 2 off.
 
 const DAY = 86_400;
@@ -133,7 +133,9 @@ export class VisitorGeoService {
     }
     if (!ip || !isPublicIp(ip) || !this.enabled()) return EMPTY_GEO;
 
-    const key = `geoip:v1:${ip}`;
+    // Keyed by the shortened IP, so Redis never holds full visitor addresses; the addresses in
+    // one network share a place anyway.
+    const key = `geoip:v2:${maskIp(ip)}`;
     const cache = await this.store();
     try {
       const hit = (await cache?.get(key)) as (TGeo & { miss?: boolean }) | null | undefined;

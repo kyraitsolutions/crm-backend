@@ -253,6 +253,15 @@ Rate limits live in Redis and **fail open**: if Redis is down, sign-in and sign-
 - [x] **LinkedIn** (`modules/careers/linkedin/`): connect with LinkedIn (OAuth 2.0 + OpenID Connect, signed 10-minute state, tokens encrypted with SecretBox, never sent to the browser), post as the member or, with `LINKEDIN_ORG_POSTING`, as a company Page they administer; `GET/POST /careers/:id/jobs/:jobId/linkedin` gives a suggested post (title, type · location · experience, overview, skills, apply link, #hiring) and publishes it through the Posts API with a link card; the job remembers the post link. API version found automatically (LinkedIn retires versions yearly), refresh tokens used when LinkedIn issues them, clear messages for expired (60-day) connections, Page permission and duplicate posts. LinkedIn **Jobs** listings need its Talent Solutions partner programme, so jobs are shared as posts
 - [x] `npm run test:careers` covers the settings and the post text / link
 
+### Done on `fix/lead-tracking-privacy` (cut from `fix/feature-catalog`)
+- Lead source tracking, Basic tier (place and device from the lead request itself; `source_url` /
+  `referrer` optional; the kyra-track.js script is the opt-in Advanced tier), made privacy-safe:
+  visitor IPs are stored shortened (`maskIp`: IPv4 /24, IPv6 /48) on leads and job applications,
+  no postal code, coordinates rounded to ~10 km (`roughCoord`). The full IP is used only in memory
+  for the place lookup; the Redis place cache is keyed by the shortened IP (`geoip:v2:`).
+- One-off clean-up for existing data: `npm run migrate:shorten-visitor-ips` (dry run, then `--apply`; DEPLOY.md 2.2).
+- Checks: `npm run test:lead-tracking` (privacy + clean-up cases added), `test:webhook`, `test:careers`.
+
 ### Done on `fix/feature-catalog` (cut from `fix/lead-tags`)
 
 - [x] Admin › Billing › Features gets five **starter features** for what the CRM now does: Lead source tracking, Careers & hiring, AI knowledge review, Meta Ads manager, Facebook Page comments & insights (`STARTER_FEATURES` in `shared/billing/services/feature-catalog.service.ts`). Added once on first use, live and shown on pricing; plans switch them on in their editor and the website's plan cards then list them. They can be edited or retired in the admin (not built-in, not checked per plan). Nothing to run at deploy
